@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef3624bbcb83f094daead3b8605bf972, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: Hourglass.Gameplay::Hourglass.Gameplay.Config.GameConfig
+  _levels: {fileID: 11400000, guid: e0c1ad31978bc8a4e998e96fea72160f, type: 2}
+  _economy:
+    _startCoins: 200
+    _levelRewardBase: 10
+    _levelRewardPerStar: 5
+    _undoPrice: 60
+    _extraGlassPrice: 120
+    _hintPrice: 90
+    _startUndo: 3
+    _startExtraGlass: 1
+    _startHint: 2
+    _continueMoves: 5
+    _continuePrice: 150
+    _maxLives: 5
+    _lifeRefillMinutes: 20
+    _refillLivesPrice: 250
+  _ads:
+    _graceLevels: 5
+    _levelsBetween: 3
+    _minSecondsBetween: 60
+  _sandColors:
+  - {r: 0.93, g: 0.33, b: 0.31, a: 1}
+  - {r: 0.25, g: 0.62, b: 0.95, a: 1}
+  - {r: 0.99, g: 0.8, b: 0.25, a: 1}
+  - {r: 0.36, g: 0.78, b: 0.45, a: 1}
+  - {r: 0.66, g: 0.42, b: 0.9, a: 1}
+  - {r: 0.98, g: 0.56, b: 0.2, a: 1}
+  - {r: 0.95, g: 0.5, b: 0.78, a: 1}
+  - {r: 0.25, g: 0.8, b: 0.8, a: 1}
+  - {r: 0.55, g: 0.38, b: 0.26, a: 1}
+  - {r: 0.92, g: 0.92, b: 0.88, a: 1}
+  _backgroundTop: {r: 0.2, g: 0.17, b: 0.36, a: 1}
+  _backgroundBottom: {r: 0.93, g: 0.55, b: 0.42, a: 1}
+  _font: {fileID: 12800000, guid: e3265ab4bf004d28a9537516768c1c75, type: 3}
+  _particleMaterial: {fileID: 2100000, guid: 98e9b62d3f1e8174c823a096cbbbbf74, type: 2}

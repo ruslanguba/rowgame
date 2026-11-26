@@ -1,0 +1,24 @@
+{
+    "name": "Hourglass.UI",
+    "rootNamespace": "Hourglass.UI",
+    "references": [
+        "Hourglass.Core",
+        "Hourglass.Meta",
+        "Hourglass.Services",
+        "Hourglass.Gameplay",
+        "PrimeTween.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.InputSystem",
+        "VContainer"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -5,7 +5,8 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Hourglass.Core",
-        "Hourglass.Meta"
+        "Hourglass.Meta",
+        "Hourglass.Gameplay"
     ],
     "includePlatforms": [
         "Editor"

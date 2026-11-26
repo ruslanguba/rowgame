@@ -17,6 +17,12 @@ namespace Hourglass.Core.Levels
         /// <summary>The level must be impossible (or at least 2 moves longer) without flips.</summary>
         public bool RequireFlip { get; set; }
 
+        /// <summary>
+        /// Stricter than <see cref="RequireFlip"/>: without flips the level must be unsolvable within its move
+        /// limit, so the player cannot skip the flip (used for the flip tutorial).
+        /// </summary>
+        public bool RequireFlipStrict { get; set; }
+
         public int MinMovesMin { get; set; } = 1;
         public int MinMovesMax { get; set; } = 99;
 
@@ -77,12 +83,13 @@ namespace Hourglass.Core.Levels
                     continue;
                 }
 
-                if (p.RequireFlip)
+                if (p.RequireFlip || p.RequireFlipStrict)
                 {
                     SolveResult withoutFlips = solver.Solve(board, 0);
                     report.SolverNodes += withoutFlips.ExpandedNodes;
+                    int threshold = p.RequireFlipStrict ? result.MinMoves + p.Slack + 1 : result.MinMoves + 2;
                     bool flipNeeded = (!withoutFlips.IsSolvable && !withoutFlips.HitNodeLimit) ||
-                                      (withoutFlips.IsSolvable && withoutFlips.MinMoves >= result.MinMoves + 2);
+                                      (withoutFlips.IsSolvable && withoutFlips.MinMoves >= threshold);
                     if (!flipNeeded)
                     {
                         report.RejectedFlipNotNeeded++;

@@ -151,6 +151,9 @@ namespace Hourglass.Tests.Meta
         {
             var policy = new InterstitialPolicy(graceLevels: 4, levelsBetween: 3, minInterval: TimeSpan.Zero);
             policy.RecordCompletion();
+            policy.RecordCompletion();
+            Assert.That(policy.ShouldShow(4, Now, false), Is.False, "Only 2 wins this launch.");
+            policy.RecordCompletion();
             Assert.That(policy.ShouldShow(4, Now, false), Is.True);
             policy.RecordAdShown(Now, wasInterstitial: true);
 

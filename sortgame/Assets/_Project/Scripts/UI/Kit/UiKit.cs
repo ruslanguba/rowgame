@@ -1,0 +1,222 @@
+using System;
+using Hourglass.Gameplay.Config;
+using Hourglass.Gameplay.Visual;
+using PrimeTween;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
+
+namespace Hourglass.UI.Kit
+{
+    /// <summary>Palette and type scale of the interface (1080x1920 reference pixels).</summary>
+    public static class UiStyle
+    {
+        public static readonly Color Ink = new Color(0.17f, 0.12f, 0.24f);
+        public static readonly Color Paper = new Color(1f, 0.97f, 0.91f);
+        public static readonly Color PanelDark = new Color(0.14f, 0.11f, 0.24f, 0.92f);
+        public static readonly Color Dim = new Color(0.05f, 0.03f, 0.10f, 0.72f);
+        public static readonly Color Primary = new Color(0.99f, 0.73f, 0.24f);
+        public static readonly Color Secondary = new Color(0.39f, 0.78f, 0.62f);
+        public static readonly Color Accent = new Color(0.93f, 0.39f, 0.45f);
+        public static readonly Color Muted = new Color(0.62f, 0.58f, 0.70f);
+        public static readonly Color AdBlue = new Color(0.33f, 0.58f, 0.98f);
+        public static readonly Color Gold = new Color(1f, 0.82f, 0.30f);
+
+        public const float Title = 76f;
+        public const float Heading = 56f;
+        public const float Body = 42f;
+        public const float Small = 32f;
+    }
+
+    /// <summary>
+    /// Builds uGUI elements in code: the whole interface is created at runtime from these helpers, so screens
+    /// are reviewable C# and nothing depends on hand-edited prefabs.
+    /// </summary>
+    public sealed class UiKit
+    {
+        private readonly SpriteFactory _sprites;
+
+        public TMP_FontAsset Font { get; }
+        public SpriteFactory Sprites => _sprites;
+
+        public UiKit(SpriteFactory sprites, GameConfig config)
+        {
+            _sprites = sprites;
+            Font = config.Font != null ? TMP_FontAsset.CreateFontAsset(config.Font) : TMP_Settings.defaultFontAsset;
+        }
+
+        public static RectTransform Rect(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            return rect;
+        }
+
+        public static RectTransform Stretch(RectTransform rect, float left = 0f, float right = 0f, float top = 0f, float bottom = 0f)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(left, bottom);
+            rect.offsetMax = new Vector2(-right, -top);
+            return rect;
+        }
+
+        public static RectTransform Place(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
+        {
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            return rect;
+        }
+
+        public Image Panel(Transform parent, Color color, int radius = 36, string name = "Panel")
+        {
+            RectTransform rect = Rect(name, parent);
+            var image = rect.gameObject.AddComponent<Image>();
+            image.sprite = _sprites.RoundedRect(radius);
+            image.type = Image.Type.Sliced;
+            image.color = color;
+            return image;
+        }
+
+        public Image Fill(Transform parent, Color color, string name = "Fill")
+        {
+            RectTransform rect = Stretch(Rect(name, parent));
+            var image = rect.gameObject.AddComponent<Image>();
+            image.sprite = _sprites.White;
+            image.color = color;
+            return image;
+        }
+
+        public Image Icon(Transform parent, IconKind kind, Color color, float size)
+        {
+            RectTransform rect = Rect("Icon" + kind, parent);
+            rect.sizeDelta = new Vector2(size, size);
+            var image = rect.gameObject.AddComponent<Image>();
+            image.sprite = _sprites.Icon(kind);
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        public TextMeshProUGUI Text(Transform parent, string text, float size, Color color,
+            TextAlignmentOptions align = TextAlignmentOptions.Center, string name = "Text")
+        {
+            RectTransform rect = Rect(name, parent);
+            var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            label.font = Font;
+            label.text = text;
+            label.fontSize = size;
+            label.color = color;
+            label.alignment = align;
+            label.raycastTarget = false;
+            label.textWrappingMode = TextWrappingModes.Normal;
+            label.overflowMode = TextOverflowModes.Overflow;
+            return label;
+        }
+
+        /// <summary>Rounded button with optional icon and label; bounces when pressed.</summary>
+        public Button Button(Transform parent, string label, Color color, Vector2 size, UnityAction onClick,
+            IconKind? icon = null, float fontSize = UiStyle.Body, Color? textColor = null)
+        {
+            Image background = Panel(parent, color, 34, "Button " + label);
+            background.rectTransform.sizeDelta = size;
+            var button = background.gameObject.AddComponent<Button>();
+            button.targetGraphic = background;
+            ColorBlock colors = button.colors;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
+            colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.6f);
+            button.colors = colors;
+            Color ink = textColor ?? UiStyle.Ink;
+
+            var row = background.gameObject.AddComponent<HorizontalLayoutGroup>();
+            row.childAlignment = TextAnchor.MiddleCenter;
+            row.spacing = 14f;
+            row.padding = new RectOffset(20, 20, 8, 8);
+            row.childControlWidth = false;
+            row.childControlHeight = false;
+            row.childForceExpandWidth = false;
+            row.childForceExpandHeight = false;
+
+            if (icon.HasValue)
+            {
+                Icon(background.transform, icon.Value, ink, size.y * 0.55f);
+            }
+
+            if (!string.IsNullOrEmpty(label))
+            {
+                TextMeshProUGUI text = Text(background.transform, label, fontSize, ink);
+                text.textWrappingMode = TextWrappingModes.NoWrap;
+                text.rectTransform.sizeDelta = new Vector2(size.x - (icon.HasValue ? size.y : 0f) - 40f, size.y);
+            }
+
+            Transform t = background.transform;
+            button.onClick.AddListener(() =>
+            {
+                Tween.StopAll(onTarget: t);
+                t.localScale = Vector3.one;
+                Tween.PunchScale(t, new Vector3(-0.08f, -0.08f, 0f), 0.2f, frequency: 4, useUnscaledTime: true);
+            });
+            if (onClick != null)
+            {
+                button.onClick.AddListener(onClick);
+            }
+
+            return button;
+        }
+
+        /// <summary>Label of a button created by <see cref="Button"/>.</summary>
+        public static TextMeshProUGUI LabelOf(Button button) => button.GetComponentInChildren<TextMeshProUGUI>(true);
+
+        public static void Show(CanvasGroup group, bool visible, float duration = 0.18f)
+        {
+            Tween.StopAll(onTarget: group);
+            group.blocksRaycasts = visible;
+            group.interactable = visible;
+            bool alreadyHidden = !visible && (!group.gameObject.activeSelf || group.alpha <= 0f);
+            bool alreadyShown = visible && group.gameObject.activeSelf && group.alpha >= 1f;
+            if (duration <= 0f || alreadyHidden || alreadyShown || !group.transform.parent.gameObject.activeInHierarchy)
+            {
+                group.alpha = visible ? 1f : 0f;
+                group.gameObject.SetActive(visible);
+                return;
+            }
+
+            if (visible)
+            {
+                group.gameObject.SetActive(true);
+            }
+
+            Tween.Alpha(group, visible ? 1f : 0f, duration, useUnscaledTime: true).OnComplete(() =>
+            {
+                if (!visible)
+                {
+                    group.gameObject.SetActive(false);
+                }
+            });
+        }
+
+        public static CanvasGroup Group(RectTransform rect)
+        {
+            var group = rect.gameObject.AddComponent<CanvasGroup>();
+            return group;
+        }
+
+        public static string FormatTime(TimeSpan time) =>
+            time.TotalHours >= 1 ? $"{(int)time.TotalHours}:{time.Minutes:00}:{time.Seconds:00}" : $"{time.Minutes:00}:{time.Seconds:00}";
+
+        public static void Destroy(Component component)
+        {
+            if (component != null)
+            {
+                UnityEngine.Object.Destroy(component.gameObject);
+            }
+        }
+
+        public static Action Noop => () => { };
+    }
+}

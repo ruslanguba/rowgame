@@ -1,0 +1,21 @@
+{
+    "name": "Hourglass.Bootstrap",
+    "rootNamespace": "Hourglass.Bootstrap",
+    "references": [
+        "Hourglass.Core",
+        "Hourglass.Meta",
+        "Hourglass.Services",
+        "Hourglass.Gameplay",
+        "Hourglass.UI",
+        "VContainer"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

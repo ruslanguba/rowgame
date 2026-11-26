@@ -1,0 +1,22 @@
+{
+    "name": "Hourglass.Editor",
+    "rootNamespace": "Hourglass.EditorTools",
+    "references": [
+        "Hourglass.Core",
+        "Hourglass.Meta",
+        "Hourglass.Gameplay",
+        "Hourglass.Bootstrap",
+        "VContainer"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

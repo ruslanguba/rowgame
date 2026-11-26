@@ -1,0 +1,13 @@
+<!--
+  IL2CPP managed stripping guard for WebGL. Our assemblies are small; keeping them whole costs a few KB and
+  removes any risk of VContainer losing members it touches through reflection.
+-->
+<linker>
+  <assembly fullname="Hourglass.Core" preserve="all"/>
+  <assembly fullname="Hourglass.Meta" preserve="all"/>
+  <assembly fullname="Hourglass.Services" preserve="all"/>
+  <assembly fullname="Hourglass.Gameplay" preserve="all"/>
+  <assembly fullname="Hourglass.UI" preserve="all"/>
+  <assembly fullname="Hourglass.Bootstrap" preserve="all"/>
+  <assembly fullname="VContainer" preserve="all"/>
+</linker>

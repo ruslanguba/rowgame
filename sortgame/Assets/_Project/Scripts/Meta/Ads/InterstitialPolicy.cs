@@ -28,7 +28,9 @@ namespace Hourglass.Meta.Ads
             GraceLevels = graceLevels;
             LevelsBetween = levelsBetween;
             MinInterval = minInterval;
-            _completionsSinceAd = levelsBetween; // the first eligible completion after grace may show
+            // Starts at zero on every launch: a returning player gets LevelsBetween wins before the first ad
+            // instead of an interstitial on their first win of the session.
+            _completionsSinceAd = 0;
         }
 
         /// <summary>Call on every level win, then ask <see cref="ShouldShow"/>.</summary>

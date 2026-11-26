@@ -30,9 +30,10 @@ namespace Hourglass.Services.Iap
                     _profile.Wallet.Add(CoinsLargeAmount);
                     break;
                 case IapProducts.BoosterPack:
-                    _profile.Boosters.Add(BoosterKind.Undo, 3);
-                    _profile.Boosters.Add(BoosterKind.ExtraGlass, 2);
-                    _profile.Boosters.Add(BoosterKind.Hint, 3);
+                    // Priced to beat the coin packs in value per dollar (docs/GDD.md, Monetization).
+                    _profile.Boosters.Add(BoosterKind.Undo, 5);
+                    _profile.Boosters.Add(BoosterKind.ExtraGlass, 3);
+                    _profile.Boosters.Add(BoosterKind.Hint, 5);
                     break;
                 default:
                     return false;
