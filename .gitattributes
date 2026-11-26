@@ -1,0 +1,60 @@
+# Normalize line endings in the repository (LF), let Git pick the working-tree EOL.
+* text=auto
+
+# Unity YAML / serialized text assets
+*.unity         text
+*.prefab        text
+*.asset         text
+*.mat           text
+*.controller    text
+*.anim          text
+*.overrideController text
+*.physicMaterial text
+*.physicsMaterial2D text
+*.meta          text
+*.inputactions  text
+*.shadergraph   text
+*.shadersubgraph text
+*.uss           text
+*.uxml          text
+
+# Code and docs
+*.cs            text diff=csharp
+*.asmdef        text
+*.asmref        text
+*.json          text
+*.md            text
+*.shader        text
+*.hlsl          text
+*.cginc         text
+
+# Shell scripts must keep LF
+*.sh            text eol=lf
+
+# Binary assets (no LFS: the project is small and GitHub Pages serves the build from gh-pages)
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.psd           binary
+*.tga           binary
+*.tif           binary
+*.exr           binary
+*.hdr           binary
+*.webp          binary
+*.ttf           binary
+*.otf           binary
+*.wav           binary
+*.mp3           binary
+*.ogg           binary
+*.mp4           binary
+*.fbx           binary
+*.FBX           binary
+*.blend         binary
+*.dll           binary
+*.so            binary
+*.a             binary
+*.aar           binary
+*.jar           binary
+*.zip           binary
+*.unitypackage  binary
