@@ -45,7 +45,7 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 
 ## M7 — Art (2.5D)
 - [x] **M7.0** 2.5D spike: Blender renders the glass shell, posts, mask and cap as sprite layers (`tools/blender/render_hourglass.py`); `HourglassArt` + `Hourglass > Art` switch with the procedural fallback; before/after in `docs/media/spike-2.5d-before-after.jpg` (D15).
-- [ ] **M7.1** Art tuning: warmer wood, less haze inside the empty glass, sand shading to match the shell (grain, a lit top edge), the "wet" glass look.
+- [x] **M7.1** Art tuning: warmer matte wood, golden posts, half the glass haze (IOR 1.2), caps as holdouts so the glass foot stands on the bottom cap, shaded sand (cylinder light, grain, lit top edge), bluish glass for "wet" glasses. WebGL rebuilt, `gh-pages` updated.
 - [ ] **M7.2** Art pipeline with Codex for the rest (background, UI icons, map): orders → deliveries → validation → integration.
 
 ## Next

@@ -19,6 +19,7 @@ namespace Hourglass.Gameplay.Board
         public const float SandHeight = 3.0f;
         private const float LiftHeight = 0.45f;
         private const float UnitGap = 0.02f;
+        private const int BackCapOrder = 0;
         private const int SandOrder = 1;
         private const int GlassOrder = 5;
         private const int CapOrder = 6;
@@ -77,16 +78,18 @@ namespace Hourglass.Gameplay.Board
 
             for (int i = 0; i < capacity; i++)
             {
-                SpriteRenderer unit = CreateRenderer("Unit" + i, sprites.White, SandOrder, _body);
+                Sprite sand = sprites.SandBlock;
+                SpriteRenderer unit = CreateRenderer("Unit" + i, sand, SandOrder, _body);
                 unit.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
                 unit.transform.localPosition = UnitCenter(i);
-                unit.transform.localScale = new Vector3(Width / sprites.White.bounds.size.x, (_unitHeight - UnitGap) / sprites.White.bounds.size.y, 1f);
+                unit.transform.localScale = new Vector3(Width / sand.bounds.size.x, (_unitHeight - UnitGap) / sand.bounds.size.y, 1f);
                 _units.Add(unit);
 
-                SpriteRenderer shine = CreateRenderer("Shine" + i, sprites.White, SandOrder + 1, unit.transform);
+                // Lit top edge: the top fifth of the unit (unit-local space is the 1 x 1 sand sprite).
+                SpriteRenderer shine = CreateRenderer("Shine" + i, sprites.SandShine, SandOrder + 1, unit.transform);
                 shine.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
-                shine.transform.localPosition = new Vector3(0f, 0.38f, 0f);
-                shine.transform.localScale = new Vector3(1f, 0.18f, 1f);
+                shine.transform.localPosition = new Vector3(0f, 0.4f, 0f);
+                shine.transform.localScale = new Vector3(1f, 0.2f, 1f);
                 _shines.Add(shine);
             }
 
@@ -111,18 +114,21 @@ namespace Hourglass.Gameplay.Board
         /// <summary>Blender renders: glass shell, posts over it, one cap sprite drawn twice.</summary>
         private void BuildRenderedShell(HourglassArt art, bool flippable)
         {
-            _glass = CreateRenderer("Glass", art.Glass, GlassOrder, _body);
-            _glass.color = new Color(1f, 1f, 1f, art.GlassOpacity);
             _capRestColor = flippable ? Color.white : art.WetTint;
+            _glass = CreateRenderer("Glass", art.Glass, GlassOrder, _body);
+            Color glassTint = flippable ? Color.white : Color.Lerp(Color.white, art.WetTint, 0.6f);
+            _glass.color = new Color(glassTint.r, glassTint.g, glassTint.b, art.GlassOpacity);
             if (art.Posts != null)
             {
                 SpriteRenderer posts = CreateRenderer("Posts", art.Posts, GlassOrder + 1, _body);
                 posts.color = _capRestColor;
             }
 
+            // The camera looks down, so the bottom cap's top face shows through the glass foot: that cap goes
+            // behind the sand and glass (the renders cut away whatever a cap hides), the top cap in front.
             foreach (float y in new[] { Height * 0.5f, -Height * 0.5f })
             {
-                SpriteRenderer plate = CreateRenderer("Cap", art.Cap, CapOrder, _body);
+                SpriteRenderer plate = CreateRenderer("Cap", art.Cap, y > 0f ? CapOrder : BackCapOrder, _body);
                 plate.transform.localPosition = new Vector3(0f, y, 0f);
                 plate.color = _capRestColor;
                 _caps.Add(plate);

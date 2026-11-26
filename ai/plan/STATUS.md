@@ -7,10 +7,9 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 | Field | Value |
 |---|---|
 | In progress | — |
-| Last closed step | M7.0 2.5D spike: Blender-rendered shell over 2D sand, procedural fallback, 82/82 tests, 2026-11-26 (D15) |
-| Next step | **M7.1 art tuning** (warmer wood, less haze in empty glasses, sand shading, wet look), then a WebGL rebuild for `gh-pages`. After v1: **M8 materials spike "Density"** (D16) |
-| Blockers | Push is the user's (AGENTS.md rule 4). The 2D vs 2.5D call is the user's; the spike result is in `docs/media/spike-2.5d-before-after.jpg`. |
-| HEAD | `main` = M7.0 commit; `gh-pages` = `1458450` (feel-pass build, procedural art); both local, unpushed |
+| Last closed step | M7.1 art tuning: 2.5D look finished, 82/82 tests, WebGL 11 MB rebuilt and `gh-pages` updated, 2026-11-26 (D15) |
+| Blockers | Push is the user's (AGENTS.md rule 4). |
+| HEAD | `main` = M7.1 commit; `gh-pages` = M7.1 build (2.5D art); both local, unpushed |
 | Left uncommitted | nothing |
 | Session | 2026-11-26, Claude Code (desktop), orchestrator, autonomous mode (D07) |
 
@@ -23,7 +22,8 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
   - run `Hourglass > Levels > Validate All` through MCP: it is synchronous, so use the `ShippedLevelsTests` test job instead;
   - name new files `*LifetimeScope.cs` (VContainer overwrites them);
   - edit `.unity`/`.asset` as text: use the `Hourglass > Setup` / `Hourglass > Art` menus;
-  - stop MCP server processes (refused as destructive).
+  - stop MCP server processes (refused as destructive);
+  - build WebGL after a tweak: only at milestone close or on request (RUNBOOK §5).
 
 ## Known environment facts
 - The global git email is a work address. The repo-local identity is set; check it before every commit.

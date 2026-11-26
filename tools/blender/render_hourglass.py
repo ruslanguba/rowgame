@@ -13,7 +13,9 @@ Layers:
   hourglass_glass.png  transparent glass shell: highlights and edges only (drawn over the sand)
   hourglass_posts.png  four brass posts between the caps (drawn over the glass)
   hourglass_mask.png   solid interior silhouette (SpriteMask for the sand)
-  hourglass_cap.png    one wooden cap (drawn twice, top and bottom; tinted for "wet" glasses)
+  hourglass_cap.png    one wooden cap (drawn twice: the bottom one behind the sand and glass, the top one in
+                       front; tinted for "wet" glasses). Glass, posts and mask are rendered with the caps as
+                       holdouts, so this ordering is correct.
   hourglass_preview.png all layers together, for review only
 """
 import math
@@ -103,7 +105,9 @@ def material_glass():
     bsdf = m.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Base Color"].default_value = (0.92, 0.97, 1.0, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.03
-    bsdf.inputs["IOR"].default_value = 1.45
+    # A low IOR keeps head-on reflections (the milky haze over the sand) near 1 % per surface, while
+    # grazing angles still reflect almost fully, so the rim survives.
+    bsdf.inputs["IOR"].default_value = 1.2
     bsdf.inputs["Transmission Weight"].default_value = 1.0
     return m
 
@@ -130,11 +134,13 @@ def material_wood():
     wave.inputs["Scale"].default_value = 2.5
     wave.inputs["Distortion"].default_value = 6.0
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.42, 0.24, 0.12, 1)
-    ramp.color_ramp.elements[1].color = (0.74, 0.50, 0.29, 1)
+    ramp.color_ramp.elements[0].color = (0.36, 0.16, 0.06, 1)
+    ramp.color_ramp.elements[1].color = (0.78, 0.46, 0.20, 1)
     nt.links.new(wave.outputs["Fac"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = 0.45
+    # Matte, low specular: the bright "glossy" sky meant for the glass would otherwise grey the wood.
+    bsdf.inputs["Roughness"].default_value = 0.75
+    bsdf.inputs["Specular IOR Level"].default_value = 0.15
     return m
 
 
@@ -142,9 +148,11 @@ def material_brass():
     m = bpy.data.materials.new("Brass")
     m.use_nodes = True
     bsdf = m.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = (0.95, 0.72, 0.36, 1.0)
+    # Metal shows only reflections, and glossy rays see the bright sky: a darker, rougher brass keeps the
+    # posts golden instead of white.
+    bsdf.inputs["Base Color"].default_value = (0.62, 0.40, 0.14, 1.0)
     bsdf.inputs["Metallic"].default_value = 1.0
-    bsdf.inputs["Roughness"].default_value = 0.22
+    bsdf.inputs["Roughness"].default_value = 0.38
     return m
 
 
@@ -182,9 +190,10 @@ def add_cylinder(name, radius, depth, location, material, bevel=0.03):
     return obj
 
 
-def add_light(name, kind, location, rotation, energy, size=1.0, size_y=None):
+def add_light(name, kind, location, rotation, energy, size=1.0, size_y=None, color=(1.0, 1.0, 1.0)):
     data = bpy.data.lights.new(name, kind)
     data.energy = energy
+    data.color = color
     if kind == "AREA":
         data.shape = "RECTANGLE" if size_y else "SQUARE"
         data.size = size
@@ -215,7 +224,8 @@ def aim_camera(cam, target_z, distance=10.0):
     cam.location = (0.0, -distance * math.cos(tilt), target_z + distance * math.sin(tilt))
 
 
-def render(path, visible, width, height, ortho_scale, camera_z=0.0):
+def render(path, visible, width, height, ortho_scale, camera_z=0.0, holdout=frozenset()):
+    """Renders the `visible` meshes; `holdout` meshes punch transparent holes where they are in front."""
     scene = bpy.context.scene
     scene.render.resolution_x = width
     scene.render.resolution_y = height
@@ -224,7 +234,8 @@ def render(path, visible, width, height, ortho_scale, camera_z=0.0):
     aim_camera(scene.camera, camera_z)
     for obj in scene.objects:
         if obj.type == "MESH":
-            obj.hide_render = obj.name not in visible
+            obj.hide_render = obj.name not in visible and obj.name not in holdout
+            obj.is_holdout = obj.name in holdout
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
     print(f"[render_hourglass] wrote {path}")
@@ -255,16 +266,21 @@ def main():
                      (POST_RING * math.cos(angle), POST_RING * math.sin(angle), 0.0), brass, bevel=0.01)
 
     # Soft key from upper left front, a tall strip for the vertical glass highlight, a warm rim behind.
-    add_light("Key", "AREA", (-3.0, -4.0, 4.0), (math.radians(50), 0, math.radians(-35)), 600, size=3.0)
+    add_light("Key", "AREA", (-3.0, -4.0, 4.0), (math.radians(50), 0, math.radians(-35)), 650, size=3.0,
+              color=(1.0, 0.88, 0.74))
     add_light("Strip", "AREA", (-2.2, -3.2, 0.0), (math.radians(90), 0, math.radians(-35)), 350, size=0.35, size_y=5.0)
     add_light("Rim", "AREA", (2.5, 3.5, 2.0), (math.radians(-60), 0, math.radians(145)), 500, size=2.0)
     add_camera(FRAME_H)
 
     w, h = int(FRAME_W * PIXELS_PER_UNIT), int(FRAME_H * PIXELS_PER_UNIT)
     posts = {f"Post{k}" for k in range(4)}
-    render(os.path.join(out_dir, "hourglass_glass.png"), {"Glass"}, w, h, FRAME_H)
-    render(os.path.join(out_dir, "hourglass_posts.png"), posts, w, h, FRAME_H)
-    render(os.path.join(out_dir, "hourglass_mask.png"), {"Mask"}, w, h, FRAME_H)
+    # The caps are holdouts for the glass, posts and mask: whatever a cap hides is cut away, so in Unity the
+    # bottom cap can sit behind the sand and glass (its top face shows through the glass foot) while the
+    # top cap sits in front.
+    caps = {"CapTop", "CapBottom"}
+    render(os.path.join(out_dir, "hourglass_glass.png"), {"Glass"}, w, h, FRAME_H, holdout=caps)
+    render(os.path.join(out_dir, "hourglass_posts.png"), posts, w, h, FRAME_H, holdout=caps)
+    render(os.path.join(out_dir, "hourglass_mask.png"), {"Mask"}, w, h, FRAME_H, holdout=caps)
     render(os.path.join(out_dir, "hourglass_cap.png"), {"CapSolo"}, w, int(CAP_FRAME_H * PIXELS_PER_UNIT),
            FRAME_W, camera_z=20.0)
     render(os.path.join(out_dir, "hourglass_preview.png"), {"Glass", "CapTop", "CapBottom"} | posts, w, h, FRAME_H)
