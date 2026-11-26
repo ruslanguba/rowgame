@@ -49,4 +49,5 @@ MonoBehaviour:
   _particleMaterial: {fileID: 2100000, guid: 98e9b62d3f1e8174c823a096cbbbbf74, type: 2}
   _sandMaterial: {fileID: 2100000, guid: 3b34e811308120a4491eeb1bcbade47a, type: 2}
   _streamMaterial: {fileID: 2100000, guid: 062df2d8b647f854fa105d940f0e4812, type: 2}
+  _sounds: {fileID: 11400000, guid: b6f0f5c8f2935904a92b9db9f3c4728f, type: 2}
   _hourglassArt: {fileID: 11400000, guid: 48e105a35768acf4c90e8cb98ca4ec2d, type: 2}

@@ -44,6 +44,21 @@ namespace Hourglass.Gameplay.Board
 
         public IReadOnlyList<GlassView> Glasses => _glasses;
 
+        /// <summary>A lid hinges open (true) or drops shut (false).</summary>
+        public event Action<bool> LidMoved;
+
+        /// <summary>Sand starts to leave the source's lip.</summary>
+        public event Action StreamStarted;
+
+        /// <summary>The stream has fallen onto the sand in the target.</summary>
+        public event Action StreamLanded;
+
+        /// <summary>After a flip, sand starts to run through the neck.</summary>
+        public event Action NeckFlowStarted;
+
+        // Tween target for timed cues, kept apart from `this`, which owns tweens nested in the pour sequence.
+        private readonly object _cues = new object();
+
         public void Initialize(SpriteFactory sprites, GameConfig config, Camera worldCamera)
         {
             _sprites = sprites;
@@ -180,6 +195,7 @@ namespace Hourglass.Gameplay.Board
             source.SetOnTop(true);
             source.SetLidOpen(true, MoveToTargetDuration, hingeRight: !targetOnRight);
             target.SetLidOpen(true, MoveToTargetDuration, hingeRight: targetOnRight);
+            LidMoved?.Invoke(true);
             _pourSequence = Sequence.Create()
                 .Chain(Tween.LocalPosition(st, pourPosition, MoveToTargetDuration, Ease.OutQuad))
                 .Group(Tween.LocalEulerAngles(source.Body, Vector3.zero, new Vector3(0f, 0f, tilt), MoveToTargetDuration, Ease.OutQuad))
@@ -187,6 +203,8 @@ namespace Hourglass.Gameplay.Board
                 {
                     StartRibbon(source, target, color, lipSide);
                     target.BeginIncomingStream(color, RibbonHeadTime);
+                    StreamStarted?.Invoke();
+                    Tween.Delay(_cues, arrival, () => StreamLanded?.Invoke());
                     source.AnimateDrain(sourceCountBefore, amount, pourDuration);
                     target.AnimateFill(targetCountBefore, amount, colorId, pourDuration, arrival);
                 })
@@ -207,6 +225,7 @@ namespace Hourglass.Gameplay.Board
                         source.SnapToRest();
                         source.SetOnTop(false);
                         source.SetLidOpen(false, LidCloseDuration);
+                        Tween.Delay(_cues, LidCloseDuration, () => LidMoved?.Invoke(false));
                     }
                 })
                 // Wait until the last unit in the target is full (the stream's tail has landed by then too):
@@ -217,6 +236,7 @@ namespace Hourglass.Gameplay.Board
                     if (target != null)
                     {
                         target.SetLidOpen(false, LidCloseDuration);
+                        Tween.Delay(_cues, LidCloseDuration, () => LidMoved?.Invoke(false));
                     }
 
                     // Not here: onDone replays buffered taps, which stop tweens on glasses this sequence still
@@ -250,7 +270,7 @@ namespace Hourglass.Gameplay.Board
                 // The hook moment: a beat of weight at the top of the turn.
                 Burst(view.transform.position, new Color(1f, 0.95f, 0.75f), 18);
                 Shake(0.25f);
-            }, onDone: () =>
+            }, onFlowStart: () => NeckFlowStarted?.Invoke(), onDone: () =>
             {
                 view.SetLifted(false);
                 _deferredDone = onDone; // same reason as in PlayPour
@@ -343,6 +363,7 @@ namespace Hourglass.Gameplay.Board
         public void Clear()
         {
             _deferredDone = null;
+            Tween.StopAll(onTarget: _cues);
             if (_pourSequence.isAlive)
             {
                 _pourSequence.Stop(); // callers rebuild or leave the level; the presenter resets its busy flag

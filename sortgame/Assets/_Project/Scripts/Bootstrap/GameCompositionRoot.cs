@@ -62,7 +62,7 @@ namespace Hourglass.Bootstrap
             builder.Register(_ => new FakeIap(), Lifetime.Singleton).AsSelf().As<IIap>();
             builder.Register(r => new PurchaseFulfiller(r.Resolve<PlayerProfile>()), Lifetime.Singleton);
             builder.Register(_ => new ConsoleAnalytics(), Lifetime.Singleton).As<IAnalytics>();
-            builder.Register(_ => new ProceduralSoundService(), Lifetime.Singleton).As<ISoundService>();
+            builder.Register(_ => new ProceduralSoundService(config.Sounds), Lifetime.Singleton).As<ISoundService>();
             builder.Register(_ => new StubHaptics(), Lifetime.Singleton).As<IHaptics>();
 
             builder.Register(_ => new SpriteFactory(), Lifetime.Singleton);

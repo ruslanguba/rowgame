@@ -3,6 +3,7 @@ using Hourglass.Bootstrap;
 using Hourglass.Gameplay.Board;
 using Hourglass.Gameplay.Config;
 using Hourglass.Gameplay.Input;
+using Hourglass.Services.Audio;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -80,6 +81,7 @@ namespace Hourglass.EditorTools
             }
 
             config.EditorAssignStreamMaterial(streamMaterial);
+            config.EditorAssignSounds(CreateSoundBank());
             LevelCatalog catalog = LevelTools.LoadOrCreateCatalog();
             var font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
             if (font == null)
@@ -91,6 +93,28 @@ namespace Hourglass.EditorTools
             EditorUtility.SetDirty(config);
             AssetDatabase.SaveAssets();
             Debug.Log("[SetupTool] Config assets ready.");
+        }
+
+        private const string SoundBankPath = "Assets/_Project/Audio/SoundBank.asset";
+
+        /// <summary>Authored clips (CREDITS.md) and their volumes; sounds not listed stay procedural.</summary>
+        private static SoundBank CreateSoundBank()
+        {
+            var bank = AssetDatabase.LoadAssetAtPath<SoundBank>(SoundBankPath);
+            if (bank == null)
+            {
+                bank = ScriptableObject.CreateInstance<SoundBank>();
+                AssetDatabase.CreateAsset(bank, SoundBankPath);
+            }
+
+            bank.EditorAssign(new[]
+            {
+                new SoundBank.Entry(SoundId.LidOpen, AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/lid_open.wav"), 0.9f),
+                new SoundBank.Entry(SoundId.LidClose, AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/lid_close.wav"), 0.35f),
+                new SoundBank.Entry(SoundId.Land, AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/sand_land.wav"), 0.8f)
+            });
+            EditorUtility.SetDirty(bank);
+            return bank;
         }
 
         [MenuItem("Hourglass/Setup/3 Build Main Scene")]

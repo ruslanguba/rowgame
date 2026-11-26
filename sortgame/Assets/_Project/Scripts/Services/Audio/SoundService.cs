@@ -16,7 +16,10 @@ namespace Hourglass.Services.Audio
         Error = 7,
         Tick = 8,
         Star = 9,
-        Land = 10
+        Land = 10,
+        LidOpen = 11,
+        LidClose = 12,
+        NeckFlow = 13
     }
 
     public interface ISoundService
@@ -28,8 +31,8 @@ namespace Hourglass.Services.Audio
     }
 
     /// <summary>
-    /// Sound with no audio files: short clips are synthesised once at startup (noise, sweeps, chimes).
-    /// This keeps the WebGL build small; a real game would swap in authored assets behind the same interface.
+    /// Every sound is synthesised once at startup (noise, sweeps, chimes), so the game is never silent; a
+    /// <see cref="SoundBank"/> replaces some of them with short authored clips (CC0, see CREDITS.md).
     /// </summary>
     public sealed class ProceduralSoundService : ISoundService, IDisposable
     {
@@ -37,6 +40,7 @@ namespace Hourglass.Services.Audio
         private const float MasterVolume = 0.5f;
 
         private readonly Dictionary<SoundId, AudioClip> _clips = new Dictionary<SoundId, AudioClip>();
+        private readonly Dictionary<SoundId, float> _volumes = new Dictionary<SoundId, float>();
         private const int PitchedVoices = 4;
 
         private readonly GameObject _host;
@@ -48,7 +52,7 @@ namespace Hourglass.Services.Audio
 
         public bool Muted { get; set; }
 
-        public ProceduralSoundService()
+        public ProceduralSoundService(SoundBank bank = null)
         {
             _host = new GameObject(nameof(ProceduralSoundService));
             UnityEngine.Object.DontDestroyOnLoad(_host);
@@ -72,6 +76,21 @@ namespace Hourglass.Services.Audio
             _clips[SoundId.Fail] = Synth("fail", 0.6f, t => Tone(t, Mathf.Lerp(440f, 220f, t / 0.6f)) * 0.5f * Decay(t, 0.6f));
             _clips[SoundId.Coin] = Synth("coin", 0.2f, t => Tone(t, t < 0.07f ? 1318f : 1760f) * 0.5f * Decay(t, 0.2f));
             _clips[SoundId.Error] = Synth("error", 0.15f, t => Square(t, 140f) * 0.25f * Decay(t, 0.15f));
+            _clips[SoundId.LidOpen] = Synth("lid_open", 0.08f, t => LowNoise(0.5f) * 0.6f * Decay(t, 0.08f));
+            _clips[SoundId.LidClose] = Synth("lid_close", 0.12f, t => (Tone(t, 160f) + LowNoise(0.3f) * 0.5f) * 0.5f * Decay(t, 0.12f));
+            _clips[SoundId.NeckFlow] = Synth("neck_flow", 0.6f, NeckTrickle);
+
+            if (bank != null)
+            {
+                foreach (SoundBank.Entry entry in bank.Entries)
+                {
+                    if (entry.Clip != null)
+                    {
+                        _clips[entry.Sound] = entry.Clip;
+                        _volumes[entry.Sound] = entry.Volume;
+                    }
+                }
+            }
         }
 
         public void Play(SoundId sound, float pitch = 1f)
@@ -81,21 +100,23 @@ namespace Hourglass.Services.Audio
                 return;
             }
 
-            if (sound == SoundId.Pour || sound == SoundId.Land)
+            if (sound == SoundId.Pour || sound == SoundId.Land || sound == SoundId.LidOpen || sound == SoundId.LidClose
+                || sound == SoundId.NeckFlow)
             {
                 pitch *= 0.92f + 0.16f * (float)_noise.NextDouble(); // no two pours sound identical
             }
 
+            float volume = MasterVolume * (_volumes.TryGetValue(sound, out float v) ? v : 1f);
             if (Mathf.Approximately(pitch, 1f))
             {
-                _source.PlayOneShot(clip, MasterVolume);
+                _source.PlayOneShot(clip, volume);
                 return;
             }
 
             AudioSource voice = _pitched[_nextVoice];
             _nextVoice = (_nextVoice + 1) % PitchedVoices;
             voice.pitch = pitch;
-            voice.PlayOneShot(clip, MasterVolume);
+            voice.PlayOneShot(clip, volume);
         }
 
         /// <summary>Soft sand pour: low-passed noise, a slow swell and sparse grain ticks (ASMR, not static).</summary>
@@ -104,6 +125,14 @@ namespace Hourglass.Services.Audio
             float body = LowNoise(0.18f) * 0.55f * Envelope(t, 0.05f, 0.42f) * (0.75f + 0.25f * Mathf.Sin(t * 23f));
             float grain = _noise.NextDouble() < 0.012 ? Noise() * 0.5f : 0f;
             return body + grain * Envelope(t, 0.02f, 0.42f);
+        }
+
+        /// <summary>A thin trickle through the neck: quieter and brighter than a pour, with dense grain ticks.</summary>
+        private float NeckTrickle(float t)
+        {
+            float body = LowNoise(0.35f) * 0.3f * Envelope(t, 0.04f, 0.6f);
+            float grain = _noise.NextDouble() < 0.03 ? Noise() * 0.35f : 0f;
+            return body + grain * Envelope(t, 0.02f, 0.6f);
         }
 
         /// <summary>One-pole low-pass over white noise; smaller cutoff = darker, softer.</summary>

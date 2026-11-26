@@ -58,7 +58,20 @@ namespace Hourglass.Gameplay.Board
             _haptics = haptics;
             _input.Tapped += OnTapped;
             _input.Swiped += OnSwiped;
+            _view.LidMoved += OnLidMoved;
+            _view.StreamStarted += OnStreamStarted;
+            _view.StreamLanded += OnStreamLanded;
+            _view.NeckFlowStarted += OnNeckFlowStarted;
         }
+
+        // Sounds that follow the animation, raised by the view at the exact moments.
+        private void OnLidMoved(bool open) => _sound.Play(open ? SoundId.LidOpen : SoundId.LidClose);
+
+        private void OnStreamStarted() => _sound.Play(SoundId.Pour);
+
+        private void OnStreamLanded() => _sound.Play(SoundId.Land);
+
+        private void OnNeckFlowStarted() => _sound.Play(SoundId.NeckFlow);
 
         public void Bind(GameSession session)
         {
@@ -269,13 +282,11 @@ namespace Hourglass.Gameplay.Board
             _busy = true;
             _selected = -1;
             SelectionChanged?.Invoke(-1);
-            _sound.Play(SoundId.Pour);
-            _haptics.Play(HapticKind.Light);
+            _haptics.Play(HapticKind.Light); // the pour's sounds follow the animation's cues
             AfterMoveFeedback();
             _view.PlayPour(pour.From, pour.To, sourceBefore, targetBefore, amount, color, () =>
             {
                 _view.Refresh(_session.Board);
-                _sound.Play(SoundId.Land);
                 if (_session.Board.IsComplete(pour.To))
                 {
                     // Consecutive completions climb in pitch: a combo feeling without a combo mechanic.
@@ -348,6 +359,14 @@ namespace Hourglass.Gameplay.Board
             {
                 _input.Tapped -= OnTapped;
                 _input.Swiped -= OnSwiped;
+            }
+
+            if (_view != null)
+            {
+                _view.LidMoved -= OnLidMoved;
+                _view.StreamStarted -= OnStreamStarted;
+                _view.StreamLanded -= OnStreamLanded;
+                _view.NeckFlowStarted -= OnNeckFlowStarted;
             }
 
             if (_session != null)

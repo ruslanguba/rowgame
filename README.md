@@ -67,4 +67,4 @@ A pure C# core plus thin views; services behind interfaces; one VContainer compo
 6. WebGL: `Hourglass > Build > WebGL` writes to `Builds/WebGL` with `.nojekyll`, Gzip and decompression fallback (works on GitHub Pages). Publish that folder to the `gh-pages` branch.
 
 ## Credits
-The hourglass art is rendered from `tools/blender/render_hourglass.py` (made for this project); everything else, including sound, is generated in code. The font is Liberation Sans (SIL OFL) from TextMesh Pro. Third-party packages: VContainer, PrimeTween, MCP for Unity.
+The hourglass art is rendered from `tools/blender/render_hourglass.py` (made for this project). Three short CC0 clips (Kenney, Peludo) play the lids and the landing sand; every other sound is synthesised in code. Full list: [CREDITS.md](CREDITS.md). The font is Liberation Sans (SIL OFL) from TextMesh Pro. Third-party packages: VContainer, PrimeTween, MCP for Unity.

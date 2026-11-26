@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63a0a55462db6fd4280910edcf7b6d62, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: Hourglass.Services::Hourglass.Services.Audio.SoundBank
+  _entries:
+  - _sound: 11
+    _clip: {fileID: 8300000, guid: c65435e319c230243b4c060013d934c8, type: 3}
+    _volume: 0.9
+  - _sound: 12
+    _clip: {fileID: 8300000, guid: e14384a692aa0d440a3280d6066e8115, type: 3}
+    _volume: 0.35
+  - _sound: 10
+    _clip: {fileID: 8300000, guid: adbf5d35102f11742b2ca1153dc2bed1, type: 3}
+    _volume: 0.8

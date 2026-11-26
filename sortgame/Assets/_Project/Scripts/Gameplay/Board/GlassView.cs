@@ -562,7 +562,7 @@ namespace Hourglass.Gameplay.Board
         /// After the turn the sand sits upside down at the top; it runs through the neck unit by unit, so the
         /// order ends up as <paramref name="flipped"/>. A full glass has nowhere to flow and just settles.
         /// </summary>
-        private void StartFlow(IReadOnlyList<int> flipped, Action onDone)
+        private void StartFlow(IReadOnlyList<int> flipped, Action onFlowStart, Action onDone)
         {
             Show(flipped);
             int units = Mathf.Min(flipped.Count, _slots.Count);
@@ -580,6 +580,7 @@ namespace Hourglass.Gameplay.Board
 
             _heapFrom = Time.time;
             _heapUntil = _heapFrom + FlowDuration(units);
+            onFlowStart?.Invoke();
             Tween.Custom(_flow, 0f, units, FlowDuration(units), (_, p) =>
                 {
                     for (int i = 0; i < units; i++)
@@ -596,7 +597,7 @@ namespace Hourglass.Gameplay.Board
         /// Turns the glass over with a short hang at 90 degrees (the moment the player should feel), then snaps
         /// back to upright showing <paramref name="flipped"/>.
         /// </summary>
-        public void AnimateFlip(IReadOnlyList<int> flipped, float duration, Action onApex, Action onDone)
+        public void AnimateFlip(IReadOnlyList<int> flipped, float duration, Action onApex, Action onFlowStart, Action onDone)
         {
             Tween.StopAll(onTarget: _body);
             _flipSequence = Sequence.Create()
@@ -610,7 +611,7 @@ namespace Hourglass.Gameplay.Board
                 .ChainCallback(() =>
                 {
                     _body.localRotation = Quaternion.identity;
-                    StartFlow(flipped, onDone);
+                    StartFlow(flipped, onFlowStart, onDone);
                 });
         }
 

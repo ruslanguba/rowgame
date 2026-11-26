@@ -4,6 +4,7 @@
     "references": [
         "Hourglass.Core",
         "Hourglass.Meta",
+        "Hourglass.Services",
         "Hourglass.Gameplay",
         "Hourglass.Bootstrap",
         "VContainer"

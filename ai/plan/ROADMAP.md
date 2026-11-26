@@ -52,6 +52,15 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M7.3b** Content motion: the landing sand piles into a cone and settles; after a flip the sand hangs at the top and runs through the neck unit by unit (a full glass just turns); the stream between glasses is a ribbon along the grains' ballistic arc; both top caps hinge open for a pour and drop shut after it.
 - [ ] **M7.2 (deferred)** Art pipeline with Codex for the rest (background, UI icons, map): orders → deliveries → validation → integration.
 
+## M9 — Sound pass
+- [x] **M9.1** Authored CC0 clips for the lids and the landing sand through a `SoundBank`; the rest stays procedural; `CREDITS.md`.
+- [x] **M9.2** Sounds follow the animation's cues (lid, stream start, landing, neck flow) instead of fixed delays.
+
+## M10 — UI style to match the 2.5D board
+- [ ] **M10.1** Background with depth instead of a flat gradient.
+- [ ] **M10.2** Panels and buttons in the board's materials (wood, brass, glass).
+- [ ] **M10.3** Level map in the same style.
+
 ## Next
 - [ ] **M8 (timeboxed spike, 1–2 sessions)** Materials, direction A "Density" (D16): sand + two liquids that settle by density; rules in Core with tests; generator constraint "needs a slide-under"; 5 solver-validated levels; simple visuals. Kill criterion: the generator cannot produce levels that require the new move, or they do not play better. The rest of the idea (sieve neck, solutions, burner, cold) goes to the GDD as a content roadmap only.
 - [ ] **M5 (proposed)** Android port: safe area, back button, save on pause, real vibration, icon, AAB settings, hint cost on low-end phones. iOS only with a Mac or cloud build.
