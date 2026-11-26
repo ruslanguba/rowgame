@@ -169,6 +169,8 @@ namespace Hourglass.Gameplay.Board
             Vector3 pourPosition = st.parent.InverseTransformPoint(desiredLip - rotatedLip);
             Color color = _config.SandColor(colorId);
             float pourDuration = PourDurationFor(amount);
+            // The sand in the target only starts to rise once the stream has fallen to it.
+            float arrival = RibbonHeadTime + target.IncomingFallTime;
 
             Tween.StopAll(onTarget: st);
             Tween.StopAll(onTarget: source.Body);
@@ -183,21 +185,18 @@ namespace Hourglass.Gameplay.Board
                 .Group(Tween.LocalEulerAngles(source.Body, Vector3.zero, new Vector3(0f, 0f, tilt), MoveToTargetDuration, Ease.OutQuad))
                 .ChainCallback(() =>
                 {
-                    ShowRibbon(source, target, color, lipSide);
+                    StartRibbon(source, target, color, lipSide);
+                    target.BeginIncomingStream(color, RibbonHeadTime);
                     source.AnimateDrain(sourceCountBefore, amount, pourDuration);
-                    target.AnimateFill(targetCountBefore, amount, colorId, pourDuration);
+                    target.AnimateFill(targetCountBefore, amount, colorId, pourDuration, arrival);
                 })
-                // Grains fly in a ballistic arc from the tilted mouth into the target for the whole pour.
-                .Chain(Tween.Custom(this, 0f, 1f, pourDuration, (view, _) =>
-                {
-                    view.EmitGrains(source, target, color, lipSide);
-                    view.UpdateRibbon(source, target, lipSide);
-                }))
+                // Loose grains peel off the sheet for as long as sand leaves the lip.
+                .Chain(Tween.Custom(this, 0f, 1f, pourDuration, (view, _) => view.EmitGrains(source, target, color, lipSide)))
                 .ChainCallback(() =>
                 {
-                    _ribbon.enabled = false;
-                    Burst(target.MouthWorld + Vector3.down * 0.3f * target.Scale, color, 10);
-                    target.SetLidOpen(false, LidCloseDuration);
+                    // The last sand leaves the lip: the sheet's tail falls after it, outside and then inside.
+                    _ribbonEnd = Time.time;
+                    target.EndIncomingStream(RibbonHeadTime);
                 })
                 .Chain(Tween.LocalEulerAngles(source.Body, new Vector3(0f, 0f, tilt), Vector3.zero, ReturnDuration, Ease.InOutQuad))
                 .Group(Tween.LocalPosition(st, source.RestPosition, ReturnDuration, Ease.InOutQuad))
@@ -209,6 +208,15 @@ namespace Hourglass.Gameplay.Board
                         source.SetOnTop(false);
                         source.SetLidOpen(false, LidCloseDuration);
                     }
+                })
+                // Wait for the stream's tail to land before the target closes and the turn ends.
+                .ChainDelay(Mathf.Max(0f, arrival - ReturnDuration))
+                .ChainCallback(() =>
+                {
+                    if (target != null)
+                    {
+                        target.SetLidOpen(false, LidCloseDuration);
+                    }
 
                     // Not here: onDone replays buffered taps, which stop tweens on glasses this sequence still
                     // owns ("nested" tweens). Fire it next frame, once the sequence is gone.
@@ -218,6 +226,11 @@ namespace Hourglass.Gameplay.Board
 
         private void Update()
         {
+            if (_ribbonSource != null)
+            {
+                UpdateRibbon();
+            }
+
             if (_deferredDone != null)
             {
                 Action done = _deferredDone;
@@ -334,10 +347,7 @@ namespace Hourglass.Gameplay.Board
                 _pourSequence.Stop(); // callers rebuild or leave the level; the presenter resets its busy flag
             }
 
-            if (_ribbon != null)
-            {
-                _ribbon.enabled = false;
-            }
+            StopRibbon();
 
             foreach (GlassView glass in _glasses)
             {
@@ -383,60 +393,109 @@ namespace Hourglass.Gameplay.Board
             }
         }
 
-        private const int RibbonPoints = 14;
+        private const int RibbonPoints = 16;
         private const float RibbonWidth = 0.26f; // at the lip; the falling sheet narrows as it speeds up
+        /// <summary>Seconds the sheet's head (and later its tail) takes from the lip to the target's mouth.</summary>
+        private const float RibbonHeadTime = 0.09f;
+        private static readonly int LengthId = Shader.PropertyToID("_Length");
 
-        /// <summary>The sand stream between glasses: a ribbon along the same ballistic arc the grains fly.</summary>
+        private GlassView _ribbonSource;
+        private GlassView _ribbonTarget;
+        private int _ribbonLip;
+        private float _ribbonStart;
+        private float _ribbonEnd = float.MaxValue;
+        private MaterialPropertyBlock _ribbonBlock;
+
+        /// <summary>The sheet of sand between glasses: a ribbon along the grains' ballistic arc (Hourglass/SandStream).</summary>
         private LineRenderer CreateRibbon()
         {
             var ribbon = new GameObject("SandRibbon").AddComponent<LineRenderer>();
             ribbon.transform.SetParent(transform, false);
-            ribbon.sharedMaterial = _config.ParticleMaterial;
+            ribbon.sharedMaterial = _config.StreamMaterial != null ? _config.StreamMaterial : _config.ParticleMaterial;
             ribbon.useWorldSpace = true;
             ribbon.positionCount = RibbonPoints;
-            ribbon.numCapVertices = 3;
-            ribbon.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.25f, 0.62f), new Keyframe(1f, 0.38f));
+            ribbon.textureMode = LineTextureMode.Stretch;
+            ribbon.numCapVertices = 0;
+            ribbon.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.25f, 0.62f), new Keyframe(1f, 0.4f));
             ribbon.sortingOrder = 100;
             ribbon.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             ribbon.receiveShadows = false;
             ribbon.enabled = false;
+            _ribbonBlock = new MaterialPropertyBlock();
             return ribbon;
         }
 
-        private void ShowRibbon(GlassView source, GlassView target, Color color, int lipSide)
+        private void StartRibbon(GlassView source, GlassView target, Color color, int lipSide)
         {
-            Color head = Color.Lerp(color, Color.white, 0.15f);
             _ribbon.colorGradient = new Gradient
             {
-                colorKeys = new[] { new GradientColorKey(head, 0f), new GradientColorKey(color, 1f) },
-                alphaKeys = new[] { new GradientAlphaKey(0.95f, 0f), new GradientAlphaKey(0.75f, 1f) }
+                colorKeys = new[] { new GradientColorKey(Color.Lerp(color, Color.white, 0.1f), 0f), new GradientColorKey(color, 1f) },
+                alphaKeys = new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) }
             };
-            _ribbon.enabled = true;
-            UpdateRibbon(source, target, lipSide);
+            _ribbonSource = source;
+            _ribbonTarget = target;
+            _ribbonLip = lipSide;
+            _ribbonStart = Time.time;
+            _ribbonEnd = float.MaxValue;
+            UpdateRibbon();
         }
 
-        /// <summary>Re-traces the arc every frame: the source glass is still tilting while it pours.</summary>
-        private void UpdateRibbon(GlassView source, GlassView target, int lipSide)
+        private void StopRibbon()
         {
-            if (source == null || target == null || !_ribbon.enabled)
+            _ribbonSource = null;
+            _ribbonTarget = null;
+            _ribbonEnd = float.MaxValue;
+            if (_ribbon != null)
             {
+                _ribbon.enabled = false;
+            }
+        }
+
+        /// <summary>
+        /// Traces the visible part of the arc every frame: the head grows from the lip to the target's mouth, and
+        /// after the pour the tail follows it in. The source is still tilting, so the arc is re-solved each time.
+        /// </summary>
+        private void UpdateRibbon()
+        {
+            GlassView source = _ribbonSource;
+            GlassView target = _ribbonTarget;
+            if (source == null || target == null)
+            {
+                StopRibbon();
                 return;
             }
 
-            // The sheet's centre sits a little inside the lip, so its wide head covers the rim.
-            Vector3 start = source.Body.TransformPoint(GlassView.LipLocal(lipSide) + new Vector3(-lipSide * 0.08f, 0f, 0f));
-            Vector3 end = target.MouthWorld + Vector3.down * 0.25f * target.Scale;
+            float now = Time.time;
+            float head = Mathf.Clamp01((now - _ribbonStart) / RibbonHeadTime);
+            float tail = Mathf.Clamp01((now - _ribbonEnd) / RibbonHeadTime);
+            if (tail >= 1f)
+            {
+                StopRibbon();
+                return;
+            }
+
+            // The sheet's centre sits a little inside the lip, so its wide head covers the rim; it ends in the
+            // middle of the target's mouth, where the stream inside the glass takes over.
+            Vector3 start = source.Body.TransformPoint(GlassView.LipLocal(_ribbonLip) + new Vector3(-_ribbonLip * 0.08f, 0f, 0f));
+            Vector3 end = target.transform.TransformPoint(new Vector3(0f, GlassView.Height * 0.5f, 0f));
             float g = Physics.gravity.y * GrainGravity;
             float flight = GrainFlightTime;
             Vector3 velocity = (end - start) / flight - 0.5f * g * flight * Vector3.up;
+            float length = 0f;
+            Vector3 previous = start;
             for (int i = 0; i < RibbonPoints; i++)
             {
-                float t = flight * i / (RibbonPoints - 1);
-                _ribbon.SetPosition(i, start + velocity * t + 0.5f * g * t * t * Vector3.up);
+                float t = Mathf.Lerp(tail, head, i / (RibbonPoints - 1f)) * flight;
+                Vector3 point = start + velocity * t + 0.5f * g * t * t * Vector3.up;
+                _ribbon.SetPosition(i, point);
+                length += i > 0 ? Vector3.Distance(previous, point) : 0f;
+                previous = point;
             }
 
-            // A slight flutter so the stream reads as moving sand rather than a solid tube.
-            _ribbon.widthMultiplier = RibbonWidth * target.Scale * (1f + 0.12f * Mathf.Sin(Time.time * 40f));
+            _ribbon.enabled = head > tail;
+            _ribbon.widthMultiplier = RibbonWidth * target.Scale * (1f + 0.06f * Mathf.Sin(now * 40f));
+            _ribbonBlock.SetFloat(LengthId, Mathf.Max(length, 0.01f));
+            _ribbon.SetPropertyBlock(_ribbonBlock);
         }
 
         private void Burst(Vector3 position, Color color, int count)

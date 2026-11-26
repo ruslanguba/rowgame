@@ -19,6 +19,7 @@ namespace Hourglass.EditorTools
         public const string ConfigPath = "Assets/_Project/Configs/GameConfig.asset";
         public const string MaterialPath = "Assets/_Project/Materials/Particles.mat";
         public const string SandMaterialPath = "Assets/_Project/Materials/SandContent.mat";
+        public const string StreamMaterialPath = "Assets/_Project/Materials/SandStream.mat";
         public const string ScenePath = "Assets/_Project/Scenes/Main.unity";
         private const string FontPath = "Assets/TextMesh Pro/Fonts/LiberationSans.ttf";
         private const string TmpPackage = "Packages/com.unity.ugui/Package Resources/TMP Essential Resources.unitypackage";
@@ -71,6 +72,14 @@ namespace Hourglass.EditorTools
             }
 
             config.EditorAssignSandMaterial(sandMaterial);
+            var streamMaterial = AssetDatabase.LoadAssetAtPath<Material>(StreamMaterialPath);
+            if (streamMaterial == null)
+            {
+                streamMaterial = new Material(Shader.Find("Hourglass/SandStream")) { name = "SandStream" };
+                AssetDatabase.CreateAsset(streamMaterial, StreamMaterialPath);
+            }
+
+            config.EditorAssignStreamMaterial(streamMaterial);
             LevelCatalog catalog = LevelTools.LoadOrCreateCatalog();
             var font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
             if (font == null)

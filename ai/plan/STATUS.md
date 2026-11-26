@@ -7,15 +7,15 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 | Field | Value |
 |---|---|
 | In progress | — |
-| Last closed step | M7.3d pour over the lip (slumping surface, spill tongue, sheet stream, source drawn on top), 82/82 tests, frozen frames both ways, 2026-11-26 |
+| Last closed step | M7.3e stream to the sand + collar/lid split, 82/82 tests, frozen frames, 2026-11-26 |
 | Blockers | Push is the user's (AGENTS.md rule 4). |
-| HEAD | `main` = M7.3d commit; `gh-pages` = M7.1 build (2.5D shell, sprite sand); both local, unpushed |
+| HEAD | `main` = M7.3e commit; `gh-pages` = M7.1 build (2.5D shell, sprite sand); both local, unpushed |
 | Left uncommitted | nothing |
 | Session | 2026-11-26, Claude Code (desktop), orchestrator, autonomous mode (D07) |
 
 ## How to continue
 - **Playable now:** open `sortgame/Assets/_Project/Scenes/Main.unity` and press Play. The DEV tab opens the debug panel. Rendered art is on; `Hourglass > Art > Use Procedural Hourglass` switches back.
-- **Re-render the art:** `"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P tools/blender/render_hourglass.py -- <out_dir>`, render into `ai/tmp/`, compare, copy the four layers (not the preview) into `sortgame/Assets/_Project/Art/Hourglass/`, then `Hourglass > Art > Use Rendered Hourglass`.
+- **Re-render the art:** `"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P tools/blender/render_hourglass.py -- <out_dir>`, render into `ai/tmp/`, compare, copy the six layers (glass, posts, mask, cap, collar, lid; not the previews) into `sortgame/Assets/_Project/Art/Hourglass/`, then `Hourglass > Art > Use Rendered Hourglass`.
 - **See an animation in Play Mode:** in the game, DEV > "Board speed" (1x / 0.25x / 0.1x / paused). Through MCP: tap only after the level has loaded (input is off during the intro), set `Time.timeScale = 0.01`, poll the source `Body.localEulerAngles.z`, then set `Time.timeScale = 0` and screenshot. Earlier note: set `Time.timeScale = 0.05` before triggering it (taps via private `BoardPresenter.OnTapped(world)`, flips via `TryFlip(index)`), then take screenshots; reset to 1.
 - **Jump to a level in Play Mode (MCP):** resolve `IReadOnlyList<ITickable>` from `GameCompositionRoot.Container`, take the `GameFlow`, invoke private `StartLevel(index)`.
 - **Do not:**

@@ -22,6 +22,9 @@ namespace Hourglass.Gameplay.Board
         private const int SandOrder = 1;
         private const int GlassOrder = 5;
         private const int CapOrder = 6;
+        // Centres of the top collar and lid; must match COLLAR_Z and LID_Z in tools/blender/render_hourglass.py.
+        private const float CollarY = 1.63f;
+        private const float LidY = 1.76f;
 
         private static readonly Color CapColor = new Color(0.55f, 0.35f, 0.22f);
         private static readonly Color CapLockedColor = new Color(0.30f, 0.33f, 0.40f);
@@ -39,6 +42,11 @@ namespace Hourglass.Gameplay.Board
         private static readonly int StreamOnId = Shader.PropertyToID("_StreamOn");
         private static readonly int StreamTopId = Shader.PropertyToID("_StreamTop");
         private static readonly int StreamBottomId = Shader.PropertyToID("_StreamBottom");
+        private static readonly int StreamHalfId = Shader.PropertyToID("_StreamHalf");
+        private const float MouthY = 1.68f;           // where a stream enters the glass (shader MOUTH_Y)
+        private const float InnerFallSpeed = 15f;     // units per second a stream head or tail falls inside
+        private const float IncomingHalfWidth = 0.055f;
+        private const float NeckHalfWidth = 0.035f;
         private static readonly int StreamColorId = Shader.PropertyToID("_StreamColor");
         private static readonly int SlumpId = Shader.PropertyToID("_Slump");
         private static readonly int SpillId = Shader.PropertyToID("_Spill");
@@ -76,6 +84,10 @@ namespace Hourglass.Gameplay.Board
         private float _heap;
         private float _heapUntil;
         private float _spillUntil;
+        private bool _incoming;
+        private Color _incomingColor;
+        private float _incomingStart;
+        private float _incomingEnd = float.MaxValue;
         private SortingGroup _group;
         private const int OnTopOrder = 50; // above every glass at rest, below the stream ribbon (100)
         private Color _spillColor;
@@ -148,7 +160,7 @@ namespace Hourglass.Gameplay.Board
 
             if (!flippable)
             {
-                _lockMark = CreateRenderer("WetMark", sprites.Icon(IconKind.Drop), CapOrder + 1, _body);
+                _lockMark = CreateRenderer("WetMark", sprites.Icon(IconKind.Drop), CapOrder + 2, _body);
                 _lockMark.transform.localPosition = new Vector3(0f, -Height * 0.5f, 0f);
                 _lockMark.transform.localScale = Vector3.one * 0.32f;
                 _lockMark.color = new Color(0.55f, 0.85f, 1f);
@@ -268,7 +280,32 @@ namespace Hourglass.Gameplay.Board
             bool spilling = Time.time < _spillUntil && Mathf.Abs(tilt) > 30f;
             Color spill = linear ? _spillColor.linear : _spillColor;
 
+            // Two kinds of stream: sand poured in from above (mouth down to the sand), or the neck flow after a
+            // flip. The poured stream's head falls from the mouth, and once the pour stops its tail follows.
             bool streaming = streamUnit >= 0 && upBase > y + 0.01f;
+            float streamTop = upBase;
+            float streamBottom = y - 0.05f; // a little into the heap, under its tip
+            float streamHalf = NeckHalfWidth;
+            Vector4 streamColor = streaming ? _colors[streamUnit] : Vector4.zero;
+            if (_incoming)
+            {
+                float now = Time.time;
+                float head = MouthY - Mathf.Max(0f, now - _incomingStart) * InnerFallSpeed;
+                float tail = MouthY - Mathf.Max(0f, now - _incomingEnd) * InnerFallSpeed;
+                if (tail <= y)
+                {
+                    _incoming = false;
+                }
+                else if (now >= _incomingStart)
+                {
+                    Color c = linear ? _incomingColor.linear : _incomingColor;
+                    streaming = true;
+                    streamTop = tail;
+                    streamBottom = Mathf.Max(head, y - 0.05f);
+                    streamHalf = IncomingHalfWidth;
+                    streamColor = new Vector4(c.r, c.g, c.b, 1f);
+                }
+            }
             _block ??= new MaterialPropertyBlock(); // not serialized: lost on a script reload during Play Mode
             _block.SetFloat(CountId, _slots.Count);
             _block.SetFloatArray(TopsId, _tops);
@@ -277,9 +314,10 @@ namespace Hourglass.Gameplay.Board
             _block.SetVectorArray(ColorsId, _colors);
             _block.SetFloat(HeapId, _heap);
             _block.SetFloat(StreamOnId, streaming ? 1f : 0f);
-            _block.SetFloat(StreamTopId, upBase);
-            _block.SetFloat(StreamBottomId, y - 0.05f); // a little into the heap, under its tip
-            _block.SetVector(StreamColorId, streaming ? _colors[streamUnit] : Vector4.zero);
+            _block.SetFloat(StreamTopId, streamTop);
+            _block.SetFloat(StreamBottomId, streamBottom);
+            _block.SetFloat(StreamHalfId, streamHalf);
+            _block.SetVector(StreamColorId, streamColor);
             _block.SetFloat(SlumpId, slump);
             _block.SetFloat(SpillId, spilling ? 1f : 0f);
             _block.SetFloat(SpillSideId, tilt > 0f ? -1f : 1f); // the lower wall: local -x when turned anticlockwise
@@ -288,7 +326,7 @@ namespace Hourglass.Gameplay.Board
             _content.SetPropertyBlock(_block);
         }
 
-        /// <summary>Blender renders: glass shell, posts over it, one cap sprite drawn twice.</summary>
+        /// <summary>Blender renders: glass shell, posts over it, a collar and lid on top, a cap at the bottom.</summary>
         private void BuildRenderedShell(HourglassArt art, bool flippable)
         {
             _capRestColor = flippable ? Color.white : art.WetTint;
@@ -302,7 +340,29 @@ namespace Hourglass.Gameplay.Board
             }
 
             // The camera looks down, so the bottom cap's top face shows through the glass foot: that cap goes
-            // behind the sand and glass (the renders cut away whatever a cap hides), the top cap in front.
+            // behind the sand and glass (the renders cut away whatever a cap hides). On top, a fixed collar
+            // frames the mouth and a lid rests on it; the lid alone hinges open for a pour.
+            if (art.HasCollarAndLid)
+            {
+                SpriteRenderer collar = CreateRenderer("Collar", art.Collar, CapOrder, _body);
+                collar.transform.localPosition = new Vector3(0f, CollarY, 0f);
+                collar.color = _capRestColor;
+                _caps.Add(collar);
+
+                SpriteRenderer lid = CreateRenderer("Lid", art.Lid, CapOrder + 1, _body);
+                lid.transform.localPosition = new Vector3(0f, LidY, 0f);
+                lid.color = _capRestColor;
+                _caps.Add(lid);
+                _lid = lid.transform;
+                _lidRest = _lid.localPosition;
+
+                SpriteRenderer bottom = CreateRenderer("Cap", art.Cap, BackCapOrder, _body);
+                bottom.transform.localPosition = new Vector3(0f, -Height * 0.5f, 0f);
+                bottom.color = _capRestColor;
+                _caps.Add(bottom);
+                return;
+            }
+
             foreach (float y in new[] { Height * 0.5f, -Height * 0.5f })
             {
                 SpriteRenderer plate = CreateRenderer("Cap", art.Cap, y > 0f ? CapOrder : BackCapOrder, _body);
@@ -349,6 +409,7 @@ namespace Hourglass.Gameplay.Board
         /// <summary>Shows the colours bottom to top immediately.</summary>
         public void Show(IReadOnlyList<int> colors)
         {
+            _incoming = false;
             Tween.StopAll(onTarget: _flow);
             for (int i = 0; i < _slots.Count; i++)
             {
@@ -440,7 +501,7 @@ namespace Hourglass.Gameplay.Board
         }
 
         /// <summary>Raises <paramref name="count"/> units of <paramref name="colorId"/> on top of <paramref name="filled"/>.</summary>
-        public void AnimateFill(int filled, int count, int colorId, float duration)
+        public void AnimateFill(int filled, int count, int colorId, float duration, float startDelay = 0f)
         {
             Color color = _config.SandColor(colorId);
             for (int i = filled; i < filled + count && i < _slots.Count; i++)
@@ -449,11 +510,44 @@ namespace Hourglass.Gameplay.Board
                 Tween.StopAll(onTarget: slot);
                 slot.Color = color;
                 slot.Amount = 0f;
-                float delay = (i - filled) * duration / Mathf.Max(1, count) * 0.6f;
+                float delay = startDelay + (i - filled) * duration / Mathf.Max(1, count) * 0.6f;
                 Tween.Custom(slot, 0f, 1f, duration, (t, k) => t.Amount = k, Ease.OutQuad, startDelay: delay);
             }
 
-            _heapUntil = Time.time + duration * 1.6f; // the landing sand piles into a cone, then settles
+            _heapUntil = Time.time + startDelay + duration * 1.6f; // the landing sand piles into a cone, then settles
+        }
+
+        /// <summary>Seconds a stream entering the mouth needs to fall to the current sand surface.</summary>
+        public float IncomingFallTime
+        {
+            get
+            {
+                float top = -SandHeight * 0.5f;
+                foreach (SandSlot slot in _slots)
+                {
+                    top += Mathf.Clamp01(slot.Amount) * _unitHeight;
+                }
+
+                return Mathf.Max(0f, MouthY - top) / InnerFallSpeed;
+            }
+        }
+
+        /// <summary>A stream poured in from above enters the mouth after <paramref name="enterDelay"/> and falls to the sand.</summary>
+        public void BeginIncomingStream(Color color, float enterDelay)
+        {
+            _incoming = true;
+            _incomingColor = color;
+            _incomingStart = Time.time + enterDelay;
+            _incomingEnd = float.MaxValue;
+        }
+
+        /// <summary>The poured stream's tail passes the mouth after <paramref name="leaveDelay"/> and falls after the rest.</summary>
+        public void EndIncomingStream(float leaveDelay)
+        {
+            if (_incoming)
+            {
+                _incomingEnd = Time.time + leaveDelay;
+            }
         }
 
         /// <summary>Seconds the sand needs to run through the neck after a flip.</summary>

@@ -5,7 +5,8 @@
 //               sand flows through the neck after a flip
 //   _Colors[k]  colour of unit k (shared by both stacks)
 //   _Heap       0..1, raises the lower stack's surface into a cone while sand lands on it
-//   _StreamOn/_StreamTop/_StreamBottom/_StreamColor  the thin stream through the neck
+//   _StreamOn/_StreamTop/_StreamBottom/_StreamHalf/_StreamColor  a falling stream inside the glass: through
+//               the neck after a flip, or from the mouth down to the sand while the glass is poured into
 //   _Slump      slope of the lower stack's free surface in a tilted glass (local dy/dx; the sand slides
 //               towards the lower wall, never steeper than the angle of repose)
 //   _Spill/_SpillSide/_SpillFrom/_SpillColor  the tongue of sand running along the lower wall to the lip
@@ -54,6 +55,7 @@ Shader "Hourglass/SandContent"
             float _StreamOn;
             float _StreamTop;
             float _StreamBottom;
+            float _StreamHalf;
             float4 _StreamColor;
             float _Slump;
             float _Spill;
@@ -93,6 +95,15 @@ Shader "Hourglass/SandContent"
                 p = frac(p * float2(123.34, 456.21));
                 p += dot(p, p + 45.32);
                 return frac(p.x * p.y);
+            }
+
+            float ValueNoise(float x)
+            {
+                float i = floor(x);
+                float f = frac(x);
+                float a = Hash(float2(i, 3.1));
+                float b = Hash(float2(i + 1.0, 3.1));
+                return lerp(a, b, f * f * (3.0 - 2.0 * f));
             }
 
             // Shading is authored as an sRGB brightness; colours arrive in the project's colour space.
@@ -233,16 +244,22 @@ Shader "Hourglass/SandContent"
                 }
 
                 // The stream through the neck: a thin wavering column from the upper stack down to the lower one.
+                bool falling = false;
                 if (alpha <= 0.0 && _StreamOn > 0.5 && y < _StreamTop && y > _StreamBottom)
                 {
-                    float wobble = 0.008 * sin(y * 37.0 + _Time.y * 31.0);
-                    float halfWidth = STREAM_HALF * (0.8 + 0.2 * saturate((_StreamTop - y) * 2.0));
+                    // Same look as the sheet outside (SandStream.shader): frayed edges that run down with the sand.
+                    float scroll = y + _Time.y * 6.0;
+                    float fray = ValueNoise(scroll * 9.0) * 0.35 + ValueNoise(scroll * 23.0 + 7.0) * 0.15;
+                    float wobble = 0.012 * (ValueNoise(scroll * 3.0 + 11.0) - 0.5);
+                    float halfWidth = max(_StreamHalf, STREAM_HALF) * (1.0 - 0.6 * fray);
                     float column = saturate((halfWidth - abs(x - wobble)) / fw.x);
                     if (column > 0.0)
                     {
                         alpha = column;
                         color = _StreamColor.rgb;
-                        brightness = 0.92 - 0.25 * saturate(x / halfWidth);
+                        float across = (x - wobble) / halfWidth;
+                        brightness = 0.70 + 0.30 * sqrt(saturate(1.0 - across * across)) - 0.10 * across;
+                        falling = true;
                     }
                 }
 
@@ -251,7 +268,9 @@ Shader "Hourglass/SandContent"
                     return 0;
                 }
 
-                float grainNoise = Hash(floor(input.local * 110.0));
+                // Grains in a falling stream run downwards; everything else stays put.
+                float2 grainPos = falling ? float2(x, y + _Time.y * 6.0) : input.local;
+                float grainNoise = Hash(floor(grainPos * 110.0));
                 float grain = (grainNoise - 0.5) * 0.08;
                 grain += grainNoise > 0.975 ? 0.09 : (grainNoise < 0.025 ? -0.11 : 0.0);
                 return half4(Shade(color, saturate(brightness + grain)), alpha * wall);

@@ -85,6 +85,8 @@ namespace Hourglass.Gameplay.Config
         private Material _particleMaterial;
         [SerializeField, Tooltip("Hourglass/SandContent material: draws the layers inside a glass with volume.")]
         private Material _sandMaterial;
+        [SerializeField, Tooltip("Hourglass/SandStream material: the falling sheet of sand between glasses.")]
+        private Material _streamMaterial;
         [SerializeField, Tooltip("Rendered hourglass layers; empty = procedural art.")]
         private HourglassArt _hourglassArt;
 
@@ -96,6 +98,7 @@ namespace Hourglass.Gameplay.Config
         public Font Font => _font;
         public Material ParticleMaterial => _particleMaterial;
         public Material SandMaterial => _sandMaterial;
+        public Material StreamMaterial => _streamMaterial;
 
         /// <summary>Rendered art when complete, otherwise null (procedural fallback).</summary>
         public HourglassArt HourglassArt => _hourglassArt != null && _hourglassArt.IsComplete ? _hourglassArt : null;
@@ -115,6 +118,8 @@ namespace Hourglass.Gameplay.Config
         public void EditorAssignArt(HourglassArt art) => _hourglassArt = art;
 
         public void EditorAssignSandMaterial(Material material) => _sandMaterial = material;
+
+        public void EditorAssignStreamMaterial(Material material) => _streamMaterial = material;
 
         public void EditorAssign(LevelCatalog levels, Font font, Material particleMaterial)
         {

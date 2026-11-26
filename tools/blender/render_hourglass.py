@@ -13,9 +13,13 @@ Layers:
   hourglass_glass.png  transparent glass shell: highlights and edges only (drawn over the sand)
   hourglass_posts.png  four brass posts between the caps (drawn over the glass)
   hourglass_mask.png   solid interior silhouette (SpriteMask for the sand)
-  hourglass_cap.png    one wooden cap (drawn twice: the bottom one behind the sand and glass, the top one in
-                       front; tinted for "wet" glasses). Glass, posts and mask are rendered with the caps as
-                       holdouts, so this ordering is correct.
+  hourglass_cap.png    the bottom cap: a solid wooden disc, drawn behind the sand and glass (its top face
+                       shows through the glass foot); tinted for "wet" glasses
+  hourglass_collar.png the top collar: a wooden ring the posts end in, with the glass mouth showing through its
+                       hole; drawn in front of the glass
+  hourglass_lid.png    the top lid resting on the collar; it hinges open while sand is poured in or out
+  Glass, posts and mask are rendered with the bottom cap and the collar as holdouts (not the lid), so with the
+  lid open the mouth has a real rim and the ordering above is correct.
   hourglass_preview.png all layers together, for review only
 """
 import math
@@ -30,6 +34,12 @@ WALL = 0.035
 CAP_Z = HEIGHT / 2
 CAP_RADIUS = 0.92
 CAP_DEPTH = 0.26
+# The top cap is split into a fixed collar and a lid on top of it; together they fill the old cap's volume.
+COLLAR_DEPTH = 0.12
+COLLAR_INNER = 0.77  # just wider than the glass mouth (outer radius 0.75)
+LID_DEPTH = CAP_DEPTH - COLLAR_DEPTH
+COLLAR_Z = CAP_Z - CAP_DEPTH / 2 + COLLAR_DEPTH / 2
+LID_Z = CAP_Z - CAP_DEPTH / 2 + COLLAR_DEPTH + LID_DEPTH / 2
 POST_RADIUS = 0.045
 POST_RING = 0.84
 PIXELS_PER_UNIT = 200
@@ -178,6 +188,30 @@ def revolve(name, radius_offset, material, steps=96, segments=72):
     return obj
 
 
+def add_ring(name, inner, outer, depth, z, material, bevel=0.015):
+    """A wooden ring: a rectangle profile revolved around Z (walls inside and out, flat top and bottom)."""
+    h = depth / 2
+    verts = [(inner, 0.0, -h), (outer, 0.0, -h), (outer, 0.0, h), (inner, 0.0, h)]
+    edges = [(0, 1), (1, 2), (2, 3), (3, 0)]
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, edges, [])
+    obj = bpy.data.objects.new(name, mesh)
+    obj.location = (0.0, 0.0, z)
+    bpy.context.collection.objects.link(obj)
+    screw = obj.modifiers.new("Screw", "SCREW")
+    screw.axis = "Z"
+    screw.steps = 96
+    screw.render_steps = 96
+    screw.angle = math.tau
+    screw.use_merge_vertices = True
+    screw.use_normal_calculate = True
+    mod = obj.modifiers.new("Bevel", "BEVEL")
+    mod.width = bevel
+    mod.segments = 3
+    obj.data.materials.append(material)
+    return obj
+
+
 def add_cylinder(name, radius, depth, location, material, bevel=0.03):
     bpy.ops.mesh.primitive_cylinder_add(radius=radius, depth=depth, vertices=96, location=location)
     obj = bpy.context.active_object
@@ -256,9 +290,13 @@ def main():
 
     revolve("Mask", WALL + 0.02, material_emission())
     wood = material_wood()
-    add_cylinder("CapTop", CAP_RADIUS, CAP_DEPTH, (0, 0, CAP_Z), wood)
+    add_ring("Collar", COLLAR_INNER, CAP_RADIUS, COLLAR_DEPTH, COLLAR_Z, wood)
+    add_cylinder("Lid", CAP_RADIUS, LID_DEPTH, (0, 0, LID_Z), wood, bevel=0.025)
     add_cylinder("CapBottom", CAP_RADIUS, CAP_DEPTH, (0, 0, -CAP_Z), wood)
-    add_cylinder("CapSolo", CAP_RADIUS, CAP_DEPTH, (0, 0, 20.0), wood)  # isolated cap for its own layer
+    # Isolated copies for their own layers, far from everything else.
+    add_cylinder("CapSolo", CAP_RADIUS, CAP_DEPTH, (0, 0, 20.0), wood)
+    add_ring("CollarSolo", COLLAR_INNER, CAP_RADIUS, COLLAR_DEPTH, 30.0, wood)
+    add_cylinder("LidSolo", CAP_RADIUS, LID_DEPTH, (0, 0, 40.0), wood, bevel=0.025)
     brass = material_brass()
     for k in range(4):
         angle = math.radians(45 + 90 * k)
@@ -274,16 +312,21 @@ def main():
 
     w, h = int(FRAME_W * PIXELS_PER_UNIT), int(FRAME_H * PIXELS_PER_UNIT)
     posts = {f"Post{k}" for k in range(4)}
-    # The caps are holdouts for the glass, posts and mask: whatever a cap hides is cut away, so in Unity the
-    # bottom cap can sit behind the sand and glass (its top face shows through the glass foot) while the
-    # top cap sits in front.
-    caps = {"CapTop", "CapBottom"}
+    # The bottom cap and the collar are holdouts for the glass, posts and mask: whatever they hide is cut
+    # away, so in Unity the bottom cap can sit behind the sand and glass while the collar sits in front. The
+    # lid is not a holdout: with the lid open, the glass mouth under it must still be there.
+    caps = {"Collar", "CapBottom"}
     render(os.path.join(out_dir, "hourglass_glass.png"), {"Glass"}, w, h, FRAME_H, holdout=caps)
     render(os.path.join(out_dir, "hourglass_posts.png"), posts, w, h, FRAME_H, holdout=caps)
     render(os.path.join(out_dir, "hourglass_mask.png"), {"Mask"}, w, h, FRAME_H, holdout=caps)
-    render(os.path.join(out_dir, "hourglass_cap.png"), {"CapSolo"}, w, int(CAP_FRAME_H * PIXELS_PER_UNIT),
-           FRAME_W, camera_z=20.0)
-    render(os.path.join(out_dir, "hourglass_preview.png"), {"Glass", "CapTop", "CapBottom"} | posts, w, h, FRAME_H)
+    cap_h = int(CAP_FRAME_H * PIXELS_PER_UNIT)
+    render(os.path.join(out_dir, "hourglass_cap.png"), {"CapSolo"}, w, cap_h, FRAME_W, camera_z=20.0)
+    render(os.path.join(out_dir, "hourglass_collar.png"), {"CollarSolo"}, w, cap_h, FRAME_W, camera_z=30.0)
+    render(os.path.join(out_dir, "hourglass_lid.png"), {"LidSolo"}, w, cap_h, FRAME_W, camera_z=40.0)
+    render(os.path.join(out_dir, "hourglass_preview.png"), {"Glass", "Collar", "Lid", "CapBottom"} | posts,
+           w, h, FRAME_H)
+    render(os.path.join(out_dir, "hourglass_preview_open.png"), {"Glass", "Collar", "CapBottom"} | posts,
+           w, h, FRAME_H)
 
 
 if __name__ == "__main__":

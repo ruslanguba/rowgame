@@ -21,6 +21,8 @@ namespace Hourglass.EditorTools
             Sprite posts = ImportSprite("hourglass_posts.png");
             Sprite mask = ImportSprite("hourglass_mask.png");
             Sprite cap = ImportSprite("hourglass_cap.png");
+            Sprite collar = ImportSprite("hourglass_collar.png");
+            Sprite lid = ImportSprite("hourglass_lid.png");
             if (glass == null || mask == null || cap == null)
             {
                 Debug.LogError($"[ArtTool] Renders missing in {Folder}; run tools/blender/render_hourglass.py first.");
@@ -34,7 +36,7 @@ namespace Hourglass.EditorTools
                 AssetDatabase.CreateAsset(art, ArtPath);
             }
 
-            art.EditorAssign(glass, posts, mask, cap);
+            art.EditorAssign(glass, posts, mask, cap, collar, lid);
             EditorUtility.SetDirty(art);
             AssignToConfig(art);
             Debug.Log("[ArtTool] Rendered hourglass art is on.");

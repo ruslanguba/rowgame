@@ -16,5 +16,7 @@ MonoBehaviour:
   _posts: {fileID: 21300000, guid: c9849191416e4284f8784e596fe91efb, type: 3}
   _mask: {fileID: 21300000, guid: c9ab5dbc087294e47aafea1715cbb8d9, type: 3}
   _cap: {fileID: 21300000, guid: 67155ce6ec5b54440aac17966d55433d, type: 3}
+  _collar: {fileID: 21300000, guid: 409de77d8ca28984fa74a31871c34994, type: 3}
+  _lid: {fileID: 21300000, guid: 1e4da4d8ec38d4e43bc56d3625e3c65f, type: 3}
   _wetTint: {r: 0.62, g: 0.72, b: 0.88, a: 1}
   _glassOpacity: 0.9
