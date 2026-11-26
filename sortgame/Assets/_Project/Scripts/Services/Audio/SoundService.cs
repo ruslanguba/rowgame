@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Hourglass.Services.Audio
+{
+    public enum SoundId
+    {
+        Tap = 0,
+        Pour = 1,
+        Flip = 2,
+        GlassComplete = 3,
+        Win = 4,
+        Fail = 5,
+        Coin = 6,
+        Error = 7
+    }
+
+    public interface ISoundService
+    {
+        bool Muted { get; set; }
+        void Play(SoundId sound);
+    }
+
+    /// <summary>
+    /// Sound with no audio files: short clips are synthesised once at startup (noise, sweeps, chimes).
+    /// This keeps the WebGL build small; a real game would swap in authored assets behind the same interface.
+    /// </summary>
+    public sealed class ProceduralSoundService : ISoundService, IDisposable
+    {
+        private const int SampleRate = 22050;
+        private const float MasterVolume = 0.5f;
+
+        private readonly Dictionary<SoundId, AudioClip> _clips = new Dictionary<SoundId, AudioClip>();
+        private readonly GameObject _host;
+        private readonly AudioSource _source;
+        private readonly System.Random _noise = new System.Random(1234);
+
+        public bool Muted { get; set; }
+
+        public ProceduralSoundService()
+        {
+            _host = new GameObject(nameof(ProceduralSoundService));
+            UnityEngine.Object.DontDestroyOnLoad(_host);
+            _source = _host.AddComponent<AudioSource>();
+            _source.playOnAwake = false;
+            _clips[SoundId.Tap] = Synth("tap", 0.05f, t => Tone(t, 900f) * Decay(t, 0.05f));
+            _clips[SoundId.Pour] = Synth("pour", 0.38f, t => Noise() * 0.5f * Envelope(t, 0.03f, 0.38f) * (0.6f + 0.4f * Mathf.Sin(t * 90f)));
+            _clips[SoundId.Flip] = Synth("flip", 0.3f, t => Tone(t, Mathf.Lerp(300f, 900f, t / 0.3f)) * 0.5f * Envelope(t, 0.02f, 0.3f));
+            _clips[SoundId.GlassComplete] = Synth("complete", 0.35f, t => (Tone(t, 1046f) + Tone(t, 1568f) * 0.5f) * 0.5f * Decay(t, 0.35f));
+            _clips[SoundId.Win] = Synth("win", 0.9f, Arpeggio);
+            _clips[SoundId.Fail] = Synth("fail", 0.6f, t => Tone(t, Mathf.Lerp(440f, 220f, t / 0.6f)) * 0.5f * Decay(t, 0.6f));
+            _clips[SoundId.Coin] = Synth("coin", 0.2f, t => Tone(t, t < 0.07f ? 1318f : 1760f) * 0.5f * Decay(t, 0.2f));
+            _clips[SoundId.Error] = Synth("error", 0.15f, t => Square(t, 140f) * 0.25f * Decay(t, 0.15f));
+        }
+
+        public void Play(SoundId sound)
+        {
+            if (!Muted && _clips.TryGetValue(sound, out AudioClip clip))
+            {
+                _source.PlayOneShot(clip, MasterVolume);
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_host != null)
+            {
+                UnityEngine.Object.Destroy(_host);
+            }
+        }
+
+        private AudioClip Synth(string name, float seconds, Func<float, float> wave)
+        {
+            int length = Mathf.CeilToInt(seconds * SampleRate);
+            var samples = new float[length];
+            for (int i = 0; i < length; i++)
+            {
+                samples[i] = Mathf.Clamp(wave(i / (float)SampleRate), -1f, 1f);
+            }
+
+            AudioClip clip = AudioClip.Create(name, length, 1, SampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
+        private float Noise() => (float)(_noise.NextDouble() * 2.0 - 1.0);
+
+        private static float Tone(float t, float frequency) => Mathf.Sin(2f * Mathf.PI * frequency * t);
+
+        private static float Square(float t, float frequency) => Mathf.Sign(Tone(t, frequency));
+
+        private static float Decay(float t, float length) => Mathf.Clamp01(1f - t / length) * Mathf.Clamp01(1f - t / length);
+
+        private static float Envelope(float t, float attack, float length) =>
+            Mathf.Clamp01(t / attack) * Mathf.Clamp01((length - t) / (length * 0.4f));
+
+        private static float Arpeggio(float t)
+        {
+            float[] notes = { 523f, 659f, 784f, 1046f };
+            const float Step = 0.15f;
+            int index = Mathf.Min(notes.Length - 1, (int)(t / Step));
+            float local = t - index * Step;
+            float tail = index == notes.Length - 1 ? 0.45f : Step;
+            return Tone(t, notes[index]) * 0.45f * Decay(local, tail + 0.1f);
+        }
+    }
+}

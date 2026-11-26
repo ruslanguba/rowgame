@@ -1,0 +1,49 @@
+using System;
+using System.Collections.Generic;
+
+namespace Hourglass.Services.Analytics
+{
+    /// <summary>One logged event, kept for the debug panel.</summary>
+    public readonly struct AnalyticsRecord
+    {
+        public DateTime TimeUtc { get; }
+        public string Name { get; }
+        public IReadOnlyDictionary<string, object> Parameters { get; }
+
+        public AnalyticsRecord(DateTime timeUtc, string name, IReadOnlyDictionary<string, object> parameters)
+        {
+            TimeUtc = timeUtc;
+            Name = name;
+            Parameters = parameters;
+        }
+    }
+
+    /// <summary>
+    /// Product analytics. The production build would forward to an SDK; the prototype logs to the console and
+    /// keeps a ring buffer for the debug panel. Event names and parameters are specified in docs/TEST_PLAN.md.
+    /// </summary>
+    public interface IAnalytics
+    {
+        void Log(string eventName, IReadOnlyDictionary<string, object> parameters = null);
+
+        IReadOnlyList<AnalyticsRecord> Recent { get; }
+
+        event Action<AnalyticsRecord> Logged;
+    }
+
+    /// <summary>Event names, one place, matching the test plan.</summary>
+    public static class AnalyticsEvents
+    {
+        public const string SessionStart = "session_start";
+        public const string LevelStart = "level_start";
+        public const string LevelComplete = "level_complete";
+        public const string LevelFail = "level_fail";
+        public const string BoosterUsed = "booster_used";
+        public const string RewardedOfferShown = "rewarded_offer_shown";
+        public const string RewardedOfferAccepted = "rewarded_offer_accepted";
+        public const string InterstitialShown = "interstitial_shown";
+        public const string ShopOpened = "shop_opened";
+        public const string IapClick = "iap_click";
+        public const string LivesEmpty = "lives_empty";
+    }
+}
