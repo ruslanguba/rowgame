@@ -1,8 +1,13 @@
 // Contents of one hourglass, drawn on a single quad in glass-local space (1 unit = 1 world unit at scale 1).
-// Layers come from GlassView through a MaterialPropertyBlock: _Tops[k] is the top height of layer k
-// (cumulative, from the sand floor), _Colors[k] its colour (alpha 0 = empty). The shader reproduces the 2.5D
-// camera of the Blender renders (looking down TILT degrees): layer boundaries are the front arcs of tilted
-// circles, the top layer shows its top ellipse, and the side shading follows the hourglass profile.
+// GlassView feeds it through a MaterialPropertyBlock every frame:
+//   _Tops[k]    top height of lower-stack layer k (cumulative from the sand floor)
+//   _UpTops[k]  top height of upper-stack layer k (cumulative from _UpBase); the upper stack only exists while
+//               sand flows through the neck after a flip
+//   _Colors[k]  colour of unit k (shared by both stacks)
+//   _Heap       0..1, raises the lower stack's surface into a cone while sand lands on it
+//   _StreamOn/_StreamTop/_StreamBottom/_StreamColor  the thin stream through the neck
+// The shader reproduces the 2.5D camera of the Blender renders (looking down TILT degrees): layer boundaries are
+// the front arcs of tilted circles, a stack's top shows as an ellipse, side light follows the hourglass profile.
 Shader "Hourglass/SandContent"
 {
     Properties
@@ -32,10 +37,19 @@ Shader "Hourglass/SandContent"
             #define INSET 0.055
             #define FLOOR_Y -1.5
             #define TILT_SIN 0.1392
+            #define HEAP_HEIGHT 0.22
+            #define STREAM_HALF 0.035
 
             float _Count;
             float _Tops[MAX_LAYERS];
+            float _UpTops[MAX_LAYERS];
+            float _UpBase;
             float4 _Colors[MAX_LAYERS];
+            float _Heap;
+            float _StreamOn;
+            float _StreamTop;
+            float _StreamBottom;
+            float4 _StreamColor;
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 local : TEXCOORD0; };
@@ -81,24 +95,27 @@ Shader "Hourglass/SandContent"
                 #endif
             }
 
-            half4 Frag(Varyings input) : SV_Target
-            {
-                float x = input.local.x;
-                float y = input.local.y;
-                int count = (int)_Count;
+            float LayerTop(bool upper, int k) { return upper ? _UpTops[k] : _Tops[k]; }
 
-                // Top of the stack and the topmost non-empty layer.
-                float top = FLOOR_Y;
+            // Shades one stack (lower: from the floor; upper: from _UpBase). Returns coverage in alpha; 0 = miss.
+            float Stack(float x, float y, float fwy, bool upper, int count, float heap, out float3 color, out float brightness)
+            {
+                color = 0;
+                brightness = 0;
+                float base = upper ? _UpBase : FLOOR_Y;
+
+                float top = base;
                 int topLayer = -1;
-                float lower = FLOOR_Y;
+                float lower = base;
                 [unroll] for (int k = 0; k < MAX_LAYERS; k++)
                 {
-                    if (k < count && _Tops[k] > lower + 1e-4)
+                    float t = LayerTop(upper, k);
+                    if (k < count && t > lower + 1e-4)
                     {
-                        top = _Tops[k];
+                        top = t;
                         topLayer = k;
                     }
-                    lower = k < count ? max(lower, _Tops[k]) : lower;
+                    lower = k < count ? max(lower, t) : lower;
                 }
 
                 if (topLayer < 0)
@@ -106,15 +123,103 @@ Shader "Hourglass/SandContent"
                     return 0;
                 }
 
-                float r = Radius(y);
-                float2 fw = max(fwidth(input.local), 1e-5);
+                float rt = Radius(top);
+                float cone = heap * HEAP_HEIGHT * saturate(1.0 - abs(x) / rt);
                 float frontTop = top - ArcOffset(top, x);
-                float backTop = top + ArcOffset(top, x);
-                float frontFloor = FLOOR_Y - ArcOffset(FLOOR_Y, x);
+                float backTop = top + ArcOffset(top, x) + cone;
+                float frontBase = base - ArcOffset(base, x);
+                float alpha = saturate((backTop - y) / fwy + 0.5) * saturate((y - frontBase) / fwy + 0.5);
+                if (alpha <= 0.0)
+                {
+                    return 0;
+                }
 
-                float alpha = saturate((r - abs(x)) / fw.x);       // glass wall
-                alpha *= saturate((backTop - y) / fw.y + 0.5);    // back edge of the top surface
-                alpha *= saturate((y - frontFloor) / fw.y + 0.5); // sand floor
+                if (y >= frontTop)
+                {
+                    // Top surface: flat (or a cone while sand lands), lit from the upper left, a soft rim at the glass.
+                    float depth = saturate((y - frontTop) / max(backTop - frontTop, 1e-4));
+                    float2 e = float2(x / rt, (y - top) / (rt * TILT_SIN));
+                    brightness = 1.0 - 0.07 * depth - 0.10 * saturate(x / rt) - 0.16 * heap * clamp(x / rt, -1.0, 1.0);
+                    brightness *= lerp(1.0, 0.86, smoothstep(0.75, 1.0, length(e)) * (1.0 - heap));
+                    color = _Colors[topLayer].rgb;
+                    return alpha;
+                }
+
+                // Side of the stack: the layer between two front arcs.
+                int layer = topLayer;
+                float layerTop = top;
+                float below = base;
+                bool found = false;
+                [unroll] for (int j = 0; j < MAX_LAYERS; j++)
+                {
+                    float tj = LayerTop(upper, j);
+                    if (!found && j < count && tj > below + 1e-4)
+                    {
+                        if (y >= below - ArcOffset(below, x) && y < tj - ArcOffset(tj, x))
+                        {
+                            layer = j;
+                            layerTop = tj;
+                            found = true;
+                        }
+                    }
+                    below = j < count ? max(below, tj) : below;
+                }
+
+                float r = Radius(y);
+                float nx = clamp(x / r, -1.0, 1.0);
+                float nz = sqrt(1.0 - nx * nx);
+                brightness = 0.58 + 0.42 * max(0.0, -0.45 * nx + 0.89 * nz);
+
+                // Seams under the arc of the layer above: a soft contact shadow between colours, a hairline
+                // between units of the same colour (so units stay countable).
+                if (layer != topLayer)
+                {
+                    float dist = (layerTop - ArcOffset(layerTop, x)) - y;
+                    bool sameColor = all(abs(_Colors[min(layer + 1, MAX_LAYERS - 1)].rgb - _Colors[layer].rgb) < 0.001);
+                    float width = sameColor ? 0.012 : 0.05;
+                    float strength = sameColor ? 0.12 : 0.22;
+                    brightness *= 1.0 - strength * (1.0 - saturate(dist / width));
+                }
+
+                color = _Colors[layer].rgb;
+                return alpha;
+            }
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                float x = input.local.x;
+                float y = input.local.y;
+                int count = (int)_Count;
+                float2 fw = max(fwidth(input.local), 1e-5);
+
+                float wall = saturate((Radius(y) - abs(x)) / fw.x);
+                if (wall <= 0.0)
+                {
+                    return 0;
+                }
+
+                float3 color;
+                float brightness;
+                float alpha = Stack(x, y, fw.y, true, count, 0.0, color, brightness);
+                if (alpha <= 0.0)
+                {
+                    alpha = Stack(x, y, fw.y, false, count, _Heap, color, brightness);
+                }
+
+                // The stream through the neck: a thin wavering column from the upper stack down to the lower one.
+                if (alpha <= 0.0 && _StreamOn > 0.5 && y < _StreamTop && y > _StreamBottom)
+                {
+                    float wobble = 0.008 * sin(y * 37.0 + _Time.y * 31.0);
+                    float halfWidth = STREAM_HALF * (0.8 + 0.2 * saturate((_StreamTop - y) * 2.0));
+                    float column = saturate((halfWidth - abs(x - wobble)) / fw.x);
+                    if (column > 0.0)
+                    {
+                        alpha = column;
+                        color = _StreamColor.rgb;
+                        brightness = 0.92 - 0.25 * saturate(x / halfWidth);
+                    }
+                }
+
                 if (alpha <= 0.0)
                 {
                     return 0;
@@ -123,63 +228,7 @@ Shader "Hourglass/SandContent"
                 float grainNoise = Hash(floor(input.local * 110.0));
                 float grain = (grainNoise - 0.5) * 0.08;
                 grain += grainNoise > 0.975 ? 0.09 : (grainNoise < 0.025 ? -0.11 : 0.0);
-
-                float3 color;
-                float brightness;
-                if (y >= frontTop)
-                {
-                    // Top surface: flat, lit from above, slightly darker towards the back and the right,
-                    // with a soft rim where it meets the glass.
-                    float rt = Radius(top);
-                    float depth = saturate((y - frontTop) / max(backTop - frontTop, 1e-4));
-                    float2 e = float2(x / rt, (y - top) / (rt * TILT_SIN));
-                    brightness = 1.0 - 0.07 * depth - 0.10 * saturate(x / rt);
-                    brightness *= lerp(1.0, 0.86, smoothstep(0.75, 1.0, length(e)));
-                    color = _Colors[topLayer].rgb;
-                }
-                else
-                {
-                    // Side of the stack: find the layer between two front arcs.
-                    int layer = topLayer;
-                    float layerTop = top;
-                    float below = FLOOR_Y;
-                    bool found = false;
-                    [unroll] for (int k = 0; k < MAX_LAYERS; k++)
-                    {
-                        if (!found && k < count && _Tops[k] > below + 1e-4)
-                        {
-                            float fl = below - ArcOffset(below, x);
-                            float fu = _Tops[k] - ArcOffset(_Tops[k], x);
-                            if (y >= fl && y < fu)
-                            {
-                                layer = k;
-                                layerTop = _Tops[k];
-                                found = true;
-                            }
-                        }
-                        below = k < count ? max(below, _Tops[k]) : below;
-                    }
-
-                    // Cylinder light from the upper left, following the local radius of the hourglass.
-                    float nx = clamp(x / r, -1.0, 1.0);
-                    float nz = sqrt(1.0 - nx * nx);
-                    brightness = 0.58 + 0.42 * max(0.0, -0.45 * nx + 0.89 * nz);
-
-                    // Seams under the arc of the layer above: a soft contact shadow between colours, a hairline
-                    // between units of the same colour (so units stay countable).
-                    if (layer != topLayer)
-                    {
-                        float dist = (layerTop - ArcOffset(layerTop, x)) - y;
-                        bool sameColor = all(abs(_Colors[min(layer + 1, MAX_LAYERS - 1)].rgb - _Colors[layer].rgb) < 0.001);
-                        float width = sameColor ? 0.012 : 0.05;
-                        float strength = sameColor ? 0.12 : 0.22;
-                        brightness *= 1.0 - strength * (1.0 - saturate(dist / width));
-                    }
-
-                    color = _Colors[layer].rgb;
-                }
-
-                return half4(Shade(color, saturate(brightness + grain)), alpha);
+                return half4(Shade(color, saturate(brightness + grain)), alpha * wall);
             }
             ENDHLSL
         }

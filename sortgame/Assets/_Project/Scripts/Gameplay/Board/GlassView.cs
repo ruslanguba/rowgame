@@ -33,19 +33,49 @@ namespace Hourglass.Gameplay.Board
         private static readonly int CountId = Shader.PropertyToID("_Count");
         private static readonly int TopsId = Shader.PropertyToID("_Tops");
         private static readonly int ColorsId = Shader.PropertyToID("_Colors");
+        private static readonly int UpTopsId = Shader.PropertyToID("_UpTops");
+        private static readonly int UpBaseId = Shader.PropertyToID("_UpBase");
+        private static readonly int HeapId = Shader.PropertyToID("_Heap");
+        private static readonly int StreamOnId = Shader.PropertyToID("_StreamOn");
+        private static readonly int StreamTopId = Shader.PropertyToID("_StreamTop");
+        private static readonly int StreamBottomId = Shader.PropertyToID("_StreamBottom");
+        private static readonly int StreamColorId = Shader.PropertyToID("_StreamColor");
+        private const float HeapSettleSpeed = 4f; // per second, so the cone settles in about 0.25 s
         private static Mesh s_contentQuad;
 
-        /// <summary>One unit of sand; <see cref="Amount"/> (0..1) is tweened by pours.</summary>
+        /// <summary>
+        /// One unit of sand. <see cref="Amount"/> (0..1) is the part resting in the lower stack, tweened by pours;
+        /// <see cref="Upper"/> (0..1) is the part still above the neck while it flows down after a flip.
+        /// </summary>
         private sealed class SandSlot
         {
             public Color Color;
             public float Amount;
+            public float Upper;
+        }
+
+        /// <summary>Tween target for the neck flow after a flip (progress in units).</summary>
+        private sealed class FlowState
+        {
+            public float Progress;
         }
 
         private readonly List<SandSlot> _slots = new List<SandSlot>();
+        private readonly FlowState _flow = new FlowState();
         private readonly float[] _tops = new float[MaxLayers];
+        private readonly float[] _upTops = new float[MaxLayers];
+        private float _heap;
+        private float _heapUntil;
         private readonly Vector4[] _colors = new Vector4[MaxLayers];
         private readonly List<SpriteRenderer> _caps = new List<SpriteRenderer>();
+        // The lid hinges on its right edge: rotating by LidOpenAngle about the centre, then shifting the centre so
+        // that edge stays put (plus a small lift), keeps the open lid inside its own column.
+        private const float LidOpenAngle = -40f;
+        private const float LidHalfWidth = 0.92f; // cap radius in tools/blender/render_hourglass.py
+        private static readonly Vector3 LidOpenOffset = new Vector3(
+            LidHalfWidth * (1f - 0.766f), LidHalfWidth * 0.643f + 0.08f, 0f); // cos 40, sin 40
+        private Transform _lid;
+        private Vector3 _lidRest;
         private MeshRenderer _content;
         private MaterialPropertyBlock _block;
         private Transform _body;
@@ -175,14 +205,22 @@ namespace Hourglass.Gameplay.Board
 
             bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
             float y = -SandHeight * 0.5f;
+            float upperTotal = 0f;
+            int streamUnit = -1;
             for (int i = 0; i < MaxLayers; i++)
             {
                 if (i < _slots.Count)
                 {
                     SandSlot slot = _slots[i];
                     y += Mathf.Clamp01(slot.Amount) * _unitHeight;
+                    upperTotal += Mathf.Clamp01(slot.Upper) * _unitHeight;
+                    if (streamUnit < 0 && slot.Upper > 0f)
+                    {
+                        streamUnit = i;
+                    }
+
                     Color c = linear ? slot.Color.linear : slot.Color;
-                    _colors[i] = new Vector4(c.r, c.g, c.b, slot.Amount > 0f ? 1f : 0f);
+                    _colors[i] = new Vector4(c.r, c.g, c.b, slot.Amount > 0f || slot.Upper > 0f ? 1f : 0f);
                 }
                 else
                 {
@@ -192,9 +230,29 @@ namespace Hourglass.Gameplay.Board
                 _tops[i] = y;
             }
 
+            // The upper stack hangs from the ceiling and drains from its bottom, unit 0 first.
+            float upBase = SandHeight * 0.5f - upperTotal;
+            float up = upBase;
+            for (int i = 0; i < MaxLayers; i++)
+            {
+                up += i < _slots.Count ? Mathf.Clamp01(_slots[i].Upper) * _unitHeight : 0f;
+                _upTops[i] = up;
+            }
+
+            float heapTarget = Time.time < _heapUntil ? 1f : 0f;
+            _heap = Mathf.MoveTowards(_heap, heapTarget, HeapSettleSpeed * Time.deltaTime);
+
+            bool streaming = streamUnit >= 0 && upBase > y + 0.01f;
             _block.SetFloat(CountId, _slots.Count);
             _block.SetFloatArray(TopsId, _tops);
+            _block.SetFloatArray(UpTopsId, _upTops);
+            _block.SetFloat(UpBaseId, upBase);
             _block.SetVectorArray(ColorsId, _colors);
+            _block.SetFloat(HeapId, _heap);
+            _block.SetFloat(StreamOnId, streaming ? 1f : 0f);
+            _block.SetFloat(StreamTopId, upBase);
+            _block.SetFloat(StreamBottomId, y - 0.05f); // a little into the heap, under its tip
+            _block.SetVector(StreamColorId, streaming ? _colors[streamUnit] : Vector4.zero);
             _content.SetPropertyBlock(_block);
         }
 
@@ -219,6 +277,11 @@ namespace Hourglass.Gameplay.Board
                 plate.transform.localPosition = new Vector3(0f, y, 0f);
                 plate.color = _capRestColor;
                 _caps.Add(plate);
+                if (y > 0f)
+                {
+                    _lid = plate.transform;
+                    _lidRest = _lid.localPosition;
+                }
             }
         }
 
@@ -236,6 +299,11 @@ namespace Hourglass.Gameplay.Board
                 plate.transform.localPosition = new Vector3(0f, y, 0f);
                 plate.color = _capRestColor;
                 _caps.Add(plate);
+                if (y > 0f)
+                {
+                    _lid = plate.transform;
+                    _lidRest = _lid.localPosition;
+                }
             }
         }
 
@@ -249,12 +317,14 @@ namespace Hourglass.Gameplay.Board
         /// <summary>Shows the colours bottom to top immediately.</summary>
         public void Show(IReadOnlyList<int> colors)
         {
+            Tween.StopAll(onTarget: _flow);
             for (int i = 0; i < _slots.Count; i++)
             {
                 SandSlot slot = _slots[i];
                 Tween.StopAll(onTarget: slot);
                 bool filled = i < colors.Count;
                 slot.Amount = filled ? 1f : 0f;
+                slot.Upper = 0f;
                 if (filled)
                 {
                     slot.Color = _config.SandColor(colors[i]);
@@ -296,6 +366,7 @@ namespace Hourglass.Gameplay.Board
 
         public void ResetPose()
         {
+            CloseLidNow();
             _lifted = false;
             Tween.StopAll(onTarget: transform);
             Tween.StopAll(onTarget: _body);
@@ -328,6 +399,46 @@ namespace Hourglass.Gameplay.Board
                 float delay = (i - filled) * duration / Mathf.Max(1, count) * 0.6f;
                 Tween.Custom(slot, 0f, 1f, duration, (t, k) => t.Amount = k, Ease.OutQuad, startDelay: delay);
             }
+
+            _heapUntil = Time.time + duration * 1.6f; // the landing sand piles into a cone, then settles
+        }
+
+        /// <summary>Seconds the sand needs to run through the neck after a flip.</summary>
+        public static float FlowDuration(int units) => units <= 0 ? 0f : 0.12f + 0.07f * units;
+
+        /// <summary>
+        /// After the turn the sand sits upside down at the top; it runs through the neck unit by unit, so the
+        /// order ends up as <paramref name="flipped"/>. A full glass has nowhere to flow and just settles.
+        /// </summary>
+        private void StartFlow(IReadOnlyList<int> flipped, Action onDone)
+        {
+            Show(flipped);
+            int units = Mathf.Min(flipped.Count, _slots.Count);
+            if (units == 0 || units >= _capacity)
+            {
+                onDone?.Invoke();
+                return;
+            }
+
+            for (int i = 0; i < units; i++)
+            {
+                _slots[i].Amount = 0f;
+                _slots[i].Upper = 1f;
+            }
+
+            _heapUntil = Time.time + FlowDuration(units);
+            _flow.Progress = 0f;
+            Tween.Custom(_flow, 0f, units, FlowDuration(units), (flow, p) =>
+                {
+                    flow.Progress = p;
+                    for (int i = 0; i < units; i++)
+                    {
+                        float share = Mathf.Clamp01(p - i);
+                        _slots[i].Amount = share;
+                        _slots[i].Upper = 1f - share;
+                    }
+                }, Ease.InOutSine)
+                .OnComplete(() => onDone?.Invoke());
         }
 
         /// <summary>
@@ -348,8 +459,7 @@ namespace Hourglass.Gameplay.Board
                 .ChainCallback(() =>
                 {
                     _body.localRotation = Quaternion.identity;
-                    Show(flipped);
-                    onDone?.Invoke();
+                    StartFlow(flipped, onDone);
                 });
         }
 
@@ -359,6 +469,40 @@ namespace Hourglass.Gameplay.Board
             Tween.StopAll(onTarget: _body);
             _body.localRotation = Quaternion.identity;
             Tween.PunchLocalRotation(_body, new Vector3(0f, 0f, 8f), 0.3f, frequency: 6);
+        }
+
+        /// <summary>
+        /// Lifts the top cap and swings it aside so sand can go in or out, or drops it back with a small bump.
+        /// The lid is a child of the body, so it stays with a tilted glass.
+        /// </summary>
+        public void SetLidOpen(bool open, float duration)
+        {
+            if (_lid == null)
+            {
+                return;
+            }
+
+            Tween.StopAll(onTarget: _lid);
+            Ease ease = open ? Ease.OutBack : Ease.InQuad;
+            Tween.LocalPosition(_lid, open ? _lidRest + LidOpenOffset : _lidRest, duration, ease);
+            Tween.LocalRotation(_lid, Quaternion.Euler(0f, 0f, open ? LidOpenAngle : 0f), duration, ease);
+            if (!open)
+            {
+                Tween.Scale(_lid, new Vector3(1.08f, 0.82f, 1f), Vector3.one, 0.16f, Ease.OutBack, startDelay: duration);
+            }
+        }
+
+        private void CloseLidNow()
+        {
+            if (_lid == null)
+            {
+                return;
+            }
+
+            Tween.StopAll(onTarget: _lid);
+            _lid.localPosition = _lidRest;
+            _lid.localRotation = Quaternion.identity;
+            _lid.localScale = Vector3.one;
         }
 
         public void Celebrate()
@@ -379,6 +523,11 @@ namespace Hourglass.Gameplay.Board
             {
                 Tween.StopAll(onTarget: cap);
                 Tween.StopAll(onTarget: cap.transform);
+                if (cap.transform == _lid)
+                {
+                    CloseLidNow(); // a completing pour may still be closing it
+                }
+
                 cap.color = CapGold;
                 Tween.Color(cap, CapGold, _capRestColor, 0.45f, Ease.InQuad);
                 cap.transform.localScale = new Vector3(1.15f, 0.6f, 1f);
@@ -425,6 +574,7 @@ namespace Hourglass.Gameplay.Board
                 Tween.StopAll(onTarget: _body);
             }
 
+            Tween.StopAll(onTarget: _flow);
             foreach (SandSlot slot in _slots)
             {
                 Tween.StopAll(onTarget: slot);
