@@ -35,6 +35,7 @@ namespace Hourglass.Gameplay.Board
         private SpriteRenderer _glow;
         private SpriteRenderer _lockMark;
         private GameConfig _config;
+        private Color _capRestColor;
         private int _capacity;
         private float _unitHeight;
         private Vector3 _restPosition;
@@ -69,9 +70,10 @@ namespace Hourglass.Gameplay.Board
             _glow.transform.localScale = new Vector3(Width * 1.9f, Height * 1.25f, 1f);
             _glow.color = new Color(1f, 0.95f, 0.6f, 0f);
 
+            HourglassArt art = config.HourglassArt;
             var mask = new GameObject("Mask").AddComponent<SpriteMask>();
             mask.transform.SetParent(_body, false);
-            mask.sprite = sprites.HourglassMask(150, 340);
+            mask.sprite = art != null ? art.Mask : sprites.HourglassMask(150, 340);
 
             for (int i = 0; i < capacity; i++)
             {
@@ -88,18 +90,13 @@ namespace Hourglass.Gameplay.Board
                 _shines.Add(shine);
             }
 
-            _glass = CreateRenderer("Glass", sprites.HourglassGlass(150, 340), GlassOrder, _body);
-            _glass.color = GlassTint;
-
-            Color cap = flippable ? CapColor : CapLockedColor;
-            foreach (float y in new[] { Height * 0.5f, -Height * 0.5f })
+            if (art != null)
             {
-                SpriteRenderer plate = CreateRenderer("Cap", sprites.RoundedRect(12), CapOrder, _body);
-                plate.drawMode = SpriteDrawMode.Sliced;
-                plate.size = new Vector2(Width + 0.3f, 0.26f);
-                plate.transform.localPosition = new Vector3(0f, y, 0f);
-                plate.color = cap;
-                _caps.Add(plate);
+                BuildRenderedShell(art, flippable);
+            }
+            else
+            {
+                BuildProceduralShell(sprites, flippable);
             }
 
             if (!flippable)
@@ -108,6 +105,44 @@ namespace Hourglass.Gameplay.Board
                 _lockMark.transform.localPosition = new Vector3(0f, -Height * 0.5f, 0f);
                 _lockMark.transform.localScale = Vector3.one * 0.32f;
                 _lockMark.color = new Color(0.55f, 0.85f, 1f);
+            }
+        }
+
+        /// <summary>Blender renders: glass shell, posts over it, one cap sprite drawn twice.</summary>
+        private void BuildRenderedShell(HourglassArt art, bool flippable)
+        {
+            _glass = CreateRenderer("Glass", art.Glass, GlassOrder, _body);
+            _glass.color = new Color(1f, 1f, 1f, art.GlassOpacity);
+            _capRestColor = flippable ? Color.white : art.WetTint;
+            if (art.Posts != null)
+            {
+                SpriteRenderer posts = CreateRenderer("Posts", art.Posts, GlassOrder + 1, _body);
+                posts.color = _capRestColor;
+            }
+
+            foreach (float y in new[] { Height * 0.5f, -Height * 0.5f })
+            {
+                SpriteRenderer plate = CreateRenderer("Cap", art.Cap, CapOrder, _body);
+                plate.transform.localPosition = new Vector3(0f, y, 0f);
+                plate.color = _capRestColor;
+                _caps.Add(plate);
+            }
+        }
+
+        /// <summary>Procedural fallback: SDF glass and flat rounded caps.</summary>
+        private void BuildProceduralShell(SpriteFactory sprites, bool flippable)
+        {
+            _glass = CreateRenderer("Glass", sprites.HourglassGlass(150, 340), GlassOrder, _body);
+            _glass.color = GlassTint;
+            _capRestColor = flippable ? CapColor : CapLockedColor;
+            foreach (float y in new[] { Height * 0.5f, -Height * 0.5f })
+            {
+                SpriteRenderer plate = CreateRenderer("Cap", sprites.RoundedRect(12), CapOrder, _body);
+                plate.drawMode = SpriteDrawMode.Sliced;
+                plate.size = new Vector2(Width + 0.3f, 0.26f);
+                plate.transform.localPosition = new Vector3(0f, y, 0f);
+                plate.color = _capRestColor;
+                _caps.Add(plate);
             }
         }
 
@@ -277,9 +312,8 @@ namespace Hourglass.Gameplay.Board
             {
                 Tween.StopAll(onTarget: cap);
                 Tween.StopAll(onTarget: cap.transform);
-                Color rest = cap.color;
                 cap.color = CapGold;
-                Tween.Color(cap, CapGold, rest, 0.45f, Ease.InQuad);
+                Tween.Color(cap, CapGold, _capRestColor, 0.45f, Ease.InQuad);
                 cap.transform.localScale = new Vector3(1.15f, 0.6f, 1f);
                 Tween.Scale(cap.transform, Vector3.one, 0.3f, Ease.OutBack);
             }

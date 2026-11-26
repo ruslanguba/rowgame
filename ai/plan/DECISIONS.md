@@ -125,3 +125,20 @@ One entry per decision that someone could reasonably question later. Newest last
 ## D04 — `.mcp.json` without machine-specific paths (2026-11-26)
 - **Decision:** `"command": "uvx"`, server pinned to `mcpforunityserver==9.7.3`, no `--offline`.
 - **Why:** the file is public. An absolute path leaks the local user name, and `--offline` fails on any machine without a warm uv cache. The pinned version keeps runs reproducible.
+
+## D15 — 2.5D look: Blender-rendered shell over 2D sand (2026-11-26)
+- **Context:** the procedural 2D hourglass reads well but looks flat and generic. Full 3D in Unity would cost WebGL size and rework of the pour/flip animation.
+- **Decision:**
+  - static parts (glass shell, posts, caps, sand mask) are rendered in Blender as sprite layers at 200 px/unit, Blender units = world units;
+  - the sand stays 2D (masked sprites), so gameplay, animation and the solver are untouched;
+  - the camera looks down 8°, so cap tops show as ellipses;
+  - a split world lights the scene: glossy rays see a bright sky (a readable glass rim), diffuse rays a dim one (no washed-out wood);
+  - `HourglassArt` is optional: without it `GlassView` falls back to the procedural art. `Hourglass > Art` switches between them.
+- **Why:** the first render lost the glass silhouette (a dim world gives no rim), and the hourglass shape is the game's identity. The second pass keeps the silhouette and adds volume for four 400 px textures. The render script is re-runnable, so the look can be iterated without touching code.
+
+## D16 — Materials: a timeboxed "Density" spike after v1, not a rewrite (2026-11-26)
+- **Decision:**
+  - v1 ships first (2.5D, Pages, gif);
+  - then a 1–2 session spike: sand + two liquids that settle by density (pouring a heavy liquid slides it under a light one), with a kill criterion;
+  - the sieve neck, solutions, burner and cold go into the GDD as a chaptered content roadmap only.
+- **Why:** density strengthens the flip instead of competing with it, and makes a readable ad hook. The full "lab" is a different game and weeks of work; an unfinished big idea weighs less in a portfolio than a finished small one.

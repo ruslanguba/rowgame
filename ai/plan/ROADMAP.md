@@ -43,6 +43,11 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M6.2** Juice: grain stream, flip hang + shake, cap snap, combo chime, last-moves tick, star stamps, coin fly + roll-up, win confetti, ASMR pour sound.
 - [x] **M6.3** Input robustness found by the browser check: stale UI hover, lost taps per frame.
 
+## M7 — Art (2.5D)
+- [x] **M7.0** 2.5D spike: Blender renders the glass shell, posts, mask and cap as sprite layers (`tools/blender/render_hourglass.py`); `HourglassArt` + `Hourglass > Art` switch with the procedural fallback; before/after in `docs/media/spike-2.5d-before-after.jpg` (D15).
+- [ ] **M7.1** Art tuning: warmer wood, less haze inside the empty glass, sand shading to match the shell (grain, a lit top edge), the "wet" glass look.
+- [ ] **M7.2** Art pipeline with Codex for the rest (background, UI icons, map): orders → deliveries → validation → integration.
+
 ## Next
-- [ ] **M7** Art pipeline with Codex (orders → deliveries → validation → integration), 2.5D look via Blender renders.
+- [ ] **M8 (timeboxed spike, 1–2 sessions)** Materials, direction A "Density" (D16): sand + two liquids that settle by density; rules in Core with tests; generator constraint "needs a slide-under"; 5 solver-validated levels; simple visuals. Kill criterion: the generator cannot produce levels that require the new move, or they do not play better. The rest of the idea (sieve neck, solutions, burner, cold) goes to the GDD as a content roadmap only.
 - [ ] **M5 (proposed)** Android port: safe area, back button, save on pause, real vibration, icon, AAB settings, hint cost on low-end phones. iOS only with a Mac or cloud build.
