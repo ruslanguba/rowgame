@@ -231,11 +231,16 @@ namespace Hourglass.Gameplay.Visual
                 case IconKind.Star:
                     return (x, y) =>
                     {
+                        // Five-pointed star: exact distance along the ray to the edge between an outer tip (R)
+                        // and the neighbouring inner vertex (r).
+                        const float Outer = 42f;
+                        const float Inner = 18f;
+                        const float Half = Mathf.PI / 5f;
                         Vector2 d = new Vector2(x, y) - c;
-                        float a = Mathf.Atan2(d.y, d.x) - Mathf.PI / 2f;
-                        float k = Mathf.Cos(Mathf.Repeat(a, 2f * Mathf.PI / 5f) - Mathf.PI / 5f);
-                        float radius = Mathf.Lerp(18f, 40f, Mathf.Pow(Mathf.Clamp01((k - 0.809f) / 0.191f), 0.7f));
-                        return Coverage(d.magnitude - radius);
+                        float a = Mathf.Repeat(Mathf.Atan2(d.y, d.x) - Mathf.PI / 2f + Half, 2f * Half) - Half;
+                        float t = Mathf.Abs(a);
+                        float edge = Outer * Inner * Mathf.Sin(Half) / (Outer * Mathf.Sin(t) + Inner * Mathf.Sin(Half - t));
+                        return Coverage(d.magnitude - edge);
                     };
                 case IconKind.Lock:
                     return (x, y) =>

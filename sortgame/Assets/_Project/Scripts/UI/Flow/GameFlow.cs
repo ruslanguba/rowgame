@@ -735,8 +735,7 @@ namespace Hourglass.UI.Flow
             {
                 if (_presenter.Selected == next.From)
                 {
-                    Vector3 button = glasses[next.From].transform.position + Vector3.up * (GlassView.Height * 0.5f + 0.95f) * glasses[next.From].Scale;
-                    _ui.Tutorial.Show("Flip it to bring the bottom up!", button, _camera);
+                    _ui.Tutorial.Show("Flip it to bring the bottom up!", BoardView.FlipButtonPosition(glasses[next.From]), _camera);
                 }
                 else
                 {
@@ -762,6 +761,7 @@ namespace Hourglass.UI.Flow
         {
             _presenter.TurnFinished += OnTurnFinished;
             _presenter.SelectionChanged += OnSelectionChanged;
+            _presenter.MoveMade += OnMoveMade;
             _ui.Hud.HomeClicked += OnHome;
             _ui.Hud.RestartClicked += OnRestart;
             _ui.Hud.CoinsClicked += () => OpenShop("hud");
@@ -779,6 +779,8 @@ namespace Hourglass.UI.Flow
             _ads.AdStarted += OnAdStarted;
             _ads.AdEnded += OnAdEnded;
         }
+
+        private void OnMoveMade(MoveOutcome outcome) => _ui.Tutorial.Hide();
 
         private void OnSelectionChanged(int glass)
         {
@@ -934,7 +936,11 @@ namespace Hourglass.UI.Flow
             }
 
             _board.Refresh(_session.Board);
-            _ui.Debug.Toggle();
+            if (_ui.Debug.IsOpen)
+            {
+                _ui.Debug.Toggle();
+            }
+
             OnTurnFinished();
         }
 
@@ -942,6 +948,7 @@ namespace Hourglass.UI.Flow
         {
             _presenter.TurnFinished -= OnTurnFinished;
             _presenter.SelectionChanged -= OnSelectionChanged;
+            _presenter.MoveMade -= OnMoveMade;
             _ads.AdStarted -= OnAdStarted;
             _ads.AdEnded -= OnAdEnded;
         }

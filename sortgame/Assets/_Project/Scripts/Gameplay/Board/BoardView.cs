@@ -359,10 +359,14 @@ namespace Hourglass.Gameplay.Board
 
             GlassView view = _glasses[glass];
             _flipButton.gameObject.SetActive(true);
-            _flipButton.position = view.transform.position + new Vector3(0f, (GlassView.Height * 0.5f + 0.95f) * view.Scale, 0f);
+            _flipButton.position = FlipButtonPosition(view);
             _flipButton.localScale = Vector3.zero;
             Tween.Scale(_flipButton, Vector3.one * Mathf.Max(0.75f, view.Scale), 0.2f, Ease.OutBack);
         }
+
+        /// <summary>Where the flip button sits above a glass (also used by the tutorial hand).</summary>
+        public static Vector3 FlipButtonPosition(GlassView view) =>
+            view.transform.position + new Vector3(0f, (GlassView.Height * 0.5f + 1.2f) * view.Scale, 0f);
 
         private void OnDestroy()
         {
