@@ -87,6 +87,35 @@ namespace Hourglass.Tests.Core
         }
 
         [Test]
+        public void Undo_AfterExtraGlass_KeepsThePaidGlass()
+        {
+            GameSession session = Session("12|21||");
+            session.TryApply(Move.Pour(0, 2));
+            session.AddEmptyGlass();
+            session.TryApply(Move.Pour(1, 3));
+
+            session.Undo();
+            session.Undo();
+
+            Assert.That(session.Board.GlassCount, Is.EqualTo(5), "The extra glass was paid for; Undo must not remove it.");
+            Assert.That(session.Board.IsEmpty(4), Is.True);
+        }
+
+        [Test]
+        public void Undo_AfterContinue_KeepsBonusMoves()
+        {
+            GameSession session = Session("12|21||", moveLimit: 1);
+            session.TryApply(Move.Pour(0, 2));
+            session.AddMoves(5);
+            session.TryApply(Move.Pour(1, 3));
+
+            session.Undo();
+            session.Undo();
+
+            Assert.That(session.MovesLeft, Is.EqualTo(6), "1 original + 5 bought, all refunded by the undos.");
+        }
+
+        [Test]
         public void AddEmptyGlass_AddsAGlassAndRaisesReset()
         {
             GameSession session = Session("12|21");

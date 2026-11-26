@@ -13,9 +13,21 @@ namespace Hourglass.Gameplay.Board
     /// Connects taps to the session: select a glass, pour into another, flip with the floating button.
     /// The model changes first; the view then animates and input stays locked until it finishes.
     /// </summary>
+    /// <summary>Outcome of a hint request.</summary>
+    public enum HintResult
+    {
+        Shown = 0,
+        NoSolution = 1,
+
+        /// <summary>The search hit its budget: the board may still be solvable.</summary>
+        TooComplex = 2,
+        Unavailable = 3
+    }
+
     public sealed class BoardPresenter : IDisposable
     {
-        private const int HintSolverNodes = 60_000;
+        // Large enough for mid-game states of every shipped level, small enough to stay a short hitch on WebGL.
+        private const int HintSolverNodes = 150_000;
 
         private readonly BoardView _view;
         private readonly PointerInput _input;
@@ -59,6 +71,20 @@ namespace Hourglass.Gameplay.Board
             _view.Build(session.Board);
         }
 
+        /// <summary>Rebuilds the view from the current board (e.g. after a resize) and resets selection.</summary>
+        public void Rebuild()
+        {
+            if (_session == null)
+            {
+                return;
+            }
+
+            _selected = -1;
+            _busy = false;
+            _view.Build(_session.Board);
+            SelectionChanged?.Invoke(-1);
+        }
+
         public void Unbind()
         {
             if (_session != null)
@@ -71,23 +97,23 @@ namespace Hourglass.Gameplay.Board
         }
 
         /// <summary>Asks the solver for the next optimal move from the current state and highlights it.</summary>
-        public bool ShowHint()
+        public HintResult ShowHint()
         {
             if (_session == null || _session.IsOver || _busy)
             {
-                return false;
+                return HintResult.Unavailable;
             }
 
             SolveResult result = new SandSolver(HintSolverNodes).Solve(_session.Board, _session.FlipsLeft);
             if (!result.IsSolvable || result.Moves.Count == 0)
             {
-                return false;
+                return result.HitNodeLimit ? HintResult.TooComplex : HintResult.NoSolution;
             }
 
             Move next = result.Moves[0];
             Deselect();
             _view.SetHint(next.From, next.Kind == MoveKind.Pour ? next.To : next.From);
-            return true;
+            return HintResult.Shown;
         }
 
         public void ClearHint() => _view.SetHint(-1, -1);

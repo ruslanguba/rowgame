@@ -125,7 +125,10 @@ namespace Hourglass.Core.Session
             return true;
         }
 
-        /// <summary>Continue offer: extra moves after running out.</summary>
+        /// <summary>
+        /// Continue offer: extra moves after running out. Paid moves survive Undo: they are added to every
+        /// snapshot in the history too.
+        /// </summary>
         public void AddMoves(int amount)
         {
             if (amount <= 0)
@@ -134,16 +137,25 @@ namespace Hourglass.Core.Session
             }
 
             MovesLeft += amount;
+            RewriteHistory(s => new Snapshot(s.Board, s.MovesLeft + amount, s.FlipsLeft, s.MovesUsed));
             if (State == SessionState.OutOfMoves)
             {
                 SetState(Evaluate());
             }
         }
 
-        /// <summary>Extra Glass booster: appends one empty glass. Not undoable.</summary>
+        /// <summary>
+        /// Extra Glass booster: appends one empty glass. The glass survives Undo: every snapshot in the history
+        /// gets the same empty glass appended.
+        /// </summary>
         public void AddEmptyGlass()
         {
             Board.AddEmptyGlass();
+            foreach (Snapshot snapshot in _history)
+            {
+                snapshot.Board.AddEmptyGlass();
+            }
+
             BoardReset?.Invoke();
             if (State == SessionState.Stuck)
             {
@@ -152,6 +164,17 @@ namespace Hourglass.Core.Session
         }
 
         public bool HasLegalMove() => Board.LegalMoves(FlipsLeft > 0).Count > 0;
+
+        private void RewriteHistory(Func<Snapshot, Snapshot> change)
+        {
+            Snapshot[] oldestFirst = _history.ToArray();
+            Array.Reverse(oldestFirst);
+            _history.Clear();
+            foreach (Snapshot snapshot in oldestFirst)
+            {
+                _history.Push(change(snapshot));
+            }
+        }
 
         private SessionState Evaluate()
         {

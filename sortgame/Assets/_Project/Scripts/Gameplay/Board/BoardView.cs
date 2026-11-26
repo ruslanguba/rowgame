@@ -32,6 +32,7 @@ namespace Hourglass.Gameplay.Board
         private SpriteRenderer _stream;
         private ParticleSystem _particles;
         private Transform _flipButton;
+        private Sequence _pourSequence;
 
         public IReadOnlyList<GlassView> Glasses => _glasses;
 
@@ -158,7 +159,7 @@ namespace Hourglass.Gameplay.Board
 
             Tween.StopAll(onTarget: st);
             Tween.StopAll(onTarget: source.Body);
-            Sequence.Create()
+            _pourSequence = Sequence.Create()
                 .Chain(Tween.LocalPosition(st, pourPosition, MoveToTargetDuration, Ease.OutQuad))
                 .Group(Tween.LocalEulerAngles(source.Body, Vector3.zero, new Vector3(0f, 0f, tilt), MoveToTargetDuration, Ease.OutQuad))
                 .ChainCallback(() =>
@@ -220,6 +221,16 @@ namespace Hourglass.Gameplay.Board
 
         public void Clear()
         {
+            if (_pourSequence.isAlive)
+            {
+                _pourSequence.Stop(); // callers rebuild or leave the level; the presenter resets its busy flag
+            }
+
+            if (_stream != null)
+            {
+                _stream.enabled = false;
+            }
+
             foreach (GlassView glass in _glasses)
             {
                 if (glass != null)

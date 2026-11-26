@@ -210,14 +210,22 @@ namespace Hourglass.Tests.Meta
             var first = new PlayerProfile(storage, clock, rules, 10);
             first.Wallet.Add(100);
             first.Progress.Complete(0, 5, 5, 8);
+            first.Progress.Complete(1, 9, 5, 9);
+            first.Boosters.Add(BoosterKind.Hint, 4);
             first.Lives.TrySpend();
+            DateTime anchor = first.Lives.RegenAnchorUtc;
             first.GrantNoAds();
 
             var second = new PlayerProfile(storage, clock, rules, 10);
 
             Assert.That(second.Wallet.Coins, Is.EqualTo(rules.StartCoins + 100));
-            Assert.That(second.Progress.HighestUnlocked, Is.EqualTo(1));
+            Assert.That(second.Progress.HighestUnlocked, Is.EqualTo(2));
+            Assert.That(second.Progress.BestStars(0), Is.EqualTo(3));
+            Assert.That(second.Progress.BestStars(1), Is.EqualTo(1));
+            Assert.That(second.Boosters.Count(BoosterKind.Hint), Is.EqualTo(rules.StartHint + 4));
+            Assert.That(second.Boosters.Count(BoosterKind.Undo), Is.EqualTo(rules.StartUndo));
             Assert.That(second.Lives.Lives, Is.EqualTo(rules.MaxLives - 1));
+            Assert.That(second.Lives.RegenAnchorUtc, Is.EqualTo(anchor));
             Assert.That(second.NoAds, Is.True);
         }
 

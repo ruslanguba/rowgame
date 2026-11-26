@@ -30,6 +30,7 @@ namespace Hourglass.UI.Screens
         private readonly TextMeshProUGUI _play;
         private readonly TextMeshProUGUI _stars;
         private readonly Image _sound;
+        private readonly Transform _playButton;
         private readonly List<Node> _nodes = new List<Node>();
 
         public event Action<int> LevelClicked;
@@ -89,12 +90,22 @@ namespace Hourglass.UI.Screens
             Button play = kit.Button(root, "Play", UiStyle.Primary, new Vector2(640f, 170f), () => PlayClicked?.Invoke(), IconKind.Play, UiStyle.Heading);
             UiKit.Place(play.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0f, 170f), new Vector2(640f, 170f));
             _play = UiKit.LabelOf(play);
-            Tween.Scale(play.transform, Vector3.one * 1.04f, 0.8f, Ease.InOutSine, cycles: -1, cycleMode: CycleMode.Yoyo);
+            _playButton = play.transform;
 
             UiKit.Show(_group, false, 0f);
         }
 
-        public void Show(bool visible) => UiKit.Show(_group, visible);
+        public void Show(bool visible)
+        {
+            UiKit.Show(_group, visible);
+            Tween.StopAll(onTarget: _playButton);
+            _playButton.localScale = Vector3.one;
+            if (visible)
+            {
+                // Restarted on every show: a click's press bounce stops tweens on the button.
+                Tween.Scale(_playButton, Vector3.one * 1.04f, 0.8f, Ease.InOutSine, cycles: -1, cycleMode: CycleMode.Yoyo);
+            }
+        }
 
         public void Build(int levelCount)
         {

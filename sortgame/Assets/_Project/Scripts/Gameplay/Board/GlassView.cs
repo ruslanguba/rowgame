@@ -38,6 +38,7 @@ namespace Hourglass.Gameplay.Board
         private float _unitHeight;
         private Vector3 _restPosition;
         private bool _lifted;
+        private Sequence _flipSequence;
 
         public int Index { get; private set; }
         public Transform Body => _body;
@@ -228,7 +229,7 @@ namespace Hourglass.Gameplay.Board
         public void AnimateFlip(IReadOnlyList<int> flipped, float duration, Action onDone)
         {
             Tween.StopAll(onTarget: _body);
-            Sequence.Create()
+            _flipSequence = Sequence.Create()
                 .Chain(Tween.Scale(_body, new Vector3(1.08f, 0.94f, 1f), duration * 0.15f, Ease.OutQuad))
                 .Chain(Tween.LocalEulerAngles(_body, Vector3.zero, new Vector3(0f, 0f, 180f), duration * 0.7f, Ease.InOutBack))
                 .Group(Tween.Scale(_body, Vector3.one, duration * 0.7f, Ease.OutQuad))
@@ -250,12 +251,16 @@ namespace Hourglass.Gameplay.Board
 
         public void Celebrate()
         {
+            // Two standalone tweens instead of a Sequence, so StopAll on the glow (hints, a second celebrate)
+            // can always cancel them; tweens nested in a Sequence cannot be stopped individually.
             Tween.StopAll(onTarget: _glow);
             _glow.color = new Color(1f, 0.95f, 0.6f, 0f);
-            Sequence.Create()
-                .Chain(Tween.Alpha(_glow, 0.65f, 0.15f))
-                .Chain(Tween.Alpha(_glow, 0f, 0.6f, Ease.InQuad));
-            Tween.PunchScale(_body, new Vector3(0.12f, 0.12f, 0f), 0.35f, frequency: 5);
+            Tween.Alpha(_glow, 0.65f, 0.15f);
+            Tween.Alpha(_glow, 0.65f, 0f, 0.6f, Ease.InQuad, startDelay: 0.15f);
+            if (!_flipSequence.isAlive)
+            {
+                Tween.PunchScale(_body, new Vector3(0.12f, 0.12f, 0f), 0.35f, frequency: 5);
+            }
         }
 
         /// <summary>Pulsing highlight for hints and the tutorial.</summary>
@@ -289,6 +294,11 @@ namespace Hourglass.Gameplay.Board
 
         private void OnDestroy()
         {
+            if (_flipSequence.isAlive)
+            {
+                _flipSequence.Stop(); // stop the parent; its nested tweens cannot be stopped one by one
+            }
+
             Tween.StopAll(onTarget: transform);
             if (_body != null)
             {

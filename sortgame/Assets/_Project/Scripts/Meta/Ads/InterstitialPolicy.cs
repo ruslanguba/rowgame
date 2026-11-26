@@ -6,7 +6,7 @@ namespace Hourglass.Meta.Ads
     /// Decides whether an interstitial may show after a completed level:
     /// never during the first <see cref="GraceLevels"/> levels, at most once every <see cref="LevelsBetween"/>
     /// completions, never within <see cref="MinInterval"/> of the previous ad (rewarded ads count too), never
-    /// right after the player paid for a continue, and never with No-Ads purchased.
+    /// after a level the player continued (with coins or a rewarded ad), and never with No-Ads purchased.
     /// </summary>
     public sealed class InterstitialPolicy
     {
@@ -20,9 +20,19 @@ namespace Hourglass.Meta.Ads
 
         public InterstitialPolicy(int graceLevels, int levelsBetween, TimeSpan minInterval)
         {
-            if (graceLevels < 0 || levelsBetween < 1 || minInterval < TimeSpan.Zero)
+            if (graceLevels < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(graceLevels));
+            }
+
+            if (levelsBetween < 1)
             {
                 throw new ArgumentOutOfRangeException(nameof(levelsBetween));
+            }
+
+            if (minInterval < TimeSpan.Zero)
+            {
+                throw new ArgumentOutOfRangeException(nameof(minInterval));
             }
 
             GraceLevels = graceLevels;

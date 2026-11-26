@@ -84,6 +84,31 @@ One entry per decision that someone could reasonably question later. Newest last
 - **Kept as A/B candidates:** a rewarded ad refills all lives; the generous starting stock.
 - **Why:** the arithmetic is in `docs/GDD.md` §8–9; each fix closes a value or pacing hole the review found.
 
+## D12 — Layering exceptions made explicit (2026-11-26)
+- **Context:** the reviewer flagged three asmdef references outside the §1 graph.
+- **Decision:** the graph in `02-CODE_RULES.md` §1 now allows them, each with its reason:
+  - `Editor` → Gameplay, Bootstrap and VContainer (the setup tool wires the scene; the level tools write `LevelCatalog`);
+  - `Tests.EditMode` → Gameplay (the content gate reads `LevelCatalog`);
+  - `Services` → PrimeTween (fake SDK latency).
+- **Alternatives:**
+  - move `LevelCatalog` into an engine-light Content assembly;
+  - give the fakes an `IScheduler`.
+
+  Both add indirection with no benefit for a prototype.
+- **Why:** all three are editor-only or test-only dependencies, or a timing utility; none creates a runtime cycle.
+
+## D13 — Review fixes: session invariants and flow re-entry (2026-11-26)
+- **Decision:**
+  - paid moves and extra glasses survive Undo (they are written into the snapshot history);
+  - "cannot pour from a complete glass" is a board rule, not a UI filter; the solver prune was removed and the catalog re-validated;
+  - `GameFlow` gains a single `SyncInput()` and `ReturnToSessionState()`, so after an ad, a purchase or a closed side popup the player always gets the offers of the current state;
+  - a won level can never cost a life;
+  - board rebuilds are deferred while an animation runs;
+  - celebrate glows use standalone tweens;
+  - the hint distinguishes "no solution" from "search budget hit";
+  - all event subscriptions are symmetric.
+- **Why:** each was a reviewer BLOCKING or SHOULD finding with a concrete repro. Regression tests cover the session cases.
+
 ## D04 — `.mcp.json` without machine-specific paths (2026-11-26)
 - **Decision:** `"command": "uvx"`, server pinned to `mcpforunityserver==9.7.3`, no `--offline`.
 - **Why:** the file is public. An absolute path leaks the local user name, and `--offline` fails on any machine without a warm uv cache. The pinned version keeps runs reproducible.

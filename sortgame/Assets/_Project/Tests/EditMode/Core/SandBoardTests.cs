@@ -52,6 +52,15 @@ namespace Hourglass.Tests.Core
         }
 
         [Test]
+        public void Pour_FromCompleteGlass_IsRejected()
+        {
+            SandBoard board = Board(2, new[] { 1, 1 }, new int[0]);
+
+            Assert.That(board.CanPour(0, 1), Is.False);
+            Assert.That(board.LegalMoves(true), Is.Empty);
+        }
+
+        [Test]
         public void Pour_IntoFullGlass_IsRejected()
         {
             SandBoard board = Board(2, new[] { 1 }, new[] { 1, 1 });

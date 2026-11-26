@@ -66,9 +66,15 @@ namespace Hourglass.UI.Flow
         private float _levelStartTime;
         private int _boostersUsed;
         private int _continues;
+        private int _paidContinues;
         private int _extraGlasses;
         private float _nextUiTick;
         private Vector2Int _screenSize;
+        private bool _adShowing;
+        private bool _rebuildPending;
+        private Tween _winDelay;
+        private int _lastWinStars;
+        private int _lastWinReward;
 
         public GameFlow(GameConfig config, PlayerProfile profile, ISaveStorage storage, InterstitialPolicy interstitials,
             FakeAds ads, FakeIap iap, PurchaseFulfiller fulfiller, IAnalytics analytics, ISoundService sound,
@@ -127,7 +133,16 @@ namespace Hourglass.UI.Flow
                 FitCameraAndBoard();
                 if (_session != null)
                 {
-                    _board.Build(_session.Board);
+                    // Never destroy glasses mid-animation (mobile URL bars resize the canvas during play):
+                    // the running sequence would be killed and the turn would never finish.
+                    if (_presenter.IsBusy)
+                    {
+                        _rebuildPending = true;
+                    }
+                    else
+                    {
+                        _presenter.Rebuild();
+                    }
                 }
             }
 
@@ -173,6 +188,7 @@ namespace Hourglass.UI.Flow
             if (_profile.Lives.Lives <= 0)
             {
                 Log(AnalyticsEvents.LivesEmpty, ("source", "level_start"), ("level", level + 1));
+                ShowMap(); // the previous attempt (already charged) must not stay playable behind the popup
                 ShowOutOfLives();
                 return;
             }
@@ -186,6 +202,7 @@ namespace Hourglass.UI.Flow
             _levelStartTime = Time.realtimeSinceStartup;
             _boostersUsed = 0;
             _continues = 0;
+            _paidContinues = 0;
             _extraGlasses = 0;
 
             _ui.Map.Show(false);
@@ -194,7 +211,7 @@ namespace Hourglass.UI.Flow
             _presenter.Bind(_session);
             RefreshHud();
             _ui.Hud.Show(true);
-            _input.Enabled = true;
+            SyncInput();
 
             Log(AnalyticsEvents.LevelStart, ("level", level + 1), ("attempt", attempt), ("lives", _profile.Lives.Lives),
                 ("coins", _profile.Wallet.Coins), ("min_moves", entry.MinMoves), ("move_limit", entry.MoveLimit),
@@ -204,9 +221,46 @@ namespace Hourglass.UI.Flow
 
         private void EndSession()
         {
+            if (_winDelay.isAlive)
+            {
+                _winDelay.Stop();
+            }
+
             _ui?.Tutorial.Hide();
             _presenter.Unbind();
             _session = null;
+            _rebuildPending = false;
+        }
+
+        /// <summary>The single place that decides whether board taps are accepted.</summary>
+        private void SyncInput() => _input.Enabled = _session != null && !_session.IsOver && !_adShowing;
+
+        /// <summary>
+        /// After a side popup (shop, booster offer, failed ad) closes, show the offers of the state the level is
+        /// in again, so an out-of-moves or won board never ends up without a way forward.
+        /// </summary>
+        private void ReturnToSessionState()
+        {
+            if (_session == null)
+            {
+                return;
+            }
+
+            switch (_session.State)
+            {
+                case SessionState.OutOfMoves:
+                    ShowOutOfMoves();
+                    break;
+                case SessionState.Stuck:
+                    ShowStuck();
+                    break;
+                case SessionState.Won:
+                    ShowWinPopup(_level, _lastWinStars, _lastWinReward);
+                    break;
+                default:
+                    SyncInput();
+                    break;
+            }
         }
 
         private void OnTurnFinished()
@@ -216,7 +270,14 @@ namespace Hourglass.UI.Flow
                 return;
             }
 
+            if (_rebuildPending)
+            {
+                _rebuildPending = false;
+                _presenter.Rebuild();
+            }
+
             RefreshHud();
+            SyncInput();
             switch (_session.State)
             {
                 case SessionState.Won:
@@ -237,11 +298,13 @@ namespace Hourglass.UI.Flow
         private void OnWin()
         {
             _ui.Tutorial.Hide();
-            _input.Enabled = false;
+            SyncInput();
             LevelEntry entry = _config.Levels.Get(_level);
             int stars = _profile.Progress.Complete(_level, _session.MovesUsed, entry.MinMoves, entry.MoveLimit);
             EconomyRules rules = _profile.Rules;
             int reward = rules.LevelRewardBase + rules.LevelRewardPerStar * (stars - 1);
+            _lastWinStars = stars;
+            _lastWinReward = reward;
             _profile.Wallet.Add(reward);
             if (_level == 0)
             {
@@ -260,7 +323,7 @@ namespace Hourglass.UI.Flow
             _haptics.Play(HapticKind.Success);
             _board.CelebrateAll();
             int completed = _level;
-            Tween.Delay(WinPopupDelay, () => ShowWinPopup(completed, stars, reward));
+            _winDelay = Tween.Delay(WinPopupDelay, () => ShowWinPopup(completed, stars, reward));
         }
 
         private void ShowWinPopup(int completed, int stars, int reward)
@@ -330,12 +393,13 @@ namespace Hourglass.UI.Flow
                     () => WatchRewarded(AdPlacements.ContinueMoves, () => Continue("rewarded")), IconKind.Play));
             }
 
-            // Each further continue in the same attempt costs more, so coins cannot flatten the curve.
-            int price = rules.ContinuePrice * (1 + _continues);
+            // Each further paid continue in the same attempt costs more, so coins cannot flatten the curve.
+            int price = rules.ContinuePrice * (1 + _paidContinues);
             actions.Add(new PopupAction($"+{rules.ContinueMoves} moves for {price}", UiStyle.Primary, () =>
             {
                 if (_profile.Wallet.TrySpend(price))
                 {
+                    _paidContinues++;
                     _profile.Save();
                     Continue("coins");
                 }
@@ -356,6 +420,7 @@ namespace Hourglass.UI.Flow
             _continues++;
             _session.AddMoves(_profile.Rules.ContinueMoves);
             RefreshHud();
+            SyncInput();
             _ui.Toast.Show($"+{_profile.Rules.ContinueMoves} moves");
             UpdateTutorial();
         }
@@ -385,6 +450,12 @@ namespace Hourglass.UI.Flow
         private void FailLevel(string reason, Action then)
         {
             _ui.Popup.Close();
+            if (_session != null && _session.State == SessionState.Won)
+            {
+                then?.Invoke(); // a won level can never be failed
+                return;
+            }
+
             if (_session != null && _level >= 0)
             {
                 LevelEntry entry = _config.Levels.Get(_level);
@@ -416,9 +487,9 @@ namespace Hourglass.UI.Flow
                 return;
             }
 
-            if (_session.MovesUsed == 0)
+            if (_session.MovesUsed == 0 || _session.State == SessionState.Won)
             {
-                FailLevel("quit", ShowMap);
+                FailLevel("quit", ShowMap); // free: nothing played yet, or the level is already won
                 return;
             }
 
@@ -438,6 +509,12 @@ namespace Hourglass.UI.Flow
 
             if (_session.MovesUsed == 0)
             {
+                return;
+            }
+
+            if (_session.State == SessionState.Won)
+            {
+                StartLevel(_level); // replaying a won level costs nothing
                 return;
             }
 
@@ -491,7 +568,11 @@ namespace Hourglass.UI.Flow
                     OpenShop("booster");
                 }
             }, IconKind.Coin));
-            actions.Add(new PopupAction("Not now", UiStyle.Muted, () => _ui.Popup.Close()));
+            actions.Add(new PopupAction("Not now", UiStyle.Muted, () =>
+            {
+                _ui.Popup.Close();
+                ReturnToSessionState();
+            }));
             _ui.Popup.Open(BoosterName(kind), BoosterDescription(kind), actions, new[] { BoosterIcon(kind) }, 1, UiStyle.Ink);
         }
 
@@ -529,18 +610,23 @@ namespace Hourglass.UI.Flow
                     applied = true;
                     break;
                 default:
-                    applied = _presenter.ShowHint();
-                    if (!applied)
+                    HintResult hint = _presenter.ShowHint();
+                    applied = hint == HintResult.Shown;
+                    if (hint == HintResult.NoSolution)
                     {
                         _ui.Toast.Show("No way out from here. Try Undo.");
+                    }
+                    else if (hint == HintResult.TooComplex)
+                    {
+                        _ui.Toast.Show("Too many paths to check. Make a move and ask again.");
                     }
 
                     break;
             }
 
-            if (!applied)
+            if (!applied && source != "rewarded")
             {
-                _profile.Boosters.Add(kind, 1); // refund
+                _profile.Boosters.Add(kind, 1); // refund only what was actually consumed
             }
             else
             {
@@ -552,6 +638,7 @@ namespace Hourglass.UI.Flow
 
             _profile.Save();
             RefreshHud();
+            SyncInput();
         }
 
         private static string BoosterName(BoosterKind kind) =>
@@ -583,6 +670,13 @@ namespace Hourglass.UI.Flow
         {
             _ui.Popup.Close();
             Log(AnalyticsEvents.RewardedOfferAccepted, ("placement", placement), ("level", _level + 1));
+            if (!_ads.IsRewardedReady)
+            {
+                _ui.Toast.Show("No ad available right now.");
+                ReturnToSessionState();
+                return;
+            }
+
             _ads.ShowRewarded(placement, rewarded =>
             {
                 _interstitials.RecordAdShown(_clock.UtcNow, wasInterstitial: false);
@@ -593,10 +687,7 @@ namespace Hourglass.UI.Flow
                 else
                 {
                     _ui.Toast.Show("Ad closed early. No reward.");
-                    if (_session != null && _session.State == SessionState.OutOfMoves)
-                    {
-                        ShowOutOfMoves();
-                    }
+                    ReturnToSessionState();
                 }
             });
         }
@@ -663,7 +754,11 @@ namespace Hourglass.UI.Flow
                     IconKind.Cart, !owned));
             }
 
-            actions.Add(new PopupAction("Close", UiStyle.Muted, () => _ui.Popup.Close()));
+            actions.Add(new PopupAction("Close", UiStyle.Muted, () =>
+            {
+                _ui.Popup.Close();
+                ReturnToSessionState();
+            }));
             _ui.Popup.Open("Shop", "Test build: no real payments.", actions);
         }
 
@@ -674,7 +769,6 @@ namespace Hourglass.UI.Flow
             _input.Enabled = false;
             _iap.Purchase(product.Id, success =>
             {
-                _input.Enabled = _session != null && !_session.IsOver;
                 if (success && _fulfiller.Fulfill(product.Id))
                 {
                     _interstitials.NoAds = _profile.NoAds;
@@ -690,6 +784,10 @@ namespace Hourglass.UI.Flow
                 if (_session == null)
                 {
                     ShowMap();
+                }
+                else
+                {
+                    ReturnToSessionState(); // e.g. bought coins from "out of moves": show the continue offer again
                 }
             });
         }
@@ -764,20 +862,59 @@ namespace Hourglass.UI.Flow
             _presenter.MoveMade += OnMoveMade;
             _ui.Hud.HomeClicked += OnHome;
             _ui.Hud.RestartClicked += OnRestart;
-            _ui.Hud.CoinsClicked += () => OpenShop("hud");
+            _ui.Hud.CoinsClicked += OnHudCoins;
             _ui.Hud.BoosterClicked += OnBooster;
             _ui.Map.LevelClicked += OnMapLevel;
-            _ui.Map.PlayClicked += () => StartLevel(_profile.Progress.HighestUnlocked);
-            _ui.Map.ShopClicked += () => OpenShop("map");
+            _ui.Map.PlayClicked += OnMapPlay;
+            _ui.Map.ShopClicked += OnMapShop;
             _ui.Map.LivesClicked += OnLivesClicked;
-            _ui.Map.SoundClicked += () =>
-            {
-                _sound.Muted = !_sound.Muted;
-                ShowMap();
-            };
-            _profile.Wallet.CoinsChanged += _ => RefreshHud();
+            _ui.Map.SoundClicked += OnSoundToggle;
+            _ui.Debug.Opened += RefreshDebug;
+            _profile.Wallet.CoinsChanged += OnCoinsChanged;
+            _haptics.Played += OnHapticPlayed;
             _ads.AdStarted += OnAdStarted;
             _ads.AdEnded += OnAdEnded;
+        }
+
+        private void Unsubscribe()
+        {
+            _presenter.TurnFinished -= OnTurnFinished;
+            _presenter.SelectionChanged -= OnSelectionChanged;
+            _presenter.MoveMade -= OnMoveMade;
+            if (_ui != null)
+            {
+                _ui.Hud.HomeClicked -= OnHome;
+                _ui.Hud.RestartClicked -= OnRestart;
+                _ui.Hud.CoinsClicked -= OnHudCoins;
+                _ui.Hud.BoosterClicked -= OnBooster;
+                _ui.Map.LevelClicked -= OnMapLevel;
+                _ui.Map.PlayClicked -= OnMapPlay;
+                _ui.Map.ShopClicked -= OnMapShop;
+                _ui.Map.LivesClicked -= OnLivesClicked;
+                _ui.Map.SoundClicked -= OnSoundToggle;
+                _ui.Debug.Opened -= RefreshDebug;
+            }
+
+            _profile.Wallet.CoinsChanged -= OnCoinsChanged;
+            _haptics.Played -= OnHapticPlayed;
+            _ads.AdStarted -= OnAdStarted;
+            _ads.AdEnded -= OnAdEnded;
+        }
+
+        private void OnHudCoins() => OpenShop("hud");
+
+        private void OnMapShop() => OpenShop("map");
+
+        private void OnMapPlay() => StartLevel(_profile.Progress.HighestUnlocked);
+
+        private void OnCoinsChanged(int coins) => RefreshHud();
+
+        private void OnHapticPlayed(HapticKind kind) => _lastHaptic = kind.ToString();
+
+        private void OnSoundToggle()
+        {
+            _sound.Muted = !_sound.Muted;
+            ShowMap();
         }
 
         private void OnMoveMade(MoveOutcome outcome) => _ui.Tutorial.Hide();
@@ -792,14 +929,16 @@ namespace Hourglass.UI.Flow
 
         private void OnAdStarted(AdKind kind, string placement)
         {
-            _input.Enabled = false;
+            _adShowing = true;
+            SyncInput();
             _ui.AdOverlay.Show(kind, placement, kind == AdKind.Rewarded ? _ads.RewardedSeconds : _ads.InterstitialSeconds);
         }
 
         private void OnAdEnded(AdKind kind, string placement)
         {
+            _adShowing = false;
             _ui.AdOverlay.Hide();
-            _input.Enabled = _session != null && !_session.IsOver;
+            SyncInput(); // the reward callback runs next and calls SyncInput again after changing the session
         }
 
         private void RefreshHud()
@@ -888,8 +1027,6 @@ namespace Hourglass.UI.Flow
                 Tween.StopAll();
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             });
-            debug.Opened += RefreshDebug;
-            _haptics.Played += kind => { _lastHaptic = kind.ToString(); };
         }
 
         private string _lastHaptic = "-";
@@ -946,11 +1083,12 @@ namespace Hourglass.UI.Flow
 
         public void Dispose()
         {
-            _presenter.TurnFinished -= OnTurnFinished;
-            _presenter.SelectionChanged -= OnSelectionChanged;
-            _presenter.MoveMade -= OnMoveMade;
-            _ads.AdStarted -= OnAdStarted;
-            _ads.AdEnded -= OnAdEnded;
+            if (_winDelay.isAlive)
+            {
+                _winDelay.Stop();
+            }
+
+            Unsubscribe();
         }
     }
 }

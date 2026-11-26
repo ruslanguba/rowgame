@@ -10,20 +10,21 @@ Core        → nothing of ours, no UnityEngine (noEngineReferences: true)
               board model, move rules, win/fail, solver, level data model, deterministic RNG
 Meta        → Core                      (no UnityEngine where practical)
               lives timer, wallet/economy, boosters inventory, progress
-Services    → Core, Meta, UnityEngine
+Services    → Core, Meta, UnityEngine, PrimeTween (fake SDK latency via Tween.Delay only)
               interfaces + fakes: IAds, IIap, IAnalytics, ISaveStorage, IClock, IHaptics, IAudio
 Gameplay    → Core, Meta, Services, UnityEngine, Input System, tween package
               board/item views, presenters, input
 UI          → Core, Meta, Services, Gameplay (public events/interfaces only), UGUI, TMP, tween package
               screens, HUD, popups, debug panel
 Bootstrap   → everything + VContainer   (LifetimeScopes only)
-Editor      → Core, Meta, UnityEditor   (level generator, validator, solver runner; editor-only)
-Tests.EditMode → Core, Meta, Services   (editor-only)
+Editor      → Core, Meta, Gameplay, Bootstrap, VContainer, UnityEditor
+              (setup tool wires the composition root into the scene; level tools write LevelCatalog; editor-only)
+Tests.EditMode → Core, Meta, Services, Gameplay (content gate reads LevelCatalog; editor-only)
 ```
 
 Rules:
 - `Core` and `Meta` are plain C#, testable without the engine. Time comes from `IClock`, randomness from a seeded RNG, persistence from `ISaveStorage`.
-- Nothing references `Bootstrap`. Every asmdef except `Bootstrap` sets `autoReferenced: false`.
+- Nothing at runtime references `Bootstrap`; the editor-only `Editor` assembly may (it builds the scene). Every asmdef except `Bootstrap` sets `autoReferenced: false`. Exceptions to this graph are recorded in DECISIONS (D12).
 - **DI: VContainer** (D05).
   - Registrations live only in `LifetimeScope` classes under `Bootstrap`: a root scope for app-lifetime services, and a game scope for the level.
   - Plain classes take constructor parameters and never reference VContainer (`Core` and `Meta` must not reference it).

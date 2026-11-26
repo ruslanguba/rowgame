@@ -125,6 +125,13 @@ namespace Hourglass.Core.Board
                 return false;
             }
 
+            // A finished glass is locked in: pouring it out never advances the puzzle, and allowing it would let
+            // wet/dry flag shuffles count as "legal moves" that hide a real dead end.
+            if (IsComplete(from))
+            {
+                return false;
+            }
+
             return IsEmpty(to) || TopColor(to) == TopColor(from);
         }
 

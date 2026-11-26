@@ -77,11 +77,6 @@ namespace Hourglass.Core.Solver
                 for (int i = 0; i < moves.Count; i++)
                 {
                     Move move = moves[i];
-                    if (move.Kind == MoveKind.Pour && board.IsComplete(move.From))
-                    {
-                        continue; // emptying a finished glass never helps
-                    }
-
                     SandBoard next = board.Clone();
                     next.Apply(move);
                     int flipsLeft = move.Kind == MoveKind.Flip ? node.FlipsLeft - 1 : node.FlipsLeft;

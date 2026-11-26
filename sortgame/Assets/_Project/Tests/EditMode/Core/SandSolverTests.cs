@@ -34,7 +34,7 @@ namespace Hourglass.Tests.Core
         {
             var parameters = new GeneratorParams { Colors = 3, EmptyGlasses = 1, Capacity = 3, Flips = 1, RequireFlip = true };
             LevelSpec level = new LevelGenerator().TryGenerate(parameters, seed: 7, out _);
-            Assume.That(level, Is.Not.Null, "Generator found no flip-required layout for this seed.");
+            Assert.That(level, Is.Not.Null, "Seed 7 is pinned because it yields a flip-required layout.");
             SandBoard board = level.CreateBoard();
 
             SolveResult withFlip = new SandSolver().Solve(board, 1);
