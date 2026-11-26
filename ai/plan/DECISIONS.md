@@ -1,0 +1,52 @@
+# DECISIONS (ADR-lite)
+
+One entry per decision that someone could reasonably question later. Newest last. Format: context → decision → alternatives → why.
+
+## D01 — Keep Unity 6000.5.10f1 (2026-11-26)
+- **Context:** the brief named 6000.3.24f1 LTS; the project was created on 6000.5.10f1.
+- **Alternatives:** recreate the project on 6000.3 LTS.
+
+## D02 — One repo rooted above the Unity project; the agent workspace is committed (2026-11-26)
+- **Context:** the role is "AI Game Creator". The agent process is the main evidence of skill, next to the game itself.
+- **Decision:** the git root is `C:\Belka\rowgame`; Unity lives in `sortgame/`; `AGENTS.md`, `CLAUDE.md`, `.claude/` and `ai/` are committed. Only `.claude/settings.local.json` and `ai/tmp/` are ignored.
+- **Alternatives:**
+  - (a) Unity-only repo with the agent workspace outside git: rejected, because the AI workflow would become unverifiable claims;
+  - (b) publish a curated snapshot of the workspace: rejected, because it gives two sources of truth and extra work.
+- **Why:** a reviewer can trace every README claim to a real file. The roadmap and log are the working files themselves, not copies.
+
+## D03 — Orchestrator + three roles; AGENTS.md as the entry point (2026-11-26)
+- **Context:** the author's previous projects used 7 subagents (a refactor of a large codebase) and 3 thin role wrappers (a spec-driven game, multi-vendor then Claude Code only).
+- **Decision:** the orchestrator writes code, tests and docs. The `unity-runner`, `reviewer` and `game-designer` roles are defined as procedures in `ai/rules/01-PIPELINE.md` §6 with thin Claude Code wrappers. `AGENTS.md` is canonical and `CLAUDE.md` imports it.
+- **Alternatives:** an 8-agent team (scout, architect, developer, test-engineer, operator, reviewer, docs, designer).
+- **Why:**
+  - for a prototype of a few days, hand-offs on small modules cost more context than they save;
+  - the three kept roles each remove real noise (Unity logs), add an independent view (review) or own the product skill the role is hired for (design);
+  - tool-agnostic entry, because the job lists Claude Code, Cursor and Codex.
+
+## D05 — VContainer as the DI container (2026-11-26)
+- **Context:**
+- **Alternatives:**
+  - no container: a hand-written composition root;
+  - Zenject/Extenject: reflection-based, barely maintained.
+- **Why:**
+  - shows DI-framework fluency without the WebGL stripping risk;
+  - VContainer is lighter and faster than Zenject and actively maintained.
+- **Watch:** IL2CPP stripping of injected types. Verify the generated injectors on the first WebGL build; add `[Preserve]`/`link.xml` only if needed.
+
+## D06 — Concept: Hourglass Sort (2026-11-26)
+- **Why:**
+  - best odds of a polished build in the time budget;
+  - the solver directly drives difficulty (move limit = min moves + slack);
+  - the flip is a creative hook;
+  - the sand feel matches a rising trend.
+
+## D07 — Autonomous mode (2026-11-26)
+- **Decision:**
+  - the orchestrator proceeds milestone by milestone without waiting for a go;
+  - it commits locally at verified step boundaries (repo-local identity checked, no AI trailers) so that every checkpoint is recoverable;
+  - it still **never pushes**, never runs `gh`, never touches other projects and never deletes user data;
+  - decisions go here, progress goes to LOG/STATUS.
+
+## D04 — `.mcp.json` without machine-specific paths (2026-11-26)
+- **Decision:** `"command": "uvx"`, server pinned to `mcpforunityserver==9.7.3`, no `--offline`.
+- **Why:** the file is public. An absolute path leaks the local user name, and `--offline` fails on any machine without a warm uv cache. The pinned version keeps runs reproducible.
