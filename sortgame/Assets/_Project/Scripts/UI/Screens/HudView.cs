@@ -118,6 +118,20 @@ namespace Hourglass.UI.Screens
 
         public void SetCoins(int coins) => _coins.text = coins.ToString();
 
+        /// <summary>Screen-space anchor the reward coins fly to.</summary>
+        public RectTransform CoinsTarget => (RectTransform)_coins.transform.parent;
+
+        /// <summary>Rolls the counter from <paramref name="from"/> to <paramref name="to"/> and bumps the pill.</summary>
+        public void RollCoins(int from, int to, float duration)
+        {
+            Tween.StopAll(onTarget: _coins);
+            Tween.Custom(_coins, from, to, duration, (label, value) => label.text = Mathf.RoundToInt(value).ToString(), Ease.OutQuad);
+            Transform pill = CoinsTarget;
+            Tween.StopAll(onTarget: pill);
+            pill.localScale = Vector3.one;
+            Tween.PunchScale(pill, Vector3.one * 0.15f, 0.3f, frequency: 4);
+        }
+
         /// <summary>Shows the owned count, or a "+" badge when the player has none and must buy.</summary>
         public void SetBooster(BoosterKind kind, int count)
         {

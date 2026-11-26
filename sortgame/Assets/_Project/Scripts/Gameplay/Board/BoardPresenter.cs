@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Hourglass.Core.Board;
 using Hourglass.Core.Session;
 using Hourglass.Core.Solver;
@@ -23,9 +24,16 @@ namespace Hourglass.Gameplay.Board
         private readonly PointerInput _input;
         private readonly ISoundService _sound;
         private readonly IHaptics _haptics;
+        private const int MaxBufferedTaps = 2;
+        private const int LowMovesWarning = 3;
+        private const float ComboPitchStep = 0.12f;
+        private const float MaxComboPitch = 1.6f;
+
+        private readonly Queue<Vector2> _bufferedTaps = new Queue<Vector2>();
         private GameSession _session;
         private int _selected = -1;
         private bool _busy;
+        private int _completionStreak;
 
         /// <summary>Raised after a move's animation has finished; check the session state then.</summary>
         public event Action TurnFinished;
@@ -49,6 +57,7 @@ namespace Hourglass.Gameplay.Board
             _sound = sound;
             _haptics = haptics;
             _input.Tapped += OnTapped;
+            _input.Swiped += OnSwiped;
         }
 
         public void Bind(GameSession session)
@@ -58,6 +67,8 @@ namespace Hourglass.Gameplay.Board
             _session.BoardReset += OnBoardReset;
             _selected = -1;
             _busy = false;
+            _completionStreak = 0;
+            _bufferedTaps.Clear();
             _view.Build(session.Board);
         }
 
@@ -71,6 +82,7 @@ namespace Hourglass.Gameplay.Board
 
             _selected = -1;
             _busy = false;
+            _bufferedTaps.Clear();
             _view.Build(_session.Board);
             SelectionChanged?.Invoke(-1);
         }
@@ -110,8 +122,19 @@ namespace Hourglass.Gameplay.Board
 
         private void OnTapped(Vector2 world)
         {
-            if (_session == null || _busy || _session.IsOver)
+            if (_session == null || _session.IsOver)
             {
+                return;
+            }
+
+            if (_busy)
+            {
+                // Buffer instead of dropping: fast players pick the next glass while sand is still falling.
+                if (_bufferedTaps.Count < MaxBufferedTaps)
+                {
+                    _bufferedTaps.Enqueue(world);
+                }
+
                 return;
             }
 
@@ -190,10 +213,44 @@ namespace Hourglass.Gameplay.Board
             SelectionChanged?.Invoke(-1);
         }
 
+        /// <summary>Swipe up or down on a glass flips it (same rules as the flip button).</summary>
+        private void OnSwiped(Vector2 world)
+        {
+            if (_session == null || _busy || _session.IsOver)
+            {
+                return;
+            }
+
+            int glass = _view.Pick(world);
+            if (glass < 0)
+            {
+                return;
+            }
+
+            if (_session.CanApply(Move.Flip(glass)))
+            {
+                TryFlip(glass);
+            }
+            else
+            {
+                Reject(glass);
+            }
+        }
+
         private void Reject(int glass)
         {
             _sound.Play(SoundId.Error);
             _view.Shake(glass);
+        }
+
+        private void AfterMoveFeedback()
+        {
+            int left = _session.MovesLeft;
+            if (left > 0 && left <= LowMovesWarning && !_session.Board.IsSolved())
+            {
+                _sound.Play(SoundId.Tick, 1f + (LowMovesWarning - left) * 0.08f);
+                _haptics.Play(HapticKind.Light);
+            }
         }
 
         private void ApplyPour(Move pour)
@@ -214,15 +271,24 @@ namespace Hourglass.Gameplay.Board
             SelectionChanged?.Invoke(-1);
             _sound.Play(SoundId.Pour);
             _haptics.Play(HapticKind.Light);
+            AfterMoveFeedback();
             _view.PlayPour(pour.From, pour.To, sourceBefore, targetBefore, amount, color, () =>
             {
                 _view.Refresh(_session.Board);
+                _sound.Play(SoundId.Land);
                 if (_session.Board.IsComplete(pour.To))
                 {
-                    _sound.Play(SoundId.GlassComplete);
+                    // Consecutive completions climb in pitch: a combo feeling without a combo mechanic.
+                    _completionStreak++;
+                    float pitch = Mathf.Min(MaxComboPitch, 1f + (_completionStreak - 1) * ComboPitchStep);
+                    _sound.Play(SoundId.GlassComplete, pitch);
                     _haptics.Play(HapticKind.Medium);
                     _view.CelebrateGlass(pour.To);
                     GlassCompleted?.Invoke(pour.To);
+                }
+                else
+                {
+                    _completionStreak = 0;
                 }
 
                 FinishTurn();
@@ -245,6 +311,8 @@ namespace Hourglass.Gameplay.Board
             SelectionChanged?.Invoke(-1);
             _sound.Play(SoundId.Flip);
             _haptics.Play(HapticKind.Medium);
+            _completionStreak = 0;
+            AfterMoveFeedback();
             _view.PlayFlip(glass, _session.Board.GetColors(glass), FinishTurn);
         }
 
@@ -252,12 +320,25 @@ namespace Hourglass.Gameplay.Board
         {
             _busy = false;
             TurnFinished?.Invoke();
+            // The flow may have ended the level or opened a popup inside TurnFinished; only replay while playing.
+            while (!_busy && _bufferedTaps.Count > 0)
+            {
+                Vector2 tap = _bufferedTaps.Dequeue();
+                if (_session == null || _session.IsOver || !_input.Enabled)
+                {
+                    _bufferedTaps.Clear();
+                    break;
+                }
+
+                OnTapped(tap);
+            }
         }
 
         private void OnBoardReset()
         {
             _selected = -1;
             _busy = false;
+            _bufferedTaps.Clear();
             _view.Sync(_session.Board);
         }
 
@@ -266,6 +347,7 @@ namespace Hourglass.Gameplay.Board
             if (_input != null)
             {
                 _input.Tapped -= OnTapped;
+                _input.Swiped -= OnSwiped;
             }
 
             if (_session != null)

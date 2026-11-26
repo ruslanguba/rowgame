@@ -22,6 +22,7 @@ using Hourglass.UI.Screens;
 using PrimeTween;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using VContainer.Unity;
 
 namespace Hourglass.UI.Flow
@@ -232,6 +233,7 @@ namespace Hourglass.UI.Flow
             _presenter.Unbind();
             _session = null;
             _rebuildPending = false;
+            _coinRollPending = false; // never leave the counter frozen if the player moves on before coins land
         }
 
         /// <summary>The single place that decides whether board taps are accepted.</summary>
@@ -316,6 +318,8 @@ namespace Hourglass.UI.Flow
             int reward = rules.LevelRewardBase + rules.LevelRewardPerStar * (stars - 1);
             _lastWinStars = stars;
             _lastWinReward = reward;
+            _coinsBeforeReward = _profile.Wallet.Coins;
+            _coinRollPending = true; // the HUD counter rolls up when the reward coins land, not instantly
             _profile.Wallet.Add(reward);
             if (_level == 0)
             {
@@ -332,10 +336,58 @@ namespace Hourglass.UI.Flow
 
             _sound.Play(SoundId.Win);
             _haptics.Play(HapticKind.Success);
-            _board.CelebrateAll();
+            _board.CelebrateAll(_session.Board);
             int completed = _level;
-            _winDelay = Tween.Delay(WinPopupDelay, () => ShowWinPopup(completed, stars, reward));
+            _winDelay = Tween.Delay(WinPopupDelay, () =>
+            {
+                ShowWinPopup(completed, stars, reward);
+                PlayRewardFeedback(stars, reward);
+            });
         }
+
+        /// <summary>Stars "stamp" in with rising chimes, then reward coins fly into the HUD counter.</summary>
+        private void PlayRewardFeedback(int stars, int reward)
+        {
+            for (int i = 0; i < stars; i++)
+            {
+                float pitch = 1f + i * 0.15f;
+                Tween.Delay(_sound, StarStampDelay + i * StarStampStep, sound => sound.Play(SoundId.Star, pitch));
+            }
+
+            float flyStart = StarStampDelay + stars * StarStampStep;
+            RectTransform target = _ui.Hud.CoinsTarget;
+            Vector3 from = _ui.Canvas.transform.position + Vector3.down * Screen.height * 0.06f;
+            int count = Mathf.Clamp(reward / 4, 3, 8);
+            for (int i = 0; i < count; i++)
+            {
+                Image coin = _kit.Icon(_ui.Canvas.transform, IconKind.Coin, UiStyle.Gold, 72f);
+                Transform t = coin.transform;
+                t.position = from + (Vector3)(UnityEngine.Random.insideUnitCircle * Screen.width * 0.06f);
+                t.localScale = Vector3.zero;
+                float delay = flyStart + i * 0.05f;
+                bool last = i == count - 1;
+                Sequence.Create()
+                    .ChainDelay(delay)
+                    .Chain(Tween.Scale(t, Vector3.one, 0.15f, Ease.OutBack))
+                    .Chain(Tween.Position(t, target.position, 0.45f, Ease.InCubic))
+                    .ChainCallback(() =>
+                    {
+                        _sound.Play(SoundId.Coin, 1f + UnityEngine.Random.Range(-0.05f, 0.1f));
+                        if (last)
+                        {
+                            _coinRollPending = false;
+                            _ui.Hud.RollCoins(_coinsBeforeReward, _profile.Wallet.Coins, 0.4f);
+                        }
+
+                        UnityEngine.Object.Destroy(t.gameObject);
+                    });
+            }
+        }
+
+        private const float StarStampDelay = 0.2f;
+        private const float StarStampStep = 0.15f;
+        private int _coinsBeforeReward;
+        private bool _coinRollPending;
 
         private void ShowWinPopup(int completed, int stars, int reward)
         {
@@ -858,7 +910,7 @@ namespace Hourglass.UI.Flow
             {
                 if (_presenter.Selected == next.From)
                 {
-                    _ui.Tutorial.Show("Flip it to bring the bottom up!", BoardView.FlipButtonPosition(glasses[next.From]), _camera);
+                    _ui.Tutorial.Show("Flip it: tap the button or swipe the glass", BoardView.FlipButtonPosition(glasses[next.From]), _camera);
                 }
                 else
                 {
@@ -979,7 +1031,10 @@ namespace Hourglass.UI.Flow
                 _ui.Hud.SetFlips(_session.FlipsLeft, _session.Level.Flips > 0);
             }
 
-            _ui.Hud.SetCoins(_profile.Wallet.Coins);
+            if (!_coinRollPending)
+            {
+                _ui.Hud.SetCoins(_profile.Wallet.Coins);
+            }
             foreach (BoosterKind kind in new[] { BoosterKind.Undo, BoosterKind.ExtraGlass, BoosterKind.Hint })
             {
                 _ui.Hud.SetBooster(kind, _profile.Boosters.Count(kind));

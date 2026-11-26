@@ -38,4 +38,11 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M4.1** Juice: pour/flip/complete tweens, Shuriken particles, procedural sounds, haptic stub.
 - [ ] **M4.2** UI polish at 1080×1920: done for portrait 9:16. **Other aspect ratios not checked yet.**
 - [ ] **M4.4** README final: play link written (Pages URL); gif pending until the build is published.
+## M6 — Feel pass
+- [x] **M6.1** Faster pours, tap buffer, wider hit zone, swipe-to-flip.
+- [x] **M6.2** Juice: grain stream, flip hang + shake, cap snap, combo chime, last-moves tick, star stamps, coin fly + roll-up, win confetti, ASMR pour sound.
+- [x] **M6.3** Input robustness found by the browser check: stale UI hover, lost taps per frame.
+
+## Next
+- [ ] **M7** Art pipeline with Codex (orders → deliveries → validation → integration), 2.5D look via Blender renders.
 - [ ] **M5 (proposed)** Android port: safe area, back button, save on pause, real vibration, icon, AAB settings, hint cost on low-end phones. iOS only with a Mac or cloud build.

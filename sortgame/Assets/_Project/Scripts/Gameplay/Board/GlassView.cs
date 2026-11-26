@@ -29,6 +29,7 @@ namespace Hourglass.Gameplay.Board
 
         private readonly List<SpriteRenderer> _units = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _shines = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _caps = new List<SpriteRenderer>();
         private Transform _body;
         private SpriteRenderer _glass;
         private SpriteRenderer _glow;
@@ -58,7 +59,8 @@ namespace Hourglass.Gameplay.Board
             var group = gameObject.AddComponent<SortingGroup>();
             group.sortingOrder = index;
             var collider = gameObject.AddComponent<BoxCollider2D>();
-            collider.size = new Vector2(Width + 0.3f, Height + 0.5f);
+            // Generous hit zone: the whole column above and below the glass counts as the glass.
+            collider.size = new Vector2(Width + 0.4f, Height + 1.0f); // stays below the two-row spacing
 
             _body = new GameObject("Body").transform;
             _body.SetParent(transform, false);
@@ -97,6 +99,7 @@ namespace Hourglass.Gameplay.Board
                 plate.size = new Vector2(Width + 0.3f, 0.26f);
                 plate.transform.localPosition = new Vector3(0f, y, 0f);
                 plate.color = cap;
+                _caps.Add(plate);
             }
 
             if (!flippable)
@@ -148,7 +151,7 @@ namespace Hourglass.Gameplay.Board
             Tween.StopAll(onTarget: transform);
             if (animate)
             {
-                Tween.LocalPosition(transform, target, 0.15f, Ease.OutQuad);
+                Tween.LocalPosition(transform, target, 0.1f, Ease.OutBack);
             }
             else
             {
@@ -225,14 +228,21 @@ namespace Hourglass.Gameplay.Board
             }
         }
 
-        /// <summary>Turns the glass over, then snaps back to upright showing <paramref name="flipped"/>.</summary>
-        public void AnimateFlip(IReadOnlyList<int> flipped, float duration, Action onDone)
+        /// <summary>
+        /// Turns the glass over with a short hang at 90 degrees (the moment the player should feel), then snaps
+        /// back to upright showing <paramref name="flipped"/>.
+        /// </summary>
+        public void AnimateFlip(IReadOnlyList<int> flipped, float duration, Action onApex, Action onDone)
         {
             Tween.StopAll(onTarget: _body);
             _flipSequence = Sequence.Create()
-                .Chain(Tween.Scale(_body, new Vector3(1.08f, 0.94f, 1f), duration * 0.15f, Ease.OutQuad))
-                .Chain(Tween.LocalEulerAngles(_body, Vector3.zero, new Vector3(0f, 0f, 180f), duration * 0.7f, Ease.InOutBack))
-                .Group(Tween.Scale(_body, Vector3.one, duration * 0.7f, Ease.OutQuad))
+                .Chain(Tween.Scale(_body, new Vector3(1.1f, 0.92f, 1f), duration * 0.12f, Ease.OutQuad))
+                .Chain(Tween.LocalEulerAngles(_body, Vector3.zero, new Vector3(0f, 0f, 90f), duration * 0.3f, Ease.InQuad))
+                .Group(Tween.Scale(_body, Vector3.one * 1.06f, duration * 0.3f, Ease.OutQuad))
+                .ChainCallback(() => onApex?.Invoke())
+                .ChainDelay(duration * 0.14f)
+                .Chain(Tween.LocalEulerAngles(_body, new Vector3(0f, 0f, 90f), new Vector3(0f, 0f, 180f), duration * 0.34f, Ease.OutBack))
+                .Group(Tween.Scale(_body, Vector3.one, duration * 0.34f, Ease.OutQuad))
                 .ChainCallback(() =>
                 {
                     _body.localRotation = Quaternion.identity;
@@ -261,7 +271,21 @@ namespace Hourglass.Gameplay.Board
             {
                 Tween.PunchScale(_body, new Vector3(0.12f, 0.12f, 0f), 0.35f, frequency: 5);
             }
+
+            // Caps "snap shut": a squash and a flash of gold.
+            foreach (SpriteRenderer cap in _caps)
+            {
+                Tween.StopAll(onTarget: cap);
+                Tween.StopAll(onTarget: cap.transform);
+                Color rest = cap.color;
+                cap.color = CapGold;
+                Tween.Color(cap, CapGold, rest, 0.45f, Ease.InQuad);
+                cap.transform.localScale = new Vector3(1.15f, 0.6f, 1f);
+                Tween.Scale(cap.transform, Vector3.one, 0.3f, Ease.OutBack);
+            }
         }
+
+        private static readonly Color CapGold = new Color(1f, 0.82f, 0.35f);
 
         /// <summary>Pulsing highlight for hints and the tutorial.</summary>
         public void SetHighlighted(bool on)
@@ -311,6 +335,20 @@ namespace Hourglass.Gameplay.Board
                 {
                     Tween.StopAll(onTarget: unit.transform);
                 }
+            }
+
+            foreach (SpriteRenderer cap in _caps)
+            {
+                if (cap != null)
+                {
+                    Tween.StopAll(onTarget: cap);
+                    Tween.StopAll(onTarget: cap.transform);
+                }
+            }
+
+            if (_glow != null)
+            {
+                Tween.StopAll(onTarget: _glow);
             }
         }
     }

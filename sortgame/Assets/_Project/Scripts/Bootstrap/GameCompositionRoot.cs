@@ -70,7 +70,7 @@ namespace Hourglass.Bootstrap
             builder.Register(r =>
             {
                 var board = r.Resolve<BoardView>();
-                board.Initialize(r.Resolve<SpriteFactory>(), config);
+                board.Initialize(r.Resolve<SpriteFactory>(), config, worldCamera);
                 var input = r.Resolve<PointerInput>();
                 input.Initialize(worldCamera);
                 return new BoardPresenter(board, input, r.Resolve<ISoundService>(), r.Resolve<IHaptics>());

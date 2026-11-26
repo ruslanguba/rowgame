@@ -14,10 +14,14 @@ namespace Hourglass.Gameplay.Board
     /// </summary>
     public sealed class BoardView : MonoBehaviour
     {
-        public const float PourDuration = 0.32f;
+        // Feel pass timings: a whole pour is ~0.4-0.5 s (was ~0.75 s); sand time scales with the amount poured.
+        private const float PourBaseDuration = 0.12f;
+        private const float PourPerUnit = 0.05f;
         public const float FlipDuration = 0.5f;
-        private const float MoveToTargetDuration = 0.22f;
-        private const float ReturnDuration = 0.2f;
+        private const float MoveToTargetDuration = 0.13f;
+        private const float ReturnDuration = 0.13f;
+        private const float GrainFlightTime = 0.22f;
+        private const int GrainsPerTick = 3;
         private const float MaxSlotWidth = 2.05f;
         private const float GlassSlotWidth = 1.95f;
         private const float RowGap = 0.55f;
@@ -31,15 +35,18 @@ namespace Hourglass.Gameplay.Board
         private Rect _area;
         private SpriteRenderer _stream;
         private ParticleSystem _particles;
+        private ParticleSystem _grains;
         private Transform _flipButton;
         private Sequence _pourSequence;
+        private Camera _camera;
 
         public IReadOnlyList<GlassView> Glasses => _glasses;
 
-        public void Initialize(SpriteFactory sprites, GameConfig config)
+        public void Initialize(SpriteFactory sprites, GameConfig config, Camera worldCamera)
         {
             _sprites = sprites;
             _config = config;
+            _camera = worldCamera;
 
             _stream = new GameObject("SandStream").AddComponent<SpriteRenderer>();
             _stream.transform.SetParent(transform, false);
@@ -48,9 +55,14 @@ namespace Hourglass.Gameplay.Board
             _stream.sortingOrder = 100;
             _stream.enabled = false;
 
-            _particles = CreateParticles();
+            _particles = CreateParticles("SandParticles", 0.9f, new ParticleSystem.MinMaxCurve(0.35f, 0.7f));
+            _grains = CreateParticles("SandGrains", GrainGravity, new ParticleSystem.MinMaxCurve(GrainFlightTime * 0.9f, GrainFlightTime * 1.15f));
             _flipButton = CreateFlipButton();
         }
+
+        private const float GrainGravity = 1.6f;
+
+        public static float PourDurationFor(int amount) => PourBaseDuration + PourPerUnit * amount;
 
         /// <summary>World-space rectangle the glasses must fit in.</summary>
         public void SetArea(Rect area) => _area = area;
@@ -156,6 +168,7 @@ namespace Hourglass.Gameplay.Board
             Vector3 desiredMouth = target.MouthWorld + Vector3.up * (0.55f * target.Scale);
             Vector3 pourPosition = st.parent.InverseTransformPoint(desiredMouth - rotatedMouth);
             Color color = _config.SandColor(colorId);
+            float pourDuration = PourDurationFor(amount);
 
             Tween.StopAll(onTarget: st);
             Tween.StopAll(onTarget: source.Body);
@@ -165,12 +178,16 @@ namespace Hourglass.Gameplay.Board
                 .ChainCallback(() =>
                 {
                     ShowStream(source, target, color);
-                    source.AnimateDrain(sourceCountBefore, amount, PourDuration);
-                    target.AnimateFill(targetCountBefore, amount, colorId, PourDuration);
-                    Burst(target.MouthWorld, color, 14);
+                    source.AnimateDrain(sourceCountBefore, amount, pourDuration);
+                    target.AnimateFill(targetCountBefore, amount, colorId, pourDuration);
                 })
-                .ChainDelay(PourDuration)
-                .ChainCallback(() => _stream.enabled = false)
+                // Grains fly in a ballistic arc from the tilted mouth into the target for the whole pour.
+                .Chain(Tween.Custom(this, 0f, 1f, pourDuration, (view, _) => view.EmitGrains(source, target, color)))
+                .ChainCallback(() =>
+                {
+                    _stream.enabled = false;
+                    Burst(target.MouthWorld + Vector3.down * 0.3f * target.Scale, color, 10);
+                })
                 .Chain(Tween.LocalEulerAngles(source.Body, new Vector3(0f, 0f, tilt), Vector3.zero, ReturnDuration, Ease.InOutQuad))
                 .Group(Tween.LocalPosition(st, source.RestPosition, ReturnDuration, Ease.InOutQuad))
                 .ChainCallback(() =>
@@ -189,7 +206,12 @@ namespace Hourglass.Gameplay.Board
             ShowFlipButton(-1);
             GlassView view = _glasses[glass];
             Burst(view.transform.position, new Color(1f, 0.92f, 0.7f), 10);
-            view.AnimateFlip(flippedColors, FlipDuration, () =>
+            view.AnimateFlip(flippedColors, FlipDuration, onApex: () =>
+            {
+                // The hook moment: a beat of weight at the top of the turn.
+                Burst(view.transform.position, new Color(1f, 0.95f, 0.75f), 18);
+                Shake(0.25f);
+            }, onDone: () =>
             {
                 view.SetLifted(false);
                 onDone?.Invoke();
@@ -203,19 +225,77 @@ namespace Hourglass.Gameplay.Board
             Burst(view.transform.position + Vector3.up * GlassView.Height * 0.3f * view.Scale, new Color(1f, 0.95f, 0.6f), 24);
         }
 
-        /// <summary>End-of-level fanfare: every glass bounces in a wave.</summary>
-        public void CelebrateAll()
+        /// <summary>End-of-level fanfare: glasses bounce in a wave and spray sand confetti in their colours.</summary>
+        public void CelebrateAll(SandBoard board)
         {
+            Shake(0.35f);
             for (int g = 0; g < _glasses.Count; g++)
             {
                 GlassView view = _glasses[g];
-                Tween.Delay(g * 0.07f, () =>
+                Color color = board != null && g < board.GlassCount && !board.IsEmpty(g)
+                    ? _config.SandColor(board.TopColor(g))
+                    : new Color(1f, 0.95f, 0.7f);
+                Tween.Delay(this, g * 0.07f, board2 =>
                 {
                     if (view != null)
                     {
                         view.Celebrate();
+                        board2.Confetti(view.MouthWorld, color);
                     }
                 });
+            }
+        }
+
+        private void Confetti(Vector3 position, Color color)
+        {
+            _grains.transform.position = position;
+            for (int i = 0; i < 26; i++)
+            {
+                var emit = new ParticleSystem.EmitParams
+                {
+                    position = position,
+                    velocity = new Vector3(UnityEngine.Random.Range(-2.2f, 2.2f), UnityEngine.Random.Range(3.5f, 6.5f), 0f),
+                    startColor = Color.Lerp(color, Color.white, UnityEngine.Random.Range(0f, 0.35f)),
+                    startLifetime = UnityEngine.Random.Range(0.7f, 1.1f),
+                    startSize = UnityEngine.Random.Range(0.07f, 0.14f)
+                };
+                _grains.Emit(emit, 1);
+            }
+        }
+
+        private void EmitGrains(GlassView source, GlassView target, Color color)
+        {
+            if (source == null || target == null)
+            {
+                return;
+            }
+
+            Vector3 start = source.Body.TransformPoint(new Vector3(0f, GlassView.Height * 0.5f, 0f));
+            Vector3 end = target.MouthWorld + Vector3.down * 0.25f * target.Scale;
+            float g = Physics.gravity.y * GrainGravity;
+            float t = GrainFlightTime;
+            for (int i = 0; i < GrainsPerTick; i++)
+            {
+                Vector3 jitter = new Vector3(UnityEngine.Random.Range(-0.08f, 0.08f), 0f, 0f) * target.Scale;
+                // Velocity that lands at 'end' after t seconds under gravity g.
+                Vector3 velocity = (end + jitter - start) / t - 0.5f * g * t * Vector3.up;
+                var emit = new ParticleSystem.EmitParams
+                {
+                    position = start,
+                    velocity = velocity,
+                    startColor = Color.Lerp(color, Color.white, UnityEngine.Random.Range(0f, 0.25f)),
+                    startLifetime = t * UnityEngine.Random.Range(0.95f, 1.05f),
+                    startSize = UnityEngine.Random.Range(0.05f, 0.09f) * target.Scale
+                };
+                _grains.Emit(emit, 1);
+            }
+        }
+
+        private void Shake(float strength)
+        {
+            if (_camera != null)
+            {
+                Tween.ShakeCamera(_camera, strength, 0.25f);
             }
         }
 
@@ -282,9 +362,9 @@ namespace Hourglass.Gameplay.Board
             Vector3 mid = (start + end) * 0.5f;
             float length = Vector3.Distance(start, end);
             _stream.enabled = true;
-            _stream.color = color;
+            _stream.color = new Color(color.r, color.g, color.b, 0.45f); // faint core; the grains carry the look
             _stream.transform.position = mid;
-            _stream.size = new Vector2(0.16f * target.Scale, length);
+            _stream.size = new Vector2(0.09f * target.Scale, length);
             float angle = Mathf.Atan2(end.y - start.y, end.x - start.x) * Mathf.Rad2Deg - 90f;
             _stream.transform.rotation = Quaternion.Euler(0f, 0f, angle);
         }
@@ -296,20 +376,20 @@ namespace Hourglass.Gameplay.Board
             _particles.Emit(emit, count);
         }
 
-        private ParticleSystem CreateParticles()
+        private ParticleSystem CreateParticles(string name, float gravity, ParticleSystem.MinMaxCurve lifetime)
         {
-            var go = new GameObject("SandParticles");
+            var go = new GameObject(name);
             go.transform.SetParent(transform, false);
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             ParticleSystem.MainModule main = ps.main;
             main.playOnAwake = false;
             main.loop = false;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
+            main.startLifetime = lifetime;
             main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3.5f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.14f);
-            main.gravityModifier = 0.9f;
-            main.maxParticles = 300;
+            main.gravityModifier = gravity;
+            main.maxParticles = 600;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             ParticleSystem.EmissionModule emission = ps.emission;
             emission.enabled = false;
