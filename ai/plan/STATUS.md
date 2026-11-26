@@ -6,10 +6,10 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 
 | Field | Value |
 |---|---|
-| In progress | M4.4: publish and gif |
-| Last closed step | M4.3: WebGL build 10.75 MB, checked in a browser with a local server (no Content-Encoding, like Pages); local branch `gh-pages` = `1b1074e`, 2026-11-26 |
-| Blockers | Push is the user's (AGENTS.md rule 4). |
-| HEAD | `main` = `af8e71c` + this docs commit; `gh-pages` = `1b1074e` (both local, unpushed) |
+| In progress | — |
+| Last closed step | M6 feel pass: `1c1c467`, 82/82 tests, browser-verified input; `gh-pages` = `1458450` (11.0 MB), 2026-11-26 |
+| Blockers | Push is the user's (AGENTS.md rule 4). Art direction decision (2D / 2.5D / 3D) is the user's. |
+| HEAD | `main` = `1c1c467` + docs; `gh-pages` = `1458450` (both local, unpushed) |
 | Left uncommitted | nothing |
 | Session | 2026-11-26, Claude Code (desktop), orchestrator, autonomous mode (D07) |
 
