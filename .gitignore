@@ -6,6 +6,10 @@
 # Agent scratch: screenshots, probes, throwaway output. Curated media goes to docs/media/.
 /ai/tmp/
 
+# Only the chosen, processed clips land in sortgame/ with their licences in CREDITS.md.
+/tools/sound/
+/Sound/
+
 # Local build output outside the Unity project (the WebGL demo is published from the gh-pages branch)
 /Builds/
 
