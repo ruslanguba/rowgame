@@ -1093,6 +1093,10 @@ namespace Hourglass.UI.Flow
             debug.AddButton(() => $"Rewarded: {(_ads.SimulateSkip ? "skip" : "complete")}", () => _ads.SimulateSkip = !_ads.SimulateSkip);
             debug.AddButton(() => $"IAP: {(_iap.SimulateFailure ? "fail" : "succeed")}", () => _iap.SimulateFailure = !_iap.SimulateFailure);
             debug.AddButton(() => $"Haptics: {(_haptics.Enabled ? "ON" : "OFF")}", () => _haptics.Enabled = !_haptics.Enabled);
+            // Board animations run on scaled time and UI on unscaled time, so this slows or freezes only the board:
+            // for checking pours, flips and lids frame by frame.
+            debug.AddButton(() => Time.timeScale <= 0f ? "Board speed: paused" : $"Board speed: {Time.timeScale:0.##}x",
+                () => Time.timeScale = Time.timeScale >= 1f ? 0.25f : Time.timeScale >= 0.25f ? 0.1f : Time.timeScale > 0f ? 0f : 1f);
             debug.AddButton("Unlock all levels", () => _profile.Progress.UnlockAll());
             debug.AddButton("Solve level (cheat)", SolveCurrentLevel);
             debug.AddButton("+3 of each booster", () =>

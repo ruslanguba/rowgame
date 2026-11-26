@@ -7,16 +7,16 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 | Field | Value |
 |---|---|
 | In progress | — |
-| Last closed step | M7.3b content motion (heap, neck flow, ribbon, hinged lids), 82/82 tests, Play Mode frames, 2026-11-26 |
+| Last closed step | M7.3c lids hinge away from the other glass, DEV "Board speed", 82/82 tests, frozen-frame checks both ways, 2026-11-26 |
 | Blockers | Push is the user's (AGENTS.md rule 4). |
-| HEAD | `main` = M7.3b commit; `gh-pages` = M7.1 build (2.5D shell, sprite sand); both local, unpushed |
+| HEAD | `main` = M7.3c commit; `gh-pages` = M7.1 build (2.5D shell, sprite sand); both local, unpushed |
 | Left uncommitted | nothing |
 | Session | 2026-11-26, Claude Code (desktop), orchestrator, autonomous mode (D07) |
 
 ## How to continue
 - **Playable now:** open `sortgame/Assets/_Project/Scenes/Main.unity` and press Play. The DEV tab opens the debug panel. Rendered art is on; `Hourglass > Art > Use Procedural Hourglass` switches back.
 - **Re-render the art:** `"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P tools/blender/render_hourglass.py -- <out_dir>`, render into `ai/tmp/`, compare, copy the four layers (not the preview) into `sortgame/Assets/_Project/Art/Hourglass/`, then `Hourglass > Art > Use Rendered Hourglass`.
-- **See an animation in Play Mode (MCP):** set `Time.timeScale = 0.05` before triggering it (taps via private `BoardPresenter.OnTapped(world)`, flips via `TryFlip(index)`), then take screenshots; reset to 1.
+- **See an animation in Play Mode:** in the game, DEV > "Board speed" (1x / 0.25x / 0.1x / paused). Through MCP: tap only after the level has loaded (input is off during the intro), set `Time.timeScale = 0.01`, poll the source `Body.localEulerAngles.z`, then set `Time.timeScale = 0` and screenshot. Earlier note: set `Time.timeScale = 0.05` before triggering it (taps via private `BoardPresenter.OnTapped(world)`, flips via `TryFlip(index)`), then take screenshots; reset to 1.
 - **Jump to a level in Play Mode (MCP):** resolve `IReadOnlyList<ITickable>` from `GameCompositionRoot.Container`, take the `GameFlow`, invoke private `StartLevel(index)`.
 - **Do not:**
   - run long synchronous editor commands through MCP (D10);

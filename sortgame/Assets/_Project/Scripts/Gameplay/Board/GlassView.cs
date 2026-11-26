@@ -68,12 +68,15 @@ namespace Hourglass.Gameplay.Board
         private float _heapUntil;
         private readonly Vector4[] _colors = new Vector4[MaxLayers];
         private readonly List<SpriteRenderer> _caps = new List<SpriteRenderer>();
-        // The lid hinges on its right edge: rotating by LidOpenAngle about the centre, then shifting the centre so
-        // that edge stays put (plus a small lift), keeps the open lid inside its own column.
-        private const float LidOpenAngle = -40f;
+        // The lid hinges on one edge and swings past upright (like a flip-top jar), so it stands clear of the
+        // mouth and of the stream: rotate about the centre by LidOpenAngle, then shift the centre so the hinge edge
+        // stays put (plus a small lift). At 100 degrees the lid stands almost vertical just outside its hinge, so
+        // it barely reaches into the next column. Values are for a hinge on the right edge; a left hinge mirrors them.
+        private const float LidOpenAngle = -100f;
         private const float LidHalfWidth = 0.92f; // cap radius in tools/blender/render_hourglass.py
         private static readonly Vector3 LidOpenOffset = new Vector3(
-            LidHalfWidth * (1f - 0.766f), LidHalfWidth * 0.643f + 0.08f, 0f); // cos 40, sin 40
+            LidHalfWidth * (1f - Mathf.Cos(-LidOpenAngle * Mathf.Deg2Rad)),
+            LidHalfWidth * Mathf.Sin(-LidOpenAngle * Mathf.Deg2Rad) + 0.06f, 0f);
         private Transform _lid;
         private Vector3 _lidRest;
         private MeshRenderer _content;
@@ -243,6 +246,7 @@ namespace Hourglass.Gameplay.Board
             _heap = Mathf.MoveTowards(_heap, heapTarget, HeapSettleSpeed * Time.deltaTime);
 
             bool streaming = streamUnit >= 0 && upBase > y + 0.01f;
+            _block ??= new MaterialPropertyBlock(); // not serialized: lost on a script reload during Play Mode
             _block.SetFloat(CountId, _slots.Count);
             _block.SetFloatArray(TopsId, _tops);
             _block.SetFloatArray(UpTopsId, _upTops);
@@ -472,10 +476,12 @@ namespace Hourglass.Gameplay.Board
         }
 
         /// <summary>
-        /// Lifts the top cap and swings it aside so sand can go in or out, or drops it back with a small bump.
-        /// The lid is a child of the body, so it stays with a tilted glass.
+        /// Lifts the top cap on a hinge and swings it open so sand can go in or out, or drops it back with a small
+        /// bump. The lid is a child of the body, so it stays with a tilted glass. Callers put the hinge on the side
+        /// away from the other glass: the source's lid then swings up off its pouring lip, the target's lid stands
+        /// behind its mouth instead of in the incoming stream.
         /// </summary>
-        public void SetLidOpen(bool open, float duration)
+        public void SetLidOpen(bool open, float duration, bool hingeRight = true)
         {
             if (_lid == null)
             {
@@ -484,8 +490,10 @@ namespace Hourglass.Gameplay.Board
 
             Tween.StopAll(onTarget: _lid);
             Ease ease = open ? Ease.OutBack : Ease.InQuad;
-            Tween.LocalPosition(_lid, open ? _lidRest + LidOpenOffset : _lidRest, duration, ease);
-            Tween.LocalRotation(_lid, Quaternion.Euler(0f, 0f, open ? LidOpenAngle : 0f), duration, ease);
+            float side = hingeRight ? 1f : -1f;
+            Vector3 offset = new Vector3(LidOpenOffset.x * side, LidOpenOffset.y, 0f);
+            Tween.LocalPosition(_lid, open ? _lidRest + offset : _lidRest, duration, ease);
+            Tween.LocalRotation(_lid, Quaternion.Euler(0f, 0f, open ? LidOpenAngle * side : 0f), duration, ease);
             if (!open)
             {
                 Tween.Scale(_lid, new Vector3(1.08f, 0.82f, 1f), Vector3.one, 0.16f, Ease.OutBack, startDelay: duration);

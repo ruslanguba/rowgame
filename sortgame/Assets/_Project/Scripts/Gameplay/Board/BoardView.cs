@@ -169,9 +169,11 @@ namespace Hourglass.Gameplay.Board
 
             Tween.StopAll(onTarget: st);
             Tween.StopAll(onTarget: source.Body);
-            // Both lids open while the source glides over: sand cannot pass a closed hourglass.
-            source.SetLidOpen(true, MoveToTargetDuration);
-            target.SetLidOpen(true, MoveToTargetDuration);
+            // Both lids open while the source glides over: sand cannot pass a closed hourglass. Each hinges on the
+            // side away from the other glass, so neither lid hangs in the stream.
+            bool targetOnRight = target.transform.position.x >= st.position.x;
+            source.SetLidOpen(true, MoveToTargetDuration, hingeRight: !targetOnRight);
+            target.SetLidOpen(true, MoveToTargetDuration, hingeRight: targetOnRight);
             _pourSequence = Sequence.Create()
                 .Chain(Tween.LocalPosition(st, pourPosition, MoveToTargetDuration, Ease.OutQuad))
                 .Group(Tween.LocalEulerAngles(source.Body, Vector3.zero, new Vector3(0f, 0f, tilt), MoveToTargetDuration, Ease.OutQuad))
