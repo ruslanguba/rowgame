@@ -20,6 +20,8 @@ namespace Hourglass.Gameplay.Config
         private Sprite _collar;
         [SerializeField, Tooltip("Top lid resting on the collar; it hinges open for a pour.")]
         private Sprite _lid;
+        [SerializeField, Tooltip("Wooden shelf plank the glasses of a row stand on; 9-sliced along its length.")]
+        private Sprite _shelf;
         [SerializeField, Tooltip("Multiplied over the cap and posts of glasses that cannot flip.")]
         private Color _wetTint = new Color(0.62f, 0.72f, 0.88f);
         [SerializeField, Range(0f, 1f)] private float _glassOpacity = 0.9f;
@@ -29,14 +31,16 @@ namespace Hourglass.Gameplay.Config
         public Sprite Cap => _cap;
         public Sprite Collar => _collar;
         public Sprite Lid => _lid;
+        public Sprite Shelf => _shelf;
         public bool HasCollarAndLid => _collar != null && _lid != null;
         public Color WetTint => _wetTint;
         public float GlassOpacity => _glassOpacity;
         public bool IsComplete => _glass != null && _cap != null;
 
 #if UNITY_EDITOR
-        public void EditorAssign(Sprite glass, Sprite posts, Sprite cap, Sprite collar, Sprite lid)
+        public void EditorAssign(Sprite glass, Sprite posts, Sprite cap, Sprite collar, Sprite lid, Sprite shelf)
         {
+            _shelf = shelf;
             _glass = glass;
             _posts = posts;
             _cap = cap;

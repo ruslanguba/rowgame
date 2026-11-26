@@ -383,8 +383,44 @@ namespace Hourglass.Gameplay.Board
             ShowFlipButton(-1);
         }
 
+        /// <summary>Distance from a glass's centre down to where its bottom cap meets the shelf, in glass units.</summary>
+        private const float ShelfContactY = 1.81f;
+        private const float ShelfOverhang = 0.5f; // the plank reaches past the outer glasses by this much each side
+        private const int ShelfOrder = -5;        // behind every glass, in front of the background
+        private readonly List<SpriteRenderer> _shelves = new List<SpriteRenderer>();
+
+        private void PlaceShelf(int row, float centerX, float y, float rowWidth, float scale)
+        {
+            Sprite sprite = _config.HourglassArt != null ? _config.HourglassArt.Shelf : null;
+            if (sprite == null)
+            {
+                return;
+            }
+
+            while (_shelves.Count <= row)
+            {
+                var shelf = new GameObject("Shelf" + _shelves.Count).AddComponent<SpriteRenderer>();
+                shelf.transform.SetParent(transform, false);
+                shelf.sprite = sprite;
+                shelf.drawMode = SpriteDrawMode.Sliced;
+                shelf.sortingOrder = ShelfOrder;
+                _shelves.Add(shelf);
+            }
+
+            SpriteRenderer plank = _shelves[row];
+            plank.gameObject.SetActive(true);
+            plank.transform.localPosition = transform.InverseTransformPoint(new Vector3(centerX, y - ShelfContactY * scale, 0f));
+            plank.transform.localScale = Vector3.one * scale;
+            plank.size = new Vector2(rowWidth / scale + ShelfOverhang * 2f, sprite.bounds.size.y);
+        }
+
         private void Layout()
         {
+            foreach (SpriteRenderer shelf in _shelves)
+            {
+                shelf.gameObject.SetActive(false);
+            }
+
             int count = _glasses.Count;
             int rows = count > MaxPerRow ? 2 : 1;
             int perRow = Mathf.CeilToInt(count / (float)rows);
@@ -406,6 +442,7 @@ namespace Hourglass.Gameplay.Board
                 int inRow = Mathf.Min(perRow, count - index);
                 float rowWidth = inRow * slot;
                 float y = top - rowHeight * 0.5f - r * (rowHeight + RowGap);
+                PlaceShelf(r, _area.center.x, y, rowWidth - (slot - GlassView.Width * scale), scale);
                 for (int i = 0; i < inRow; i++, index++)
                 {
                     float x = _area.center.x - rowWidth * 0.5f + slot * (i + 0.5f);

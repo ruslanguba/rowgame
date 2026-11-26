@@ -19,6 +19,9 @@ Layers:
   hourglass_collar.png the top collar: a wooden ring the posts end in, with the glass mouth showing through its
                        hole; drawn in front of the glass
   hourglass_lid.png    the top lid resting on the collar; it hinges open while sand is poured in or out
+  shelf.png            a wooden shelf plank the glasses of one row stand on (4.2 x 0.6 units, 840 x 120 px);
+                       the point where a glass's bottom cap touches it is at 65 % of the height (Unity pivot),
+                       and its ends are 9-slice borders, so the plank stretches along its grain
   Glass, posts and mask are rendered with the bottom cap and the collar as holdouts (not the lid), so with the
   lid open the mouth has a real rim and the ordering above is correct.
   hourglass_preview.png all layers together, for review only
@@ -46,6 +49,9 @@ POST_RING = 0.84
 PIXELS_PER_UNIT = 200
 FRAME_W, FRAME_H = 2.0, 4.0
 CAP_FRAME_H = 0.7
+SHELF_W, SHELF_DEPTH, SHELF_THICK = 4.0, 2.2, 0.18
+SHELF_FRAME_W, SHELF_FRAME_H = 4.2, 0.6
+SHELF_Z = 50.0  # rendered on its own, far from the hourglass
 SAMPLES = 160
 TILT_DEG = 8.0  # camera looks slightly down: cap tops show as ellipses, which sells the volume
 
@@ -213,6 +219,20 @@ def add_ring(name, inner, outer, depth, z, material, bevel=0.015):
     return obj
 
 
+def add_plank(name, material):
+    """A shelf plank: top face at SHELF_Z, front edge towards the camera, rounded edges."""
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, SHELF_Z - SHELF_THICK / 2))
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.scale = (SHELF_W, SHELF_DEPTH, SHELF_THICK)
+    bpy.ops.object.transform_apply(scale=True)
+    mod = obj.modifiers.new("Bevel", "BEVEL")
+    mod.width = 0.03
+    mod.segments = 3
+    obj.data.materials.append(material)
+    return obj
+
+
 def add_cylinder(name, radius, depth, location, material, bevel=0.03):
     bpy.ops.mesh.primitive_cylinder_add(radius=radius, depth=depth, vertices=96, location=location)
     obj = bpy.context.active_object
@@ -298,6 +318,7 @@ def main():
     add_cylinder("CapSolo", CAP_RADIUS, CAP_DEPTH, (0, 0, 20.0), wood)
     add_ring("CollarSolo", COLLAR_INNER, CAP_RADIUS, COLLAR_DEPTH, 30.0, wood)
     add_cylinder("LidSolo", CAP_RADIUS, LID_DEPTH, (0, 0, 40.0), wood, bevel=0.025)
+    add_plank("Shelf", wood)
     brass = material_brass()
     for k in range(4):
         angle = math.radians(45 + 90 * k)
@@ -324,6 +345,10 @@ def main():
     render(os.path.join(out_dir, "hourglass_cap.png"), {"CapSolo"}, w, cap_h, FRAME_W, camera_z=20.0)
     render(os.path.join(out_dir, "hourglass_collar.png"), {"CollarSolo"}, w, cap_h, FRAME_W, camera_z=30.0)
     render(os.path.join(out_dir, "hourglass_lid.png"), {"LidSolo"}, w, cap_h, FRAME_W, camera_z=40.0)
+    # The shelf frame is centred 0.09 below the contact line, so the contact sits at 65 % of the height.
+    shelf_centre = (-0.09) / math.cos(math.radians(TILT_DEG))
+    render(os.path.join(out_dir, "shelf.png"), {"Shelf"}, int(SHELF_FRAME_W * PIXELS_PER_UNIT),
+           int(SHELF_FRAME_H * PIXELS_PER_UNIT), SHELF_FRAME_W, camera_z=SHELF_Z + shelf_centre)
     render(os.path.join(out_dir, "hourglass_preview.png"), {"Glass", "Collar", "Lid", "CapBottom"} | posts,
            w, h, FRAME_H)
     render(os.path.join(out_dir, "hourglass_preview_open.png"), {"Glass", "Collar", "CapBottom"} | posts,

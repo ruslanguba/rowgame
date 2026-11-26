@@ -87,6 +87,10 @@ namespace Hourglass.Gameplay.Board
         private float _heapFrom;
         private float _heapUntil;
         private float _spillUntil;
+        private SpriteRenderer _shadow;
+        private const int ShadowOrder = -2;
+        private const float ShadowAlpha = 0.45f;
+        private const float ShadowContactY = 1.81f; // BoardView.ShelfContactY
         private bool _incoming;
         private Color _incomingColor;
         private float _incomingStart;
@@ -144,6 +148,12 @@ namespace Hourglass.Gameplay.Board
 
             _body = new GameObject("Body").transform;
             _body.SetParent(transform, false);
+
+            // A soft contact shadow on the shelf; it stays on the shelf when the glass lifts or flies, and fades.
+            _shadow = CreateRenderer("Shadow", sprites.SoftCircle(), ShadowOrder, transform);
+            _shadow.transform.localPosition = new Vector3(0f, -ShadowContactY, 0f);
+            _shadow.transform.localScale = new Vector3(2.5f, 0.42f, 1f);
+            _shadow.color = new Color(0.12f, 0.05f, 0.08f, ShadowAlpha);
 
             _glow = CreateRenderer("Glow", sprites.SoftCircle(), -1, _body);
             _glow.transform.localScale = new Vector3(Width * 1.9f, Height * 1.25f, 1f);
@@ -229,6 +239,14 @@ namespace Hourglass.Gameplay.Board
 
         private void LateUpdate()
         {
+            if (_shadow != null)
+            {
+                Vector3 rest = transform.parent != null ? transform.parent.TransformPoint(_restPosition) : _restPosition;
+                _shadow.transform.position = rest + Vector3.down * (ShadowContactY * Scale);
+                float lift = Vector3.Distance(transform.position, rest) / Mathf.Max(0.01f, Scale);
+                _shadow.color = new Color(0.12f, 0.05f, 0.08f, ShadowAlpha * Mathf.Clamp01(1f - lift * 0.9f));
+            }
+
             if (_content == null)
             {
                 return;

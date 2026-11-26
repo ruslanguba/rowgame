@@ -195,6 +195,7 @@ namespace Hourglass.UI.Screens
                 new Vector2(0f, -NodeSize * 0.5f), new Vector2(NodeSize, NodeSize));
             Image disc = discRect.gameObject.AddComponent<Image>();
             disc.sprite = _kit.Sprites.Circle(128);
+            _kit.AddDepth(disc, 64); // a circle is a rounded rect whose radius is half its size
             var button = discRect.gameObject.AddComponent<Button>();
             button.targetGraphic = disc;
             int captured = index;

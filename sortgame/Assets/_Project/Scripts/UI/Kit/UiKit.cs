@@ -125,6 +125,7 @@ namespace Hourglass.UI.Kit
         {
             Image background = Panel(parent, color, 34, "Button " + label);
             background.rectTransform.sizeDelta = size;
+            AddDepth(background, 34);
             var button = background.gameObject.AddComponent<Button>();
             button.targetGraphic = background;
             ColorBlock colors = button.colors;
@@ -167,6 +168,25 @@ namespace Hourglass.UI.Kit
             }
 
             return button;
+        }
+
+        /// <summary>
+        /// Gives a flat rounded shape some volume to sit with the 2.5D board: a drop shadow and a bevel (light
+        /// rim on top, soft shade below). The bevel ignores any layout group on the shape.
+        /// </summary>
+        public void AddDepth(Image shape, int radius)
+        {
+            var shadow = shape.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.08f, 0.03f, 0.10f, 0.35f);
+            shadow.effectDistance = new Vector2(0f, -7f);
+
+            RectTransform rect = Stretch(Rect("Bevel", shape.transform));
+            rect.SetAsFirstSibling();
+            rect.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            var bevel = rect.gameObject.AddComponent<Image>();
+            bevel.sprite = _sprites.Bevel(radius);
+            bevel.type = Image.Type.Sliced;
+            bevel.raycastTarget = false;
         }
 
         /// <summary>Label of a button created by <see cref="Button"/>.</summary>

@@ -22,6 +22,8 @@ namespace Hourglass.EditorTools
             Sprite cap = ImportSprite("hourglass_cap.png");
             Sprite collar = ImportSprite("hourglass_collar.png");
             Sprite lid = ImportSprite("hourglass_lid.png");
+            // The shelf's contact line is at 65 % of its height; its rounded ends (30 px) are 9-slice borders.
+            Sprite shelf = ImportSprite("shelf.png", new Vector2(0.5f, 0.65f), new Vector4(30f, 0f, 30f, 0f));
             if (glass == null || cap == null)
             {
                 Debug.LogError($"[ArtTool] Renders missing in {Folder}; run tools/blender/render_hourglass.py first.");
@@ -35,7 +37,7 @@ namespace Hourglass.EditorTools
                 AssetDatabase.CreateAsset(art, ArtPath);
             }
 
-            art.EditorAssign(glass, posts, cap, collar, lid);
+            art.EditorAssign(glass, posts, cap, collar, lid, shelf);
             EditorUtility.SetDirty(art);
             AssignToConfig(art);
             Debug.Log("[ArtTool] Rendered hourglass art is on.");
@@ -62,7 +64,7 @@ namespace Hourglass.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        private static Sprite ImportSprite(string fileName)
+        private static Sprite ImportSprite(string fileName, Vector2? pivot = null, Vector4 border = default)
         {
             string path = Folder + "/" + fileName;
             if (AssetImporter.GetAtPath(path) is not TextureImporter importer)
@@ -81,7 +83,9 @@ namespace Hourglass.EditorTools
 
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
-            settings.spriteAlignment = (int)SpriteAlignment.Center;
+            settings.spriteAlignment = (int)(pivot.HasValue ? SpriteAlignment.Custom : SpriteAlignment.Center);
+            settings.spritePivot = pivot ?? new Vector2(0.5f, 0.5f);
+            settings.spriteBorder = border;
             settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings);
             importer.SaveAndReimport();

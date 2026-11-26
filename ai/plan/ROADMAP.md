@@ -57,9 +57,9 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M9.2** Sounds follow the animation's cues (lid, stream start, landing, neck flow) instead of fixed delays.
 
 ## M10 — UI style to match the 2.5D board
-- [ ] **M10.1** Background with depth instead of a flat gradient.
-- [ ] **M10.2** Panels and buttons in the board's materials (wood, brass, glass).
-- [ ] **M10.3** Level map in the same style.
+- [x] **M10.1** Background with depth: warm bokeh that drifts, a vignette; wooden shelves under the rows and contact shadows.
+- [x] **M10.2** Buttons with volume (drop shadow + baked bevel), no new textures.
+- [x] **M10.3** Map nodes with the same depth.
 
 ## Next
 - [ ] **M8 (timeboxed spike, 1–2 sessions)** Materials, direction A "Density" (D16): sand + two liquids that settle by density; rules in Core with tests; generator constraint "needs a slide-under"; 5 solver-validated levels; simple visuals. Kill criterion: the generator cannot produce levels that require the new move, or they do not play better. The rest of the idea (sieve neck, solutions, burner, cold) goes to the GDD as a content roadmap only.

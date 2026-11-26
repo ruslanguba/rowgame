@@ -1057,10 +1057,23 @@ namespace Hourglass.UI.Flow
                 float height = _camera.orthographicSize * 2f;
                 _background.transform.localScale = new Vector3(height * aspect * 1.05f / _background.sprite.bounds.size.x,
                     height * 1.05f / _background.sprite.bounds.size.y, 1f);
+                _vignette.transform.localScale = new Vector3(height * aspect * 1.05f / _vignette.sprite.bounds.size.x,
+                    height * 1.05f / _vignette.sprite.bounds.size.y, 1f);
+                PlaceBokeh(height * aspect * 0.5f, height * 0.5f);
             }
         }
 
         private SpriteRenderer _background;
+        private SpriteRenderer _vignette;
+        private readonly List<SpriteRenderer> _bokeh = new List<SpriteRenderer>();
+
+        // Soft out-of-focus lights behind the board: (x, y) in -1..1 of the half view, size in world units.
+        private static readonly Vector3[] BokehLayout =
+        {
+            new Vector3(-0.78f, 0.62f, 3.2f), new Vector3(0.55f, 0.82f, 2.2f), new Vector3(0.92f, 0.18f, 3.8f),
+            new Vector3(-0.35f, 0.05f, 2.6f), new Vector3(0.18f, -0.45f, 4.4f), new Vector3(-0.88f, -0.62f, 3.0f),
+            new Vector3(0.72f, -0.82f, 2.4f), new Vector3(-0.12f, 0.92f, 1.8f)
+        };
 
         private void CreateBackground()
         {
@@ -1068,6 +1081,38 @@ namespace Hourglass.UI.Flow
             _background.sprite = _sprites.Gradient(_config.BackgroundTop, _config.BackgroundBottom);
             _background.sortingOrder = -100;
             _background.transform.position = new Vector3(0f, 0f, 5f);
+
+            for (int i = 0; i < BokehLayout.Length; i++)
+            {
+                var light = new GameObject("Bokeh" + i).AddComponent<SpriteRenderer>();
+                light.sprite = _sprites.SoftCircle();
+                light.sortingOrder = -99;
+                light.color = new Color(1f, 0.86f, 0.62f, 0.05f + 0.025f * (i % 3));
+                _bokeh.Add(light);
+            }
+
+            _vignette = new GameObject("Vignette").AddComponent<SpriteRenderer>();
+            _vignette.sprite = _sprites.Vignette;
+            _vignette.sortingOrder = -98;
+            _vignette.color = new Color(0.10f, 0.04f, 0.12f, 0.55f);
+            _vignette.transform.position = new Vector3(0f, 0f, 4.8f);
+        }
+
+        /// <summary>Spreads the lights over the view and lets each drift slowly (unscaled: DEV slow-mo leaves them).</summary>
+        private void PlaceBokeh(float halfWidth, float halfHeight)
+        {
+            for (int i = 0; i < _bokeh.Count; i++)
+            {
+                Transform t = _bokeh[i].transform;
+                Vector3 spec = BokehLayout[i];
+                var start = new Vector3(spec.x * halfWidth, spec.y * halfHeight, 4.9f);
+                Tween.StopAll(onTarget: t);
+                t.position = start;
+                t.localScale = Vector3.one * spec.z;
+                var drift = new Vector3((i % 2 == 0 ? 1f : -1f) * 0.35f, 0.25f, 0f);
+                Tween.Position(t, start, start + drift, 7f + i * 1.3f, Ease.InOutSine, cycles: -1,
+                    cycleMode: CycleMode.Yoyo, useUnscaledTime: true);
+            }
         }
 
         private void Log(string name, params (string key, object value)[] parameters)

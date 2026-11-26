@@ -44,6 +44,54 @@ namespace Hourglass.Gameplay.Visual
 
         public Sprite White => Get("white", () => Build(4, 4, (x, y) => 1f, 0.5f, 0.5f));
 
+        /// <summary>Dark edges for the background: transparent in the middle, opaque towards the corners.</summary>
+        public Sprite Vignette => Get("vignette", () => Build(128, 128, (x, y) =>
+        {
+            float dx = (x - 64f) / 64f;
+            float dy = (y - 64f) / 64f;
+            float r = Mathf.Sqrt(dx * dx * 0.8f + dy * dy) / 1.25f;
+            return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, r));
+        }, 0.5f, 0.5f));
+
+        /// <summary>
+        /// 9-sliced bevel for buttons: a light rim along the top edge and a soft shade along the bottom, colour
+        /// baked in (tint it white). Laid over a <see cref="RoundedRect"/> of the same radius.
+        /// </summary>
+        public Sprite Bevel(int radius = 34)
+        {
+            int size = radius * 2 + 4;
+            return Get("bevel" + radius, () =>
+            {
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                {
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear
+                };
+                var pixels = new Color32[size * size];
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        float px = x + 0.5f;
+                        float py = y + 0.5f;
+                        float dx = Mathf.Max(Mathf.Abs(px - size * 0.5f) - (size * 0.5f - radius), 0f);
+                        float dy = Mathf.Max(Mathf.Abs(py - size * 0.5f) - (size * 0.5f - radius), 0f);
+                        float inside = Coverage(Mathf.Sqrt(dx * dx + dy * dy) - radius);
+                        float v = py / size;                                     // 0 bottom, 1 top
+                        float light = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.62f, 0.98f, v)) * 0.30f;
+                        float shade = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.40f, 0.02f, v)) * 0.22f;
+                        byte rgb = (byte)(light >= shade ? 255 : 0);
+                        pixels[y * size + x] = new Color32(rgb, rgb, rgb, (byte)(Mathf.Max(light, shade) * inside * 255f));
+                    }
+                }
+
+                texture.SetPixels32(pixels);
+                texture.Apply(false, true);
+                return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), PixelsPerUnit, 0,
+                    SpriteMeshType.FullRect, new Vector4(radius + 1, radius + 1, radius + 1, radius + 1));
+            });
+        }
+
         /// <summary>Rounded rectangle for UI panels and buttons, 9-sliced.</summary>
         public Sprite RoundedRect(int radius = 28)
         {
