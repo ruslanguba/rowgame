@@ -141,3 +141,6 @@ crashlytics-build.properties
 /[Cc]aptures/
 /[Aa]ssets/[Ss]creenshots/
 /[Aa]ssets/[Ss]creenshots.meta
+
+# Burst WebGL build artefacts written into the project root
+/[Dd]ata/Plugins/lib_burst_generated*
