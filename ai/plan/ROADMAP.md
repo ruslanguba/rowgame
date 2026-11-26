@@ -37,4 +37,5 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 ## M4 — Juice, polish, WebGL, README
 - [x] **M4.1** Juice: pour/flip/complete tweens, Shuriken particles, procedural sounds, haptic stub.
 - [ ] **M4.2** UI polish at 1080×1920: done for portrait 9:16. **Other aspect ratios not checked yet.**
-- [ ] **M4.4** README final: play link and gif (after M4.3); the rest is written.
+- [ ] **M4.4** README final: play link written (Pages URL); gif pending until the build is published.
+- [ ] **M5 (proposed)** Android port: safe area, back button, save on pause, real vibration, icon, AAB settings, hint cost on low-end phones. iOS only with a Mac or cloud build.

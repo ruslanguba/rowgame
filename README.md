@@ -3,9 +3,9 @@
 **Sort coloured sand between hourglasses, and when you're stuck, flip one over.**
 A hybrid-casual sort puzzle prototype built in Unity 6 with an AI-agent pipeline, as a portfolio piece for an AI Game Creator (R&D) role.
 
-> ▶ **Play in the browser:** _WebGL build pending, link added when it is published from `gh-pages`_
+> ▶ **Play in the browser:** https://ruslanguba.github.io/rowgame/ (WebGL, 10.75 MB; served from the `gh-pages` branch)
 >
-> _Gameplay gif: `docs/media/` (pending with the WebGL build)._
+> _Gameplay gif: `docs/media/` (to be recorded from the published build)._
 
 ## The game
 - **Core loop:** tap a glass to lift it, then tap another to pour the top layer onto an empty glass or the same colour. Finish when every glass holds a single colour.
