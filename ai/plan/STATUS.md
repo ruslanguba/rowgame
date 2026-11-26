@@ -6,12 +6,12 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 
 | Field | Value |
 |---|---|
-| In progress | M4: reviewer pass on the code, then fixes; WebGL build |
-| Last closed step | M3.5 (meta, stubs, analytics, debug panel), 2026-11-26 |
-| Next step | **Apply the reviewer's findings**, then **M4.3 WebGL build** (`Hourglass > Build > WebGL`) |
+| In progress | Reviewer re-check of fix commit `f0f8361`; M4.3 WebGL build waiting for the module |
+| Last closed step | Reviewer findings fixed (7 BLOCKING, 5 SHOULD), 82/82 tests, 2026-11-26 |
+| Next step | **M4.3 WebGL build** (`Hourglass > Build > WebGL`) once the module is installed |
 | Blockers | **WebGL Build Support module is not installed** in Unity 6000.5.10f1 (`BuildPipeline.IsBuildTargetSupported` = false). The user installs it (Unity Hub > Installs > Add modules > WebGL), or approves the agent installing it. |
-| HEAD | `4cd5c27` on `main` (local, unpushed; origin has only `6df1b06`) |
-| Left uncommitted | README.md, docs/AI_WORKFLOW.md, the WebGL template, BuildTool, plan updates: to commit after the review fixes |
+| HEAD | `f0f8361` on `main` (local, unpushed; origin has only `6df1b06`) |
+| Left uncommitted | this STATUS/LOG update |
 | Session | 2026-11-26, Claude Code (desktop), orchestrator, autonomous mode (D07) |
 
 ## How to continue

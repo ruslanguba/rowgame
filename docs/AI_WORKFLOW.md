@@ -28,6 +28,7 @@ An honest account of building this prototype with coding agents. The process art
   - the flip tutorial could be skipped.
   
   All three were fixed in code and recorded as decisions.
+- **Independent review paid for itself.** The reviewer subagent had none of the context of how the code was written. It found seven blocking bugs in the game flow that the orchestrator's happy-path smoke tests had missed.
 - **A small WebGL footprint by construction:** procedural sprites, synthesised sounds, UI built in code, a dynamic TMP font, no VFX Graph.
 
 ## Where it failed, and how that was caught
@@ -40,6 +41,7 @@ An honest account of building this prototype with coding agents. The process art
 | The scene builder lost the config reference: an asset handle was invalidated by `NewScene` | Play Mode smoke: the composition root logged missing references | Reload the asset after creating the scene |
 | The pour tilted away from the target; nested-tween errors from PrimeTween | Screenshots in Play Mode, console | Corrected the tilt maths; added `SnapToRest` for use inside sequence callbacks |
 | The star icon looked like a flower | Screenshot review | Exact star-polygon distance function |
+| **Seven state-transition bugs the agent's own smoke tests missed:** input left disabled after a rewarded continue; a soft-lock when resizing mid-animation; a won level that could cost a life; popups that lost the continue offer; Undo erasing paid moves and glasses; glow tween errors; layering-rule breaks | **The independent `reviewer` subagent** (read-only; it checked PrimeTween behaviour against the package source) | Fixed in one commit with regression tests; the rule exceptions documented (D12, D13) |
 
 ## Time
 Wall-clock, one session on 2026-11-26. The detail is in `ai/plan/LOG.md`.
