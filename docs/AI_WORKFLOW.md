@@ -1,0 +1,58 @@
+# How Sandflip was built with AI
+
+An honest account of building this prototype with coding agents. The process artefacts are committed: the entry point `AGENTS.md`, the rules and plan in `ai/`, the role definitions in `.claude/agents/`, and the session log in `ai/plan/LOG.md`. Every claim here can be checked against them.
+
+## Tools
+| Tool | Used for |
+|---|---|
+| **Claude Code** (desktop app, Opus-class model) as the **orchestrator** | Planning, all C# code, tests, editor tools, docs, git, driving Unity |
+| **Unity MCP** (`com.coplaydev.unity-mcp` + `mcpforunityserver`) | Compiling, reading the console, running tests, executing editor menu items and C# snippets, Play Mode, screenshots |
+| Subagent **`game-designer`** (`.claude/agents/game-designer.md`) | GDD and test plan: economy arithmetic, difficulty curve, KPI gates, ad creatives |
+| Subagent **`reviewer`** (`.claude/agents/reviewer.md`) | Independent read-only review of the code diff |
+| Subagent **`unity-runner`** | Defined for long compile/test loops; the orchestrator ran MCP directly this time (see "What I would change") |
+| Web search | Market scan (AppMagic-based reports) behind the concept choice |
+
+## How tasks were given
+   - worked milestone by milestone;
+   - committed locally at verified checkpoints;
+   - recorded every decision in `ai/plan/DECISIONS.md`;
+   - never pushed.
+4. **Task cards to subagents.** Each card states the goal, context files, scope, acceptance criteria and the report format (`ai/rules/01-PIPELINE.md` §6).
+
+## What the agent did well
+- **The solver became a product feature.** It sets each level's move limit (minimum + slack), drives the tutorial hand (always the next optimal move, no scripted steps) and powers the Hint booster at runtime.
+- **Test-first core.** The engine-free Core and Meta were green (47 tests) before any view existed. The suite grew to 79 tests, including a content gate that re-solves all 30 shipped levels.
+- **The designer role challenged the economy.** It reviewed the implemented numbers and found:
+  - the Booster Pack was the worst value in the shop;
+  - interstitials could fire on the first win of every launch;
+  - the flip tutorial could be skipped.
+  
+  All three were fixed in code and recorded as decisions.
+- **A small WebGL footprint by construction:** procedural sprites, synthesised sounds, UI built in code, a dynamic TMP font, no VFX Graph.
+
+## Where it failed, and how that was caught
+| Miss | Caught by | Fix |
+|---|---|---|
+| Removing template packages left Unity blocked behind modal "Opening file failed" and "Missing Signature" dialogs; MCP calls timed out | Editor log plus a UI Automation check of Unity's windows | Dismissed only the dialogs for removed packages; noted the unsigned PrimeTween and VContainer packages as expected |
+| VContainer's editor silently overwrote a new `GameLifetimeScope.cs` with its script template | The file-changed notice on the next turn | Renamed to `GameCompositionRoot` and documented why in the class comment |
+| A long synchronous menu command (level generation) timed out, and the MCP server kept re-sending it; Unity ran stale code for about 25 minutes | Editor log showing repeated `Handling menu item command` | Made generation an editor-update job (one level per tick). Rule: never run a long synchronous editor command through MCP |
+| The first difficulty curve was infeasible: "flip required" with 2 empty glasses never happens | The generator's own failure report | Flip-required levels use 1 empty glass |
+| The scene builder lost the config reference: an asset handle was invalidated by `NewScene` | Play Mode smoke: the composition root logged missing references | Reload the asset after creating the scene |
+| The pour tilted away from the target; nested-tween errors from PrimeTween | Screenshots in Play Mode, console | Corrected the tilt maths; added `SnapToRest` for use inside sequence callbacks |
+| The star icon looked like a flower | Screenshot review | Exact star-polygon distance function |
+
+## Time
+Wall-clock, one session on 2026-11-26. The detail is in `ai/plan/LOG.md`.
+
+| Milestone | Budget | Actual | Notes |
+|---|---|---|---|
+| M0 setup, concept, agent workspace | ½ day | ~1 h 05 m | including market research and two rounds of layout discussion |
+| M1 core + tests | 1 day | ~25 min | Core and Meta with 47 tests |
+| M2 solver, generator, levels | ½–1 day | ~1 h | of which ~17 min of generator compute, plus ~25 min lost to the MCP retry loop |
+| M3 meta, stubs, UI, flow | 1 day | ~1 h | written in parallel with the designer docs |
+| M4 juice, polish, WebGL, README | 1 day | in progress | WebGL Build Support module not installed yet |
+
+## What I would change next time
+- **Ask the layout question once**, with its portfolio trade-offs, before touching git.
+- **Route every long editor operation through the `unity-runner` role, as an async job.** Two incidents (the blocking dialogs and the retry loop) came from running long synchronous work through MCP on the main thread.
+- **Install the WebGL module at setup**, not at build time.

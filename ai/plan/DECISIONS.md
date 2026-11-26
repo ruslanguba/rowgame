@@ -47,6 +47,43 @@ One entry per decision that someone could reasonably question later. Newest last
   - it still **never pushes**, never runs `gh`, never touches other projects and never deletes user data;
   - decisions go here, progress goes to LOG/STATUS.
 
+## D08 — Product name "Sandflip" (2026-11-26)
+- **Decision:** the product is called Sandflip, subtitle "hourglass sort". The code namespace is `Hourglass.*`.
+- **Why:** a store-style search found no game with that name; it names the flip verb, which is the hook. The namespace follows the concept, so a rename would not touch code.
+
+## D09 — UI, sprites and sounds generated in code (2026-11-26)
+- **Decision:**
+  - every screen is built at runtime by `UiKit`;
+  - sprites come from signed-distance functions in `SpriteFactory`;
+  - sounds are synthesised by `ProceduralSoundService`;
+  - the scene holds only the camera, board, input and composition root, and an editor menu builds it.
+- **Alternatives:** prefabs and imported art/audio.
+- **Why:**
+  - no hand-edited scene or prefab files: the brief forbids text edits, and code is easier for agents to change and for reviewers to read;
+  - the WebGL download stays small;
+  - no third-party art licences;
+  - the look is original by construction.
+- **Cost:** UI layout iterations need Play Mode screenshots instead of the Scene view.
+
+## D10 — Long editor work runs as async jobs, never as one synchronous MCP call (2026-11-26)
+- **Context:**
+  - a synchronous "Generate All" menu command (several minutes) timed out over MCP;
+  - the server re-sent it about 14 times, so Unity ran stale code for about 25 minutes;
+  - stopping the server process was correctly refused as destructive.
+- **Decision:** editor commands that can take more than a few seconds run as `EditorApplication.update` jobs, and the menu call returns immediately. Long checks run as Test Runner jobs (`run_tests`, then `get_test_job` polling).
+- **Why:** MCP calls have a timeout and retry. The editor main thread must stay free.
+
+## D11 — Economy adjustments from the designer review (2026-11-26)
+- **Decision:**
+  - Booster Pack = 5 Undo, 3 Extra Glass, 5 Hints;
+  - the interstitial counter starts at 0 every launch;
+  - the continue price escalates 150/300/450 within one attempt;
+  - L2 uses a strict flip requirement;
+  - no double-reward offer on L1–3;
+  - `flips_used` is logged on level end.
+- **Kept as A/B candidates:** a rewarded ad refills all lives; the generous starting stock.
+- **Why:** the arithmetic is in `docs/GDD.md` §8–9; each fix closes a value or pacing hole the review found.
+
 ## D04 — `.mcp.json` without machine-specific paths (2026-11-26)
 - **Decision:** `"command": "uvx"`, server pinned to `mcpforunityserver==9.7.3`, no `--offline`.
 - **Why:** the file is public. An absolute path leaks the local user name, and `--offline` fails on any machine without a warm uv cache. The pinned version keeps runs reproducible.

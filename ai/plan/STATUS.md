@@ -6,31 +6,34 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 
 | Field | Value |
 |---|---|
-| In progress | — |
-| Last closed step | M0.1 Environment check and repo layout (2026-11-26) |
-| Next step | **M0.2 Choose the concept.** Start with `ai/research/2026-11-26-concepts.md`; the user picks one. |
-| Blockers | The concept choice is the user's (recommendation: Hourglass Sort). |
-| HEAD | `30fcfd2` on `main` (`6df1b06` is on origin; `30fcfd2` is local, unpushed) |
-| Left uncommitted | `sortgame/Packages/manifest.json` and `packages-lock.json` (the Unity MCP package, waiting for a verified connection); `.mcp.json`; the whole agent workspace (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `ai/`), waiting for the user's review. |
-| Session | 2026-11-26, Claude Code (desktop), orchestrator |
+| In progress | M4: reviewer pass on the code, then fixes; WebGL build |
+| Last closed step | M3.5 (meta, stubs, analytics, debug panel), 2026-11-26 |
+| Next step | **Apply the reviewer's findings**, then **M4.3 WebGL build** (`Hourglass > Build > WebGL`) |
+| Blockers | **WebGL Build Support module is not installed** in Unity 6000.5.10f1 (`BuildPipeline.IsBuildTargetSupported` = false). The user installs it (Unity Hub > Installs > Add modules > WebGL), or approves the agent installing it. |
+| HEAD | `4cd5c27` on `main` (local, unpushed; origin has only `6df1b06`) |
+| Left uncommitted | README.md, docs/AI_WORKFLOW.md, the WebGL template, BuildTool, plan updates: to commit after the review fixes |
+| Session | 2026-11-26, Claude Code (desktop), orchestrator, autonomous mode (D07) |
 
 ## How to continue
-- **Done:**
-  - environment checked;
-  - repo root moved to `C:\Belka\rowgame`, the Unity project now lives in `sortgame/`;
-  - the template commit was rebuilt as `30fcfd2`;
-  - agent workspace written;
-  - market scan and three concepts in `ai/research/`.
+- **Playable now:** open `sortgame/Assets/_Project/Scenes/Main.unity` and press Play. The DEV tab opens the debug panel. 79/79 EditMode tests are green, 30 levels are validated.
 - **Next action:**
-  1. the user chooses a concept;
-  2. verify Unity MCP (`03-RUNBOOK.md` §2);
-  3. commit the MCP package and the agent workspace when the user says so;
-  4. start M0.3 setup.
+  1. read the reviewer report;
+  2. fix BLOCKING and SHOULD items;
+  3. re-run tests;
+  4. commit;
+  5. build WebGL once the module exists;
+  6. size report into LOG;
+  8. gif into `docs/media/`.
 - **Do not:**
-  - put `.claude/settings.local.json` or `ai/tmp/` in git;
-  - re-add `--offline` or an absolute `uvx` path to `.mcp.json`: the file is public and must work on other machines.
+  - run long synchronous editor commands through MCP (D10);
+  - run `Hourglass > Levels > Validate All` through MCP: it is synchronous, so use the `ShippedLevelsTests` test job instead;
+  - name new files `*LifetimeScope.cs` (VContainer overwrites them);
+  - edit `.unity`/`.asset` as text: use the `Hourglass > Setup` menus;
+  - stop MCP server processes (refused as destructive).
 
 ## Known environment facts
 - The global git email is a work address. The repo-local identity is set; check it before every commit.
-- The global `core.autocrlf=true` is overridden repo-locally to `false`.
-- Unity template bloat to remove at M0.3: `com.unity.ai.assistant`, `ai.inference`, `ai.navigation`, `collab-proxy`, `multiplayer.center`, `visualscripting`, `com.unity.pipeline`; also `Assets/TutorialInfo/` and `Assets/Readme.asset`.
+- `core.autocrlf=false` and `core.eol=lf` are set repo-locally.
+- The MCP screenshot tool sometimes leaves Play Mode paused: call `EditorApplication.isPaused = false` after a capture.
+- The editor runs throttled when unfocused, so Play Mode checks through MCP are slow (a few fps).
+- Game View is set to a custom "Portrait 1080x1920" size.
