@@ -13,20 +13,10 @@ namespace Hourglass.Gameplay.Board
     /// Connects taps to the session: select a glass, pour into another, flip with the floating button.
     /// The model changes first; the view then animates and input stays locked until it finishes.
     /// </summary>
-    /// <summary>Outcome of a hint request.</summary>
-    public enum HintResult
-    {
-        Shown = 0,
-        NoSolution = 1,
-
-        /// <summary>The search hit its budget: the board may still be solvable.</summary>
-        TooComplex = 2,
-        Unavailable = 3
-    }
-
     public sealed class BoardPresenter : IDisposable
     {
-        // Large enough for mid-game states of every shipped level, small enough to stay a short hitch on WebGL.
+        // Budget chosen for mid-game states of the shipped levels; the WebGL main-thread cost is not measured
+        // yet (to check with the first WebGL build on the hardest level).
         private const int HintSolverNodes = 150_000;
 
         private readonly BoardView _view;

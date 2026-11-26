@@ -71,6 +71,7 @@ namespace Hourglass.UI.Flow
         private float _nextUiTick;
         private Vector2Int _screenSize;
         private bool _adShowing;
+        private bool _purchasing;
         private bool _rebuildPending;
         private Tween _winDelay;
         private int _lastWinStars;
@@ -233,7 +234,7 @@ namespace Hourglass.UI.Flow
         }
 
         /// <summary>The single place that decides whether board taps are accepted.</summary>
-        private void SyncInput() => _input.Enabled = _session != null && !_session.IsOver && !_adShowing;
+        private void SyncInput() => _input.Enabled = _session != null && !_session.IsOver && !_adShowing && !_purchasing;
 
         /// <summary>
         /// After a side popup (shop, booster offer, failed ad) closes, show the offers of the state the level is
@@ -284,10 +285,19 @@ namespace Hourglass.UI.Flow
                     OnWin();
                     break;
                 case SessionState.OutOfMoves:
-                    ShowOutOfMoves();
-                    break;
                 case SessionState.Stuck:
-                    ShowStuck();
+                    // Feedback only when the loss happens, not each time the popup is re-presented.
+                    _sound.Play(SoundId.Fail);
+                    _haptics.Play(HapticKind.Failure);
+                    if (_session.State == SessionState.OutOfMoves)
+                    {
+                        ShowOutOfMoves();
+                    }
+                    else
+                    {
+                        ShowStuck();
+                    }
+
                     break;
                 default:
                     UpdateTutorial();
@@ -328,6 +338,11 @@ namespace Hourglass.UI.Flow
 
         private void ShowWinPopup(int completed, int stars, int reward)
         {
+            if (_winDelay.isAlive)
+            {
+                _winDelay.Stop(); // shown early (e.g. back from the shop): the pending delayed show must not repeat it
+            }
+
             var actions = new List<PopupAction>
             {
                 new PopupAction(completed + 1 < LevelCount ? "Next level" : "Back to map", UiStyle.Primary,
@@ -409,8 +424,6 @@ namespace Hourglass.UI.Flow
                 }
             }, IconKind.Coin));
             actions.Add(new PopupAction("Give up", UiStyle.Muted, () => FailLevel("out_of_moves", ShowMap)));
-            _sound.Play(SoundId.Fail);
-            _haptics.Play(HapticKind.Failure);
             _ui.Popup.Open("Out of moves", "So close! Keep pouring?", actions);
         }
 
@@ -442,7 +455,6 @@ namespace Hourglass.UI.Flow
                 }, IconKind.Plus),
                 new PopupAction("Retry", UiStyle.Muted, () => FailLevel("stuck", () => StartLevel(_level)), IconKind.Retry)
             };
-            _sound.Play(SoundId.Fail);
             _ui.Popup.Open("No moves left", "Every pour is blocked.", actions);
         }
 
@@ -487,9 +499,15 @@ namespace Hourglass.UI.Flow
                 return;
             }
 
-            if (_session.MovesUsed == 0 || _session.State == SessionState.Won)
+            if (_session.State == SessionState.Won)
             {
-                FailLevel("quit", ShowMap); // free: nothing played yet, or the level is already won
+                ShowMap(); // leaving a won level is free
+                return;
+            }
+
+            if (_session.MovesUsed == 0)
+            {
+                FailLevel("quit", ShowMap); // logged as a quit, but no life is spent: nothing was played
                 return;
             }
 
@@ -538,6 +556,7 @@ namespace Hourglass.UI.Flow
             {
                 _sound.Play(SoundId.Error);
                 _ui.Toast.Show(reason);
+                ReturnToSessionState(); // e.g. "Extra glass" tapped on the Stuck popup at the cap
                 return;
             }
 
@@ -624,9 +643,12 @@ namespace Hourglass.UI.Flow
                     break;
             }
 
-            if (!applied && source != "rewarded")
+            if (!applied)
             {
-                _profile.Boosters.Add(kind, 1); // refund only what was actually consumed
+                if (source != "rewarded")
+                {
+                    _profile.Boosters.Add(kind, 1); // refund only what was actually consumed
+                }
             }
             else
             {
@@ -766,9 +788,11 @@ namespace Hourglass.UI.Flow
         {
             Log(AnalyticsEvents.IapClick, ("product", product.Id), ("price", product.Price), ("source", source));
             _ui.Popup.Close();
-            _input.Enabled = false;
+            _purchasing = true;
+            SyncInput();
             _iap.Purchase(product.Id, success =>
             {
+                _purchasing = false;
                 if (success && _fulfiller.Fulfill(product.Id))
                 {
                     _interstitials.NoAds = _profile.NoAds;
