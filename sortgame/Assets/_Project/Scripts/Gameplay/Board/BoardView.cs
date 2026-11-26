@@ -209,8 +209,9 @@ namespace Hourglass.Gameplay.Board
                         source.SetLidOpen(false, LidCloseDuration);
                     }
                 })
-                // Wait for the stream's tail to land before the target closes and the turn ends.
-                .ChainDelay(Mathf.Max(0f, arrival - ReturnDuration))
+                // Wait until the last unit in the target is full (the stream's tail has landed by then too):
+                // the next redraw would snap a unit that is still rising.
+                .ChainDelay(PourTiming.HoldAfterReturn(arrival, amount, pourDuration, ReturnDuration))
                 .ChainCallback(() =>
                 {
                     if (target != null)
@@ -405,6 +406,9 @@ namespace Hourglass.Gameplay.Board
         private float _ribbonStart;
         private float _ribbonEnd = float.MaxValue;
         private MaterialPropertyBlock _ribbonBlock;
+        private readonly Gradient _ribbonGradient = new Gradient();
+        private readonly GradientColorKey[] _ribbonColors = new GradientColorKey[2];
+        private static readonly GradientAlphaKey[] RibbonAlphas = { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) };
 
         /// <summary>The sheet of sand between glasses: a ribbon along the grains' ballistic arc (Hourglass/SandStream).</summary>
         private LineRenderer CreateRibbon()
@@ -427,11 +431,10 @@ namespace Hourglass.Gameplay.Board
 
         private void StartRibbon(GlassView source, GlassView target, Color color, int lipSide)
         {
-            _ribbon.colorGradient = new Gradient
-            {
-                colorKeys = new[] { new GradientColorKey(Color.Lerp(color, Color.white, 0.1f), 0f), new GradientColorKey(color, 1f) },
-                alphaKeys = new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) }
-            };
+            _ribbonColors[0] = new GradientColorKey(Color.Lerp(color, Color.white, 0.1f), 0f);
+            _ribbonColors[1] = new GradientColorKey(color, 1f);
+            _ribbonGradient.SetKeys(_ribbonColors, RibbonAlphas);
+            _ribbon.colorGradient = _ribbonGradient;
             _ribbonSource = source;
             _ribbonTarget = target;
             _ribbonLip = lipSide;
@@ -590,6 +593,11 @@ namespace Hourglass.Gameplay.Board
 
         private void OnDestroy()
         {
+            if (_pourSequence.isAlive)
+            {
+                _pourSequence.Stop(); // before the glasses' own OnDestroy touches tweens nested in it
+            }
+
             if (_flipButton != null)
             {
                 Tween.StopAll(onTarget: _flipButton);

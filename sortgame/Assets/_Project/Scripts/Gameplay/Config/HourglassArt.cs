@@ -14,8 +14,6 @@ namespace Hourglass.Gameplay.Config
         private Sprite _glass;
         [SerializeField, Tooltip("Posts between the caps, drawn over the glass.")]
         private Sprite _posts;
-        [SerializeField, Tooltip("Interior silhouette, for reference: the SandContent shader computes the profile itself.")]
-        private Sprite _mask;
         [SerializeField, Tooltip("The bottom cap (and the top one when there is no collar/lid pair).")]
         private Sprite _cap;
         [SerializeField, Tooltip("Top collar: the fixed wooden ring the posts end in, with the mouth showing through.")]
@@ -28,7 +26,6 @@ namespace Hourglass.Gameplay.Config
 
         public Sprite Glass => _glass;
         public Sprite Posts => _posts;
-        public Sprite Mask => _mask;
         public Sprite Cap => _cap;
         public Sprite Collar => _collar;
         public Sprite Lid => _lid;
@@ -38,11 +35,10 @@ namespace Hourglass.Gameplay.Config
         public bool IsComplete => _glass != null && _cap != null;
 
 #if UNITY_EDITOR
-        public void EditorAssign(Sprite glass, Sprite posts, Sprite mask, Sprite cap, Sprite collar, Sprite lid)
+        public void EditorAssign(Sprite glass, Sprite posts, Sprite cap, Sprite collar, Sprite lid)
         {
             _glass = glass;
             _posts = posts;
-            _mask = mask;
             _cap = cap;
             _collar = collar;
             _lid = lid;

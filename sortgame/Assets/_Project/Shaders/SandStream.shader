@@ -60,7 +60,7 @@ Shader "Hourglass/SandStream"
             {
                 float along = input.uv.x * _Length;                 // world units from the lip
                 float across = input.uv.y * 2.0 - 1.0;              // -1..1 across the sheet
-                float scroll = along - _Time.y * FALL_SPEED;
+                float scroll = along - fmod(_Time.y, 64.0) * FALL_SPEED; // small numbers keep the hash precise
 
                 // Frayed edges: the sheet's half-width wavers along its length and over time.
                 float fray = ValueNoise(scroll * 9.0) * 0.35 + ValueNoise(scroll * 23.0 + 7.0) * 0.15;

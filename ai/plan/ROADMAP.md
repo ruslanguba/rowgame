@@ -43,12 +43,14 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M6.2** Juice: grain stream, flip hang + shake, cap snap, combo chime, last-moves tick, star stamps, coin fly + roll-up, win confetti, ASMR pour sound.
 - [x] **M6.3** Input robustness found by the browser check: stale UI hover, lost taps per frame.
 
-## M7 — Art (2.5D)
+## M7 — Art (2.5D) — closed 2026-11-26
 - [x] **M7.0** 2.5D spike: Blender renders the glass shell, posts, mask and cap as sprite layers (`tools/blender/render_hourglass.py`); `HourglassArt` + `Hourglass > Art` switch with the procedural fallback; before/after in `docs/media/spike-2.5d-before-after.jpg` (D15).
 - [x] **M7.1** Art tuning: warmer matte wood, golden posts, half the glass haze (IOR 1.2), caps as holdouts so the glass foot stands on the bottom cap, shaded sand (cylinder light, grain, lit top edge), bluish glass for "wet" glasses. WebGL rebuilt, `gh-pages` updated.
 - [x] **M7.3a** Volumetric content shader `Hourglass/SandContent`: one quad per glass, layers as front arcs of tilted circles, the top layer shows its top ellipse, side light follows the hourglass profile, contact shadows between colours, hairlines between same-colour units; pours tween per-unit amounts (D17).
+- [x] **M7.3c–e** Lids hinge away from the other glass; pour over the lip (slumping surface, tongue, sheet); a real stream down to the sand; collar + lid split.
+- [x] **M7.4** Close: independent review (APPROVE_WITH_NITS, 4 SHOULD fixed), docs, WebGL rebuilt (11 MB) and `gh-pages` updated; a WebGL-only shader bug found and fixed.
 - [x] **M7.3b** Content motion: the landing sand piles into a cone and settles; after a flip the sand hangs at the top and runs through the neck unit by unit (a full glass just turns); the stream between glasses is a ribbon along the grains' ballistic arc; both top caps hinge open for a pour and drop shut after it.
-- [ ] **M7.2** Art pipeline with Codex for the rest (background, UI icons, map): orders → deliveries → validation → integration.
+- [ ] **M7.2 (deferred)** Art pipeline with Codex for the rest (background, UI icons, map): orders → deliveries → validation → integration.
 
 ## Next
 - [ ] **M8 (timeboxed spike, 1–2 sessions)** Materials, direction A "Density" (D16): sand + two liquids that settle by density; rules in Core with tests; generator constraint "needs a slide-under"; 5 solver-validated levels; simple visuals. Kill criterion: the generator cannot produce levels that require the new move, or they do not play better. The rest of the idea (sieve neck, solutions, burner, cold) goes to the GDD as a content roadmap only.

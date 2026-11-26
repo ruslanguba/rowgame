@@ -12,7 +12,8 @@ TILT_DEG, so cap tops read as ellipses; the vertical squash (cos 8 deg) is under
 Layers:
   hourglass_glass.png  transparent glass shell: highlights and edges only (drawn over the sand)
   hourglass_posts.png  four brass posts between the caps (drawn over the glass)
-  hourglass_mask.png   solid interior silhouette (SpriteMask for the sand)
+  (hourglass_mask.png, the interior silhouette, is rendered next to the layers for reference only: the
+   SandContent shader computes the profile itself, so the game does not import it)
   hourglass_cap.png    the bottom cap: a solid wooden disc, drawn behind the sand and glass (its top face
                        shows through the glass foot); tinted for "wet" glasses
   hourglass_collar.png the top collar: a wooden ring the posts end in, with the glass mouth showing through its

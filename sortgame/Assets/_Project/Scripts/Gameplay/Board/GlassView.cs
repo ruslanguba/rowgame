@@ -71,10 +71,12 @@ namespace Hourglass.Gameplay.Board
             public float Upper;
         }
 
-        /// <summary>Tween target for the neck flow after a flip (progress in units).</summary>
+        /// <summary>
+        /// Tween target for the neck flow after a flip, so the flow can be stopped on its own (Show, OnDestroy).
+        /// It holds no state the view reads.
+        /// </summary>
         private sealed class FlowState
         {
-            public float Progress;
         }
 
         private readonly List<SandSlot> _slots = new List<SandSlot>();
@@ -82,6 +84,7 @@ namespace Hourglass.Gameplay.Board
         private readonly float[] _tops = new float[MaxLayers];
         private readonly float[] _upTops = new float[MaxLayers];
         private float _heap;
+        private float _heapFrom;
         private float _heapUntil;
         private float _spillUntil;
         private bool _incoming;
@@ -267,7 +270,7 @@ namespace Hourglass.Gameplay.Board
                 _upTops[i] = up;
             }
 
-            float heapTarget = Time.time < _heapUntil ? 1f : 0f;
+            float heapTarget = Time.time >= _heapFrom && Time.time < _heapUntil ? 1f : 0f;
             _heap = Mathf.MoveTowards(_heap, heapTarget, HeapSettleSpeed * Time.deltaTime);
 
             // A tilted glass: the free surface slumps towards the lower wall, up to the angle of repose; past
@@ -510,11 +513,13 @@ namespace Hourglass.Gameplay.Board
                 Tween.StopAll(onTarget: slot);
                 slot.Color = color;
                 slot.Amount = 0f;
-                float delay = startDelay + (i - filled) * duration / Mathf.Max(1, count) * 0.6f;
+                float delay = startDelay + PourTiming.UnitDelay(i - filled, count, duration);
                 Tween.Custom(slot, 0f, 1f, duration, (t, k) => t.Amount = k, Ease.OutQuad, startDelay: delay);
             }
 
-            _heapUntil = Time.time + startDelay + duration * 1.6f; // the landing sand piles into a cone, then settles
+            // The landing sand piles into a cone, then settles; nothing piles up before the stream arrives.
+            _heapFrom = Time.time + startDelay;
+            _heapUntil = _heapFrom + duration * 1.6f;
         }
 
         /// <summary>Seconds a stream entering the mouth needs to fall to the current sand surface.</summary>
@@ -573,11 +578,10 @@ namespace Hourglass.Gameplay.Board
                 _slots[i].Upper = 1f;
             }
 
-            _heapUntil = Time.time + FlowDuration(units);
-            _flow.Progress = 0f;
-            Tween.Custom(_flow, 0f, units, FlowDuration(units), (flow, p) =>
+            _heapFrom = Time.time;
+            _heapUntil = _heapFrom + FlowDuration(units);
+            Tween.Custom(_flow, 0f, units, FlowDuration(units), (_, p) =>
                 {
-                    flow.Progress = p;
                     for (int i = 0; i < units; i++)
                     {
                         float share = Mathf.Clamp01(p - i);
@@ -632,6 +636,7 @@ namespace Hourglass.Gameplay.Board
             }
 
             Tween.StopAll(onTarget: _lid);
+            _lid.localScale = Vector3.one; // a close-bump may have been cut short
             Ease ease = open ? Ease.OutBack : Ease.InQuad;
             float side = hingeRight ? 1f : -1f;
             Vector3 offset = new Vector3(LidOpenOffset.x * side, LidOpenOffset.y, 0f);

@@ -7,9 +7,9 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 | Field | Value |
 |---|---|
 | In progress | — |
-| Last closed step | M7.3e stream to the sand + collar/lid split, 82/82 tests, frozen frames, 2026-11-26 |
+| Last closed step | **M7 closed**: 2.5D art and sand motion, review fixed, 89/89 tests, WebGL 11.0 MB verified in the browser, `gh-pages` updated, 2026-11-26 |
 | Blockers | Push is the user's (AGENTS.md rule 4). |
-| HEAD | `main` = M7.3e commit; `gh-pages` = M7.1 build (2.5D shell, sprite sand); both local, unpushed |
+| HEAD | `main` = M7 close commit; `gh-pages` = M7 build; both local, unpushed |
 | Left uncommitted | nothing |
 | Session | 2026-11-26, Claude Code (desktop), orchestrator, autonomous mode (D07) |
 
@@ -31,5 +31,6 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 - `core.autocrlf=false` and `core.eol=lf` are set repo-locally.
 - The MCP screenshot tool sometimes leaves Play Mode paused: call `EditorApplication.isPaused = false` after a capture.
 - The editor runs throttled when unfocused, so Play Mode checks through MCP are slow (a few fps).
+- Two Unity projects are open on this machine: pin `sortgame@826506fd` and check `Application.dataPath` in mutating MCP snippets; the routing can fall back to the other project during a reload.
 - Game View uses the "1125x2236" size (index 7 of the Standalone group); the custom "Portrait 1080x1920" entry is gone.
 - Blender 5.2 renders on OptiX in about a minute for all layers.

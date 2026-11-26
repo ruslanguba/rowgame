@@ -10,6 +10,8 @@ An honest account of building this prototype with coding agents. The process art
 | Subagent **`game-designer`** (`.claude/agents/game-designer.md`) | GDD and test plan: economy arithmetic, difficulty curve, KPI gates, ad creatives |
 | Subagent **`reviewer`** (`.claude/agents/reviewer.md`) | Independent read-only review of the code diff |
 | Subagent **`unity-runner`** | Defined for long compile/test loops; the orchestrator ran MCP directly this time (see "What I would change") |
+| **Blender 5.2, headless** | The 2.5D hourglass: the agent wrote `tools/blender/render_hourglass.py`, ran it from the shell, and judged the renders from composites it built with Pillow |
+| Built-in browser pane | Playing the local WebGL build: input timing, load, size |
 | Web search | Market scan (AppMagic-based reports) behind the concept choice |
 
 ## How tasks were given
@@ -21,7 +23,7 @@ An honest account of building this prototype with coding agents. The process art
 
 ## What the agent did well
 - **The solver became a product feature.** It sets each level's move limit (minimum + slack), drives the tutorial hand (always the next optimal move, no scripted steps) and powers the Hint booster at runtime.
-- **Test-first core.** The engine-free Core and Meta were green (47 tests) before any view existed. The suite grew to 79 tests, including a content gate that re-solves all 30 shipped levels.
+- **Test-first core.** The engine-free Core and Meta were green (47 tests) before any view existed. The suite grew to 82 tests, including a content gate that re-solves all 30 shipped levels.
 - **The designer role challenged the economy.** It reviewed the implemented numbers and found:
   - the Booster Pack was the worst value in the shop;
   - interstitials could fire on the first win of every launch;
@@ -44,6 +46,13 @@ An honest account of building this prototype with coding agents. The process art
 | The first WebGL build weighed 16.1 MB: the Unity splash texture, URP post-processing textures that were never used, and "build times" code optimisation | Build report in the editor log, read before publishing | Splash off, `postProcessData` removed from both renderers, `DiskSizeLTO`, set by the build tool itself (the setting lives in `Library`, not git) |
 | A build queued with `delayCall` never started: that editor session's `delayCall` queue had stalled | Editor log silent for 10 minutes; reflecting over the delegate list showed the queue | Queue builds on a one-shot `EditorApplication.update` hook (it always ticks, because the MCP bridge runs on it); the duplicate queued entries were removed first |
 | Lost taps, found only in the browser build:<br>1) `wasPressedThisFrame` misses a press released in the same frame;<br>2) `IsPointerOverGameObject()` answers from a stale hover, so the first board tap after a UI button was swallowed (every touch "teleports" the pointer);<br>3) a single pending-tap slot dropped taps when several arrived in one slow frame | Browser automation against the WebGL build. The hidden browser pane ran at a low frame rate, which reproduced the slow-phone case | InputAction press events, an explicit UI raycast at the press position, and a gesture queue. Verified: four rapid taps in a throttled tab all land |
+| The first 2.5D render lost the glass silhouette (a dim world gives glass no rim) and looked flat | The agent's own before/after composite | Camera tilted 8°; a "split world" (bright for glossy rays only) draws the rim without washing out the wood |
+| The lit edge on every sand layer had been invisible since M1 (its offset landed outside the mask) | Found while rewriting the sand | The sand became a shader (D17); the edge is part of it |
+| A tap buffered during a pour was replayed inside the pour sequence and stopped its nested tweens | A Play Mode check through MCP that tapped twice in one frame | Pour and flip completion fire on the next frame |
+| A scripted find-and-replace also patched the body of the method it introduced, making it call itself | The agent's read-back before compiling | Patches go through files and are read back |
+| Review of M7: the last units of a multi-unit pour snapped to full height; the heap formed before the stream landed; an unused texture shipped in the build | **The `reviewer` subagent** | Pour timing extracted to `PourTiming` with tests; heap waits for the stream; mask dropped from the build |
+| **Every layer drew in the bottom layer's colour in WebGL only** (fine in the editor): the shader indexed a uniform array with a loop-computed index | Playing level 1 of the WebGL build in the browser: two-colour glasses looked one colour | Colours are read inside the unrolled loops with constant indices |
+| While one Unity project reloaded, MCP silently routed calls to the other open project | The editor state reported a different Unity version and scene | Pinned the instance again; mutating snippets now check `Application.dataPath` first |
 | **Seven state-transition bugs the agent's own smoke tests missed:** input left disabled after a rewarded continue; a soft-lock when resizing mid-animation; a won level that could cost a life; popups that lost the continue offer; Undo erasing paid moves and glasses; glow tween errors; layering-rule breaks | **The independent `reviewer` subagent** (read-only; it checked PrimeTween behaviour against the package source) | Fixed in one commit with regression tests; the rule exceptions documented (D12, D13) |
 
 ## Time
@@ -55,9 +64,11 @@ Wall-clock, one session on 2026-11-26. The detail is in `ai/plan/LOG.md`.
 | M1 core + tests | 1 day | ~25 min | Core and Meta with 47 tests |
 | M2 solver, generator, levels | ½–1 day | ~1 h | of which ~17 min of generator compute, plus ~25 min lost to the MCP retry loop |
 | M3 meta, stubs, UI, flow | 1 day | ~1 h | written in parallel with the designer docs |
-| M4 juice, polish, WebGL, README | 1 day | in progress | WebGL Build Support module not installed yet |
+| M4 juice, polish, WebGL, README, review | 1 day | ~2 h 50 m | including the review round and the size work (16.1 → 10.75 MB) |
+| M6 feel pass | — | ~40 min | pace, tap buffer, swipe, grains, reward juice |
 
 ## What I would change next time
 - **Ask the layout question once**, with its portfolio trade-offs, before touching git.
 - **Route every long editor operation through the `unity-runner` role, as an async job.** Two incidents (the blocking dialogs and the retry loop) came from running long synchronous work through MCP on the main thread.
 - **Install the WebGL module at setup**, not at build time.
+- **Check animations on frozen frames from the start.** Screenshots of a 0.4 s pour at normal speed caught nothing; the lid and stream problems became obvious only once the agent paused time mid-pour. The DEV "Board speed" button now does that for anyone.

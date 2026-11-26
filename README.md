@@ -3,9 +3,11 @@
 **Sort coloured sand between hourglasses, and when you're stuck, flip one over.**
 A hybrid-casual sort puzzle prototype built in Unity 6 with an AI-agent pipeline, as a portfolio piece for an AI Game Creator (R&D) role.
 
-> ▶ **Play in the browser:** https://ruslanguba.github.io/rowgame/ (WebGL, 10.75 MB; served from the `gh-pages` branch)
+> ▶ **Play in the browser:** https://ruslanguba.github.io/rowgame/ (WebGL, served from the `gh-pages` branch)
 >
 > _Gameplay gif: `docs/media/` (to be recorded from the published build)._
+
+![Sandflip: 2.5D hourglasses, sand poured over the lip](docs/media/sandflip-2.5d.jpg)
 
 ## The game
 - **Core loop:** tap a glass to lift it, then tap another to pour the top layer onto an empty glass or the same colour. Finish when every glass holds a single colour.
@@ -16,6 +18,7 @@ A hybrid-casual sort puzzle prototype built in Unity 6 with an AI-agent pipeline
 - **Boosters:** Undo, Extra Glass, and Hint (the solver's best next move from the current state).
 - **Meta:** coins, 3 stars per level, 5 lives refilling every 20 minutes, a level map, progress saved to PlayerPrefs.
 - **Controls:** mouse or touch (Input System). Portrait 1080×1920; desktop browsers get a centred 9:16 frame.
+- **Look and feel (2.5D):** Blender-rendered glass, brass and wood over sand drawn by a shader. The sand has volume, piles into a heap as it lands, slumps when a glass tilts, pours over the lower lip in a falling sheet that reaches the sand in the other glass, and runs through the neck after a flip. Lids hinge open for a pour.
 
 ## Monetization and testing
 **Monetization stubs** behind interfaces, with fakes and an on-screen **DEV panel**:
@@ -36,9 +39,9 @@ Full plan: **[docs/TEST_PLAN.md](docs/TEST_PLAN.md)**.
 ## How this was built with AI
 The orchestrator was Claude Code (desktop), driving Unity through **Unity MCP**. Three role subagents supported it: a `game-designer` (GDD, economy, test plan), a `reviewer` (independent code review) and a `unity-runner`. The whole process is committed: [`AGENTS.md`](AGENTS.md) → [`ai/`](ai/) (rules, roadmap, status, decisions, session log) and [`.claude/agents/`](.claude/agents/).
 
-- **The agent wrote** all the C# (about 5,500 lines and 580 lines of tests), the editor tools, the level generator and validator, and the docs. The designer subagent found three economy problems in the implemented numbers, and they were fixed.
+- **The agent wrote** all the C# (about 7,700 lines and 770 lines of tests), two shaders, the Blender render script, the editor tools, the level generator and validator, and the docs. The designer subagent found three economy problems in the implemented numbers, and they were fixed.
 - **Where it failed:** an oversized agent team at first, repo-layout churn, Unity blocked by modal dialogs, VContainer overwriting a new file, an MCP retry loop on a long synchronous editor command, an infeasible first difficulty curve, a mirrored pour animation. Each one, how it was caught and how it was fixed is in **[docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md)**.
-- **Time:** M0–M3 (setup through a playable game with 30 validated levels, meta, stubs and docs) took about 3.5 hours of wall-clock time in one session.
+- **Time:** M0–M3 (setup through a playable game with 30 validated levels, meta, stubs and docs) took about 3.5 hours of wall-clock time; the feel pass and the 2.5D art about 7.5 hours more, in the same day.
 
 ## Architecture
 A pure C# core plus thin views; services behind interfaces; one VContainer composition root. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -48,19 +51,20 @@ A pure C# core plus thin views; services behind interfaces; one VContainer compo
 | `Core` (no UnityEngine) | board rules, session (moves, flips, undo), BFS solver, seeded generator |
 | `Meta` (no UnityEngine) | wallet, boosters, lives timer, stars, interstitial policy, save DTO |
 | `Services` | fake ads / IAP / analytics, procedural sound, haptics stub, save, clock |
-| `Gameplay` | board and glass views, animations, input, procedural sprites, config SOs |
+| `Gameplay` | board and glass views, animations, input, procedural sprites, the sand and stream shaders, config SOs |
 | `UI` | `GameFlow` state machine; every screen built in code |
 | `Bootstrap` | `GameCompositionRoot` (VContainer) |
-| `Editor` | setup, level generation and validation, WebGL build |
+| `Editor` | setup, level generation and validation, art import, WebGL build |
 
-79 EditMode tests cover the core, the meta, and a content gate that re-solves every shipped level.
+82 EditMode tests cover the core, the meta, and a content gate that re-solves every shipped level.
 
 ## Open and build
 1. Unity **6000.5.10f1**, with the WebGL Build Support module for builds. Open the `sortgame/` folder.
 2. Play: open `Assets/_Project/Scenes/Main.unity` and press Play. The DEV tab at the top opens the debug panel.
 3. Tests: Window → General → Test Runner → EditMode → Run All.
 4. Levels: `Hourglass > Levels > Generate All (seeded)` (reproducible) and `Hourglass > Levels > Validate All`.
-5. WebGL: `Hourglass > Build > WebGL` writes to `Builds/WebGL` with `.nojekyll`, Gzip and decompression fallback (works on GitHub Pages). Publish that folder to the `gh-pages` branch.
+5. Art: `tools/blender/render_hourglass.py` re-renders the hourglass layers (Blender 5.2, headless); `Hourglass > Art > Use Rendered Hourglass` imports them.
+6. WebGL: `Hourglass > Build > WebGL` writes to `Builds/WebGL` with `.nojekyll`, Gzip and decompression fallback (works on GitHub Pages). Publish that folder to the `gh-pages` branch.
 
 ## Credits
-All game art and sound are procedurally generated in code. The font is Liberation Sans (SIL OFL) from TextMesh Pro. Third-party packages: VContainer, PrimeTween, MCP for Unity.
+The hourglass art is rendered from `tools/blender/render_hourglass.py` (made for this project); everything else, including sound, is generated in code. The font is Liberation Sans (SIL OFL) from TextMesh Pro. Third-party packages: VContainer, PrimeTween, MCP for Unity.

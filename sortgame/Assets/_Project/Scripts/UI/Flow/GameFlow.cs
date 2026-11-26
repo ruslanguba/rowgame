@@ -234,6 +234,7 @@ namespace Hourglass.UI.Flow
             _session = null;
             _rebuildPending = false;
             _coinRollPending = false; // never leave the counter frozen if the player moves on before coins land
+            Time.timeScale = 1f;      // DEV "Board speed" must not follow the player out of the level
         }
 
         /// <summary>The single place that decides whether board taps are accepted.</summary>
@@ -1093,8 +1094,9 @@ namespace Hourglass.UI.Flow
             debug.AddButton(() => $"Rewarded: {(_ads.SimulateSkip ? "skip" : "complete")}", () => _ads.SimulateSkip = !_ads.SimulateSkip);
             debug.AddButton(() => $"IAP: {(_iap.SimulateFailure ? "fail" : "succeed")}", () => _iap.SimulateFailure = !_iap.SimulateFailure);
             debug.AddButton(() => $"Haptics: {(_haptics.Enabled ? "ON" : "OFF")}", () => _haptics.Enabled = !_haptics.Enabled);
-            // Board animations run on scaled time and UI on unscaled time, so this slows or freezes only the board:
-            // for checking pours, flips and lids frame by frame.
+            // Slows or freezes the board's animations (scaled time) to check pours, flips and lids frame by frame.
+            // Most UI runs on unscaled time; the win popup waits on scaled time, so it waits too. Reset on leaving
+            // the level.
             debug.AddButton(() => Time.timeScale <= 0f ? "Board speed: paused" : $"Board speed: {Time.timeScale:0.##}x",
                 () => Time.timeScale = Time.timeScale >= 1f ? 0.25f : Time.timeScale >= 0.25f ? 0.1f : Time.timeScale > 0f ? 0f : 1f);
             debug.AddButton("Unlock all levels", () => _profile.Progress.UnlockAll());

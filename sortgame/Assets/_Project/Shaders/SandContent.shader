@@ -43,7 +43,6 @@ Shader "Hourglass/SandContent"
             #define FLOOR_Y -1.5
             #define TILT_SIN 0.1392
             #define HEAP_HEIGHT 0.22
-            #define STREAM_HALF 0.035
             #define MOUTH_Y 1.68
 
             float _Count;
@@ -125,8 +124,11 @@ Shader "Hourglass/SandContent"
                 brightness = 0;
                 float base = upper ? _UpBase : FLOOR_Y;
 
+                // Colours are read inside the unrolled loops, where the index is a constant: WebGL builds read
+                // only element 0 when a uniform array is indexed by a loop-computed variable.
                 float top = base;
                 int topLayer = -1;
+                float3 topColor = 0;
                 float lower = base;
                 [unroll] for (int k = 0; k < MAX_LAYERS; k++)
                 {
@@ -135,6 +137,7 @@ Shader "Hourglass/SandContent"
                     {
                         top = t;
                         topLayer = k;
+                        topColor = _Colors[k].rgb;
                     }
                     lower = k < count ? max(lower, t) : lower;
                 }
@@ -163,13 +166,15 @@ Shader "Hourglass/SandContent"
                     float2 e = float2(x / rt, (y - surface) / (rt * TILT_SIN));
                     brightness = 1.0 - 0.07 * depth - 0.10 * saturate(x / rt) - 0.16 * heap * clamp(x / rt, -1.0, 1.0);
                     brightness *= lerp(1.0, 0.86, smoothstep(0.75, 1.0, length(e)) * (1.0 - heap));
-                    color = _Colors[topLayer].rgb;
+                    color = topColor;
                     return alpha;
                 }
 
                 // Side of the stack: the layer between two front arcs.
                 int layer = topLayer;
                 float layerTop = top;
+                float3 layerColor = topColor;
+                float3 nextColor = topColor;
                 float below = base;
                 bool found = false;
                 [unroll] for (int j = 0; j < MAX_LAYERS; j++)
@@ -181,6 +186,8 @@ Shader "Hourglass/SandContent"
                         {
                             layer = j;
                             layerTop = tj;
+                            layerColor = _Colors[j].rgb;
+                            nextColor = _Colors[min(j + 1, MAX_LAYERS - 1)].rgb;
                             found = true;
                         }
                     }
@@ -197,13 +204,13 @@ Shader "Hourglass/SandContent"
                 if (layer != topLayer)
                 {
                     float dist = (layerTop - ArcOffset(layerTop, x)) - y;
-                    bool sameColor = all(abs(_Colors[min(layer + 1, MAX_LAYERS - 1)].rgb - _Colors[layer].rgb) < 0.001);
+                    bool sameColor = all(abs(nextColor - layerColor) < 0.001);
                     float width = sameColor ? 0.012 : 0.05;
                     float strength = sameColor ? 0.12 : 0.22;
                     brightness *= 1.0 - strength * (1.0 - saturate(dist / width));
                 }
 
-                color = _Colors[layer].rgb;
+                color = layerColor;
                 return alpha;
             }
 
@@ -248,10 +255,10 @@ Shader "Hourglass/SandContent"
                 if (alpha <= 0.0 && _StreamOn > 0.5 && y < _StreamTop && y > _StreamBottom)
                 {
                     // Same look as the sheet outside (SandStream.shader): frayed edges that run down with the sand.
-                    float scroll = y + _Time.y * 6.0;
+                    float scroll = y + fmod(_Time.y, 64.0) * 6.0;
                     float fray = ValueNoise(scroll * 9.0) * 0.35 + ValueNoise(scroll * 23.0 + 7.0) * 0.15;
                     float wobble = 0.012 * (ValueNoise(scroll * 3.0 + 11.0) - 0.5);
-                    float halfWidth = max(_StreamHalf, STREAM_HALF) * (1.0 - 0.6 * fray);
+                    float halfWidth = _StreamHalf * (1.0 - 0.6 * fray);
                     float column = saturate((halfWidth - abs(x - wobble)) / fw.x);
                     if (column > 0.0)
                     {
@@ -269,7 +276,7 @@ Shader "Hourglass/SandContent"
                 }
 
                 // Grains in a falling stream run downwards; everything else stays put.
-                float2 grainPos = falling ? float2(x, y + _Time.y * 6.0) : input.local;
+                float2 grainPos = falling ? float2(x, y + fmod(_Time.y, 64.0) * 6.0) : input.local;
                 float grainNoise = Hash(floor(grainPos * 110.0));
                 float grain = (grainNoise - 0.5) * 0.08;
                 grain += grainNoise > 0.975 ? 0.09 : (grainNoise < 0.025 ? -0.11 : 0.0);
