@@ -18,7 +18,6 @@ namespace Hourglass.Gameplay.Board
         public const float Height = 3.4f;
         public const float SandHeight = 3.0f;
         private const float LiftHeight = 0.45f;
-        private const float UnitGap = 0.02f;
         private const int BackCapOrder = 0;
         private const int SandOrder = 1;
         private const int GlassOrder = 5;
@@ -28,9 +27,27 @@ namespace Hourglass.Gameplay.Board
         private static readonly Color CapLockedColor = new Color(0.30f, 0.33f, 0.40f);
         private static readonly Color GlassTint = new Color(1f, 1f, 1f, 0.85f);
 
-        private readonly List<SpriteRenderer> _units = new List<SpriteRenderer>();
-        private readonly List<SpriteRenderer> _shines = new List<SpriteRenderer>();
+        /// <summary>Must match MAX_LAYERS in Hourglass/SandContent.shader.</summary>
+        public const int MaxLayers = 8;
+
+        private static readonly int CountId = Shader.PropertyToID("_Count");
+        private static readonly int TopsId = Shader.PropertyToID("_Tops");
+        private static readonly int ColorsId = Shader.PropertyToID("_Colors");
+        private static Mesh s_contentQuad;
+
+        /// <summary>One unit of sand; <see cref="Amount"/> (0..1) is tweened by pours.</summary>
+        private sealed class SandSlot
+        {
+            public Color Color;
+            public float Amount;
+        }
+
+        private readonly List<SandSlot> _slots = new List<SandSlot>();
+        private readonly float[] _tops = new float[MaxLayers];
+        private readonly Vector4[] _colors = new Vector4[MaxLayers];
         private readonly List<SpriteRenderer> _caps = new List<SpriteRenderer>();
+        private MeshRenderer _content;
+        private MaterialPropertyBlock _block;
         private Transform _body;
         private SpriteRenderer _glass;
         private SpriteRenderer _glow;
@@ -71,28 +88,9 @@ namespace Hourglass.Gameplay.Board
             _glow.transform.localScale = new Vector3(Width * 1.9f, Height * 1.25f, 1f);
             _glow.color = new Color(1f, 0.95f, 0.6f, 0f);
 
+            BuildContent(capacity);
+
             HourglassArt art = config.HourglassArt;
-            var mask = new GameObject("Mask").AddComponent<SpriteMask>();
-            mask.transform.SetParent(_body, false);
-            mask.sprite = art != null ? art.Mask : sprites.HourglassMask(150, 340);
-
-            for (int i = 0; i < capacity; i++)
-            {
-                Sprite sand = sprites.SandBlock;
-                SpriteRenderer unit = CreateRenderer("Unit" + i, sand, SandOrder, _body);
-                unit.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
-                unit.transform.localPosition = UnitCenter(i);
-                unit.transform.localScale = new Vector3(Width / sand.bounds.size.x, (_unitHeight - UnitGap) / sand.bounds.size.y, 1f);
-                _units.Add(unit);
-
-                // Lit top edge: the top fifth of the unit (unit-local space is the 1 x 1 sand sprite).
-                SpriteRenderer shine = CreateRenderer("Shine" + i, sprites.SandShine, SandOrder + 1, unit.transform);
-                shine.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
-                shine.transform.localPosition = new Vector3(0f, 0.4f, 0f);
-                shine.transform.localScale = new Vector3(1f, 0.2f, 1f);
-                _shines.Add(shine);
-            }
-
             if (art != null)
             {
                 BuildRenderedShell(art, flippable);
@@ -109,6 +107,95 @@ namespace Hourglass.Gameplay.Board
                 _lockMark.transform.localScale = Vector3.one * 0.32f;
                 _lockMark.color = new Color(0.55f, 0.85f, 1f);
             }
+        }
+
+        /// <summary>
+        /// The sand: one quad drawn by Hourglass/SandContent, which reads the layer heights and colours that
+        /// <see cref="LateUpdate"/> pushes every frame. The shader clips to the glass profile itself.
+        /// </summary>
+        private void BuildContent(int capacity)
+        {
+            if (capacity > MaxLayers)
+            {
+                Debug.LogError($"[GlassView] Capacity {capacity} exceeds the shader limit of {MaxLayers} layers.");
+            }
+
+            if (_config.SandMaterial == null)
+            {
+                Debug.LogError("[GlassView] GameConfig has no sand material; run Hourglass > Setup > 2 Create Config Assets.");
+            }
+
+            var content = new GameObject("Content");
+            content.transform.SetParent(_body, false);
+            content.AddComponent<MeshFilter>().sharedMesh = ContentQuad;
+            _content = content.AddComponent<MeshRenderer>();
+            _content.sharedMaterial = _config.SandMaterial;
+            _content.sortingOrder = SandOrder;
+            _content.shadowCastingMode = ShadowCastingMode.Off;
+            _content.receiveShadows = false;
+            _block = new MaterialPropertyBlock();
+            for (int i = 0; i < Mathf.Min(capacity, MaxLayers); i++)
+            {
+                _slots.Add(new SandSlot());
+            }
+        }
+
+        /// <summary>Quad in glass-local units covering the interior plus the top ellipse.</summary>
+        private static Mesh ContentQuad
+        {
+            get
+            {
+                if (s_contentQuad == null)
+                {
+                    const float HalfX = Width * 0.5f + 0.05f;
+                    const float HalfY = SandHeight * 0.5f + 0.25f;
+                    s_contentQuad = new Mesh
+                    {
+                        name = "SandContentQuad",
+                        vertices = new[]
+                        {
+                            new Vector3(-HalfX, -HalfY), new Vector3(HalfX, -HalfY),
+                            new Vector3(HalfX, HalfY), new Vector3(-HalfX, HalfY)
+                        },
+                        triangles = new[] { 0, 2, 1, 0, 3, 2 }
+                    };
+                    s_contentQuad.RecalculateBounds();
+                }
+
+                return s_contentQuad;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_content == null)
+            {
+                return;
+            }
+
+            bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+            float y = -SandHeight * 0.5f;
+            for (int i = 0; i < MaxLayers; i++)
+            {
+                if (i < _slots.Count)
+                {
+                    SandSlot slot = _slots[i];
+                    y += Mathf.Clamp01(slot.Amount) * _unitHeight;
+                    Color c = linear ? slot.Color.linear : slot.Color;
+                    _colors[i] = new Vector4(c.r, c.g, c.b, slot.Amount > 0f ? 1f : 0f);
+                }
+                else
+                {
+                    _colors[i] = Vector4.zero;
+                }
+
+                _tops[i] = y;
+            }
+
+            _block.SetFloat(CountId, _slots.Count);
+            _block.SetFloatArray(TopsId, _tops);
+            _block.SetVectorArray(ColorsId, _colors);
+            _content.SetPropertyBlock(_block);
         }
 
         /// <summary>Blender renders: glass shell, posts over it, one cap sprite drawn twice.</summary>
@@ -162,20 +249,15 @@ namespace Hourglass.Gameplay.Board
         /// <summary>Shows the colours bottom to top immediately.</summary>
         public void Show(IReadOnlyList<int> colors)
         {
-            for (int i = 0; i < _units.Count; i++)
+            for (int i = 0; i < _slots.Count; i++)
             {
-                SpriteRenderer unit = _units[i];
-                Tween.StopAll(onTarget: unit.transform);
+                SandSlot slot = _slots[i];
+                Tween.StopAll(onTarget: slot);
                 bool filled = i < colors.Count;
-                unit.enabled = filled;
-                _shines[i].enabled = filled;
-                unit.transform.localPosition = UnitCenter(i);
-                unit.transform.localScale = new Vector3(unit.transform.localScale.x, BaseUnitScaleY, 1f);
+                slot.Amount = filled ? 1f : 0f;
                 if (filled)
                 {
-                    Color color = _config.SandColor(colors[i]);
-                    unit.color = color;
-                    _shines[i].color = Color.Lerp(color, Color.white, 0.35f);
+                    slot.Color = _config.SandColor(colors[i]);
                 }
             }
         }
@@ -222,50 +304,29 @@ namespace Hourglass.Gameplay.Board
             _body.localScale = Vector3.one;
         }
 
-        /// <summary>Shrinks the top <paramref name="count"/> of <paramref name="filled"/> units away.</summary>
+        /// <summary>Lowers the top <paramref name="count"/> of <paramref name="filled"/> units away.</summary>
         public void AnimateDrain(int filled, int count, float duration)
         {
-            for (int i = filled - count; i < filled; i++)
+            for (int i = Mathf.Max(0, filled - count); i < filled && i < _slots.Count; i++)
             {
-                if (i < 0 || i >= _units.Count)
-                {
-                    continue;
-                }
-
-                Transform unit = _units[i].transform;
-                Vector3 pos = UnitCenter(i);
-                float baseY = BaseUnitScaleY;
-                float height = _unitHeight - UnitGap;
-                Tween.Custom(unit, 1f, 0f, duration, (t, k) =>
-                {
-                    t.localScale = new Vector3(t.localScale.x, baseY * k, 1f);
-                    t.localPosition = pos - new Vector3(0f, height * (1f - k) * 0.5f, 0f);
-                }, Ease.InQuad);
+                SandSlot slot = _slots[i];
+                Tween.StopAll(onTarget: slot);
+                Tween.Custom(slot, 1f, 0f, duration, (t, k) => t.Amount = k, Ease.InQuad);
             }
         }
 
-        /// <summary>Grows <paramref name="count"/> units of <paramref name="colorId"/> on top of <paramref name="filled"/>.</summary>
+        /// <summary>Raises <paramref name="count"/> units of <paramref name="colorId"/> on top of <paramref name="filled"/>.</summary>
         public void AnimateFill(int filled, int count, int colorId, float duration)
         {
             Color color = _config.SandColor(colorId);
-            for (int i = filled; i < filled + count && i < _units.Count; i++)
+            for (int i = filled; i < filled + count && i < _slots.Count; i++)
             {
-                SpriteRenderer unit = _units[i];
-                unit.enabled = true;
-                _shines[i].enabled = true;
-                unit.color = color;
-                _shines[i].color = Color.Lerp(color, Color.white, 0.35f);
-                Transform unitTransform = unit.transform;
-                Vector3 pos = UnitCenter(i);
-                float baseY = BaseUnitScaleY;
-                float height = _unitHeight - UnitGap;
+                SandSlot slot = _slots[i];
+                Tween.StopAll(onTarget: slot);
+                slot.Color = color;
+                slot.Amount = 0f;
                 float delay = (i - filled) * duration / Mathf.Max(1, count) * 0.6f;
-                unitTransform.localScale = new Vector3(unitTransform.localScale.x, 0f, 1f);
-                Tween.Custom(unitTransform, 0f, 1f, duration, (t, k) =>
-                {
-                    t.localScale = new Vector3(t.localScale.x, baseY * k, 1f);
-                    t.localPosition = pos - new Vector3(0f, height * (1f - k) * 0.5f, 0f);
-                }, Ease.OutQuad, startDelay: delay);
+                Tween.Custom(slot, 0f, 1f, duration, (t, k) => t.Amount = k, Ease.OutQuad, startDelay: delay);
             }
         }
 
@@ -342,11 +403,6 @@ namespace Hourglass.Gameplay.Board
             }
         }
 
-        private float BaseUnitScaleY => (_unitHeight - UnitGap) / _units[0].sprite.bounds.size.y;
-
-        private Vector3 UnitCenter(int index) =>
-            new Vector3(0f, -SandHeight * 0.5f + _unitHeight * (index + 0.5f), 0f);
-
         private static SpriteRenderer CreateRenderer(string name, Sprite sprite, int order, Transform parent)
         {
             var renderer = new GameObject(name).AddComponent<SpriteRenderer>();
@@ -369,12 +425,9 @@ namespace Hourglass.Gameplay.Board
                 Tween.StopAll(onTarget: _body);
             }
 
-            foreach (SpriteRenderer unit in _units)
+            foreach (SandSlot slot in _slots)
             {
-                if (unit != null)
-                {
-                    Tween.StopAll(onTarget: unit.transform);
-                }
+                Tween.StopAll(onTarget: slot);
             }
 
             foreach (SpriteRenderer cap in _caps)

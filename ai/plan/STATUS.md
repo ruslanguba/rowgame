@@ -7,9 +7,9 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 | Field | Value |
 |---|---|
 | In progress | — |
-| Last closed step | M7.1 art tuning: 2.5D look finished, 82/82 tests, WebGL 11 MB rebuilt and `gh-pages` updated, 2026-11-26 (D15) |
+| Last closed step | M7.3a volumetric content shader (D17), 82/82 tests, Play Mode checked, 2026-11-26 |
 | Blockers | Push is the user's (AGENTS.md rule 4). |
-| HEAD | `main` = M7.1 commit; `gh-pages` = M7.1 build (2.5D art); both local, unpushed |
+| HEAD | `main` = M7.3a commit; `gh-pages` = M7.1 build (2.5D shell, sprite sand); both local, unpushed |
 | Left uncommitted | nothing |
 | Session | 2026-11-26, Claude Code (desktop), orchestrator, autonomous mode (D07) |
 

@@ -44,48 +44,6 @@ namespace Hourglass.Gameplay.Visual
 
         public Sprite White => Get("white", () => Build(4, 4, (x, y) => 1f, 0.5f, 0.5f));
 
-        /// <summary>
-        /// One unit of sand, 1 x 1 world unit before scaling: grey shading the sand colour multiplies. Lit like a
-        /// cylinder from the upper left (matching the rendered glass), with fine grain and rare speckles.
-        /// </summary>
-        public Sprite SandBlock => Get("sand", () => BuildShaded(SandSize, SandSize, SandShade, SandSize));
-
-        /// <summary>Soft band for the lit top edge of a sand unit, 1 x 1 world unit, opaque at the top.</summary>
-        public Sprite SandShine => Get("sandshine", () =>
-            Build(16, 16, (x, y) => Mathf.SmoothStep(0f, 1f, y / 16f), 0.5f, 0.5f, default, 16f));
-
-        private const int SandSize = 96;
-
-        private static float SandShade(float x, float y)
-        {
-            float nx = (x / SandSize - 0.5f) * 2f;
-            float nz = Mathf.Sqrt(Mathf.Max(0f, 1f - nx * nx));
-            float lambert = Mathf.Max(0f, -0.45f * nx + 0.89f * nz);
-            float shade = (0.64f + 0.36f * lambert) * (0.93f + 0.07f * y / SandSize);
-            float h = Hash((int)x, (int)y);
-            float grain = (h - 0.5f) * 0.09f;
-            if (h > 0.975f)
-            {
-                grain += 0.10f;
-            }
-            else if (h < 0.025f)
-            {
-                grain -= 0.12f;
-            }
-
-            return Mathf.Clamp01(shade + grain);
-        }
-
-        private static float Hash(int x, int y)
-        {
-            unchecked
-            {
-                uint h = (uint)(x * 374761393 + y * 668265263);
-                h = (h ^ (h >> 13)) * 1274126177u;
-                return ((h ^ (h >> 16)) & 0xFFFF) / 65535f;
-            }
-        }
-
         /// <summary>Rounded rectangle for UI panels and buttons, 9-sliced.</summary>
         public Sprite RoundedRect(int radius = 28)
         {
@@ -142,15 +100,6 @@ namespace Hourglass.Gameplay.Visual
                 return Mathf.Clamp01(shell + shine * Coverage(edge + 7f));
             }, 0.5f, 0.5f));
 
-        /// <summary>Interior of the hourglass, used as the sprite mask for sand.</summary>
-        public Sprite HourglassMask(int width, int height) => Get($"hgm{width}x{height}", () =>
-            Build(width, height, (x, y) =>
-            {
-                float t = y / (float)height;
-                float half = HourglassHalfWidth(t) * width - 6f;
-                return Mathf.Abs(x - width * 0.5f) < half ? 1f : 0f;
-            }, 0.5f, 0.5f));
-
         public Sprite Icon(IconKind kind) => Get("icon" + kind, () => Build(IconSize, IconSize, IconShape(kind), 0.5f, 0.5f));
 
         private Sprite Get(string key, Func<Sprite> create)
@@ -165,32 +114,7 @@ namespace Hourglass.Gameplay.Visual
             return sprite;
         }
 
-        /// <summary>Opaque grey sprite: <paramref name="shade"/> gives the brightness per pixel.</summary>
-        private static Sprite BuildShaded(int width, int height, Func<float, float, float> shade, float pixelsPerUnit)
-        {
-            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
-            {
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear
-            };
-            var pixels = new Color32[width * height];
-            for (int y = 0; y < height; y++)
-            {
-                for (int x = 0; x < width; x++)
-                {
-                    byte v = (byte)(Mathf.Clamp01(shade(x + 0.5f, y + 0.5f)) * 255f);
-                    pixels[y * width + x] = new Color32(v, v, v, 255);
-                }
-            }
-
-            texture.SetPixels32(pixels);
-            texture.Apply(false, true);
-            return Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), pixelsPerUnit,
-                0, SpriteMeshType.FullRect);
-        }
-
-        private static Sprite Build(int width, int height, Func<float, float, float> alpha, float pivotX, float pivotY,
-            Vector4 border = default, float pixelsPerUnit = PixelsPerUnit)
+        private static Sprite Build(int width, int height, Func<float, float, float> alpha, float pivotX, float pivotY, Vector4 border = default)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
             {
@@ -209,7 +133,7 @@ namespace Hourglass.Gameplay.Visual
 
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
-            return Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(pivotX, pivotY), pixelsPerUnit,
+            return Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(pivotX, pivotY), PixelsPerUnit,
                 0, SpriteMeshType.FullRect, border);
         }
 

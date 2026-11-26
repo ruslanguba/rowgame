@@ -14,7 +14,7 @@ namespace Hourglass.Gameplay.Config
         private Sprite _glass;
         [SerializeField, Tooltip("Posts between the caps, drawn over the glass.")]
         private Sprite _posts;
-        [SerializeField, Tooltip("Solid interior silhouette used as the sand SpriteMask.")]
+        [SerializeField, Tooltip("Interior silhouette, for reference: the SandContent shader computes the profile itself.")]
         private Sprite _mask;
         [SerializeField, Tooltip("One cap; drawn at the top and the bottom.")]
         private Sprite _cap;
@@ -28,7 +28,7 @@ namespace Hourglass.Gameplay.Config
         public Sprite Cap => _cap;
         public Color WetTint => _wetTint;
         public float GlassOpacity => _glassOpacity;
-        public bool IsComplete => _glass != null && _mask != null && _cap != null;
+        public bool IsComplete => _glass != null && _cap != null;
 
 #if UNITY_EDITOR
         public void EditorAssign(Sprite glass, Sprite posts, Sprite mask, Sprite cap)

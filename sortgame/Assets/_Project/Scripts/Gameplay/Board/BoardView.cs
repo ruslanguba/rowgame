@@ -38,6 +38,7 @@ namespace Hourglass.Gameplay.Board
         private ParticleSystem _grains;
         private Transform _flipButton;
         private Sequence _pourSequence;
+        private Action _deferredDone;
         private Camera _camera;
 
         public IReadOnlyList<GlassView> Glasses => _glasses;
@@ -197,8 +198,20 @@ namespace Hourglass.Gameplay.Board
                         source.SnapToRest();
                     }
 
-                    onDone?.Invoke();
+                    // Not here: onDone replays buffered taps, which stop tweens on glasses this sequence still
+                    // owns ("nested" tweens). Fire it next frame, once the sequence is gone.
+                    _deferredDone = onDone;
                 });
+        }
+
+        private void Update()
+        {
+            if (_deferredDone != null)
+            {
+                Action done = _deferredDone;
+                _deferredDone = null;
+                done();
+            }
         }
 
         public void PlayFlip(int glass, IReadOnlyList<int> flippedColors, Action onDone)
@@ -214,7 +227,7 @@ namespace Hourglass.Gameplay.Board
             }, onDone: () =>
             {
                 view.SetLifted(false);
-                onDone?.Invoke();
+                _deferredDone = onDone; // same reason as in PlayPour
             });
         }
 
@@ -301,6 +314,7 @@ namespace Hourglass.Gameplay.Board
 
         public void Clear()
         {
+            _deferredDone = null;
             if (_pourSequence.isAlive)
             {
                 _pourSequence.Stop(); // callers rebuild or leave the level; the presenter resets its busy flag

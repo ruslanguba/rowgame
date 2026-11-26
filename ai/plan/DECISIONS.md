@@ -142,3 +142,11 @@ One entry per decision that someone could reasonably question later. Newest last
   - then a 1–2 session spike: sand + two liquids that settle by density (pouring a heavy liquid slides it under a light one), with a kill criterion;
   - the sieve neck, solutions, burner and cold go into the GDD as a chaptered content roadmap only.
 - **Why:** density strengthens the flip instead of competing with it, and makes a readable ad hook. The full "lab" is a different game and weeks of work; an unfinished big idea weighs less in a portfolio than a finished small one.
+
+## D17 — Glass contents drawn by one shader, not by sprites (2026-11-26)
+- **Context:** the 2.5D shell looked down 8°, but the sand was stacked flat rectangles under a sprite mask: straight boundaries, no visible top, shading across a rectangle instead of the curved glass.
+- **Decision:**
+  - `Hourglass/SandContent` (URP, unlit, WebGL2) draws all layers of a glass on one quad in glass-local units;
+  - `GlassView` keeps one `SandSlot` (colour, amount 0..1) per unit and pushes cumulative heights and colours through a `MaterialPropertyBlock` in `LateUpdate`; pours tween the amounts;
+  - the shader computes the glass profile itself (same curve as `SpriteFactory` and the Blender script), so no sand mask is needed; the material is created by `Hourglass > Setup > 2` and referenced from `GameConfig`, so the shader ships in builds.
+- **Why:** curved boundaries and the top ellipse are what make the contents read as volume, and they are trivial per pixel but awkward with sprites. One renderer per glass instead of 2 x capacity sprites. The same shader is the base for the heap, neck flow and liquids (M7.3b, M8).

@@ -83,6 +83,8 @@ namespace Hourglass.Gameplay.Config
         private Font _font;
         [SerializeField, Tooltip("Material for particles (Sprites/Default) so the shader is included in builds.")]
         private Material _particleMaterial;
+        [SerializeField, Tooltip("Hourglass/SandContent material: draws the layers inside a glass with volume.")]
+        private Material _sandMaterial;
         [SerializeField, Tooltip("Rendered hourglass layers; empty = procedural art.")]
         private HourglassArt _hourglassArt;
 
@@ -93,6 +95,7 @@ namespace Hourglass.Gameplay.Config
         public Color BackgroundBottom => _backgroundBottom;
         public Font Font => _font;
         public Material ParticleMaterial => _particleMaterial;
+        public Material SandMaterial => _sandMaterial;
 
         /// <summary>Rendered art when complete, otherwise null (procedural fallback).</summary>
         public HourglassArt HourglassArt => _hourglassArt != null && _hourglassArt.IsComplete ? _hourglassArt : null;
@@ -110,6 +113,8 @@ namespace Hourglass.Gameplay.Config
 #if UNITY_EDITOR
         /// <summary>Editor-only wiring used by the setup tool.</summary>
         public void EditorAssignArt(HourglassArt art) => _hourglassArt = art;
+
+        public void EditorAssignSandMaterial(Material material) => _sandMaterial = material;
 
         public void EditorAssign(LevelCatalog levels, Font font, Material particleMaterial)
         {
