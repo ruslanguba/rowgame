@@ -143,6 +143,7 @@ namespace Hourglass.UI.Flow
                     else
                     {
                         _presenter.Rebuild();
+                        UpdateTutorial(); // the hand points at glass positions, which just moved
                     }
                 }
             }

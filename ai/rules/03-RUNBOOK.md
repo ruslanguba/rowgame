@@ -35,11 +35,19 @@ If any step can't run: `UNVERIFIED: <which step, why>`.
 _Filled in at M2: generator menu path, validator command, how to regenerate and re-validate all shipped levels._
 
 ## 5. WebGL build and publish
-_Filled in at M4. Fixed requirements:_
-- Publishing Settings → Compression **Gzip** + **Decompression Fallback** (GitHub Pages sends no `Content-Encoding`).
-- A WebGL template with a centred 9:16 canvas on desktop.
-- Output to `Builds/WebGL/` (git-ignored on `main`). It is copied to the `gh-pages` branch with a `.nojekyll` file.
-- Report the build size (total and `.data`/`.wasm`) in LOG.
+- **Build:** `Hourglass > Build > WebGL`. It only queues the build on a one-shot `EditorApplication.update` hook and returns, so it is safe through MCP. Watch `sortgame/Logs/Editor.log` for `[BuildTool] WebGL build succeeded.` and the size table.
+  - Never call `BuildTool.BuildWebGL()` directly through MCP: it blocks for minutes and the call would time out and be retried.
+- **Settings (D14):** Gzip + Decompression Fallback (GitHub Pages sends no `Content-Encoding`); template `PROJECT:Portrait`; splash off; IL2CPP codegen `OptimizeSize`; stripping `Medium`; wasm `DiskSizeLTO` (set by `BuildTool`).
+- **Output:** `Builds/WebGL/` at the repo root, git-ignored on `main`. `.nojekyll` is added and `*_DoNotShip` symbol folders are deleted.
+- **Local check:** run the `webgl-local` configuration in `.claude/launch.json` (`python -m http.server 8765` on the build folder; no `Content-Encoding` header, like GitHub Pages), then open `http://127.0.0.1:8765`.
+- **gh-pages:** the branch is created from the build folder with a temporary index, so `main`'s checkout is never touched:
+  ```bash
+  export GIT_INDEX_FILE=<scratch>/ghpages.index
+  git --work-tree=Builds/WebGL add -A -f .
+  tree=$(git write-tree); commit=$(git commit-tree "$tree" -m "WebGL build <sha>")   # add -p <old gh-pages> for history
+  git update-ref refs/heads/gh-pages "$commit"; unset GIT_INDEX_FILE
+  ```
+- **Report** the build size (total, `.wasm`, `.data`) in LOG.
 
 ## 6. Filesystem guard
 ```powershell

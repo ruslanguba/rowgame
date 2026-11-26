@@ -109,6 +109,19 @@ One entry per decision that someone could reasonably question later. Newest last
   - all event subscriptions are symmetric.
 - **Why:** each was a reviewer BLOCKING or SHOULD finding with a concrete repro. Regression tests cover the session cases.
 
+## D14 — WebGL size settings (2026-11-26)
+- **Context:** the first build was 16.1 MB compressed, and the wasm alone was 32.9 MB uncompressed.
+  - The causes: the Unity splash texture (2.7 MB) and URP post-processing textures nobody uses (~3.5 MB).
+  - `OptimizeSpeed` IL2CPP codegen produced 193 MB of generic C++.
+  - The code optimisation mode was "build times".
+- **Decision:**
+  - splash off;
+  - `postProcessData` removed from both URP renderers (the game uses no post-processing);
+  - IL2CPP codegen `OptimizeSize` (full generic sharing);
+  - managed stripping `Medium`; `link.xml` keeps our assemblies and VContainer whole;
+  - wasm code optimisation `DiskSizeLTO`, set by `BuildTool` because the setting lives in `Library`.
+- **Why:** download size drives CPI and drop-off in a browser demo, and runtime speed is irrelevant for a puzzle with a handful of sprites. Medium stripping is the safe middle; High is left as a later experiment, after a full Play-through of the build.
+
 ## D04 — `.mcp.json` without machine-specific paths (2026-11-26)
 - **Decision:** `"command": "uvx"`, server pinned to `mcpforunityserver==9.7.3`, no `--offline`.
 - **Why:** the file is public. An absolute path leaks the local user name, and `--offline` fails on any machine without a warm uv cache. The pinned version keeps runs reproducible.

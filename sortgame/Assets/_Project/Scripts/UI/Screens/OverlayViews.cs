@@ -98,7 +98,7 @@ namespace Hourglass.UI.Screens
             _hand.anchorMin = _hand.anchorMax = Vector2.zero;
             _hand.pivot = new Vector2(0.4f, 0.95f);
             Image hintBack = kit.Panel(_root, UiStyle.PanelDark, 40, "HintBack");
-            UiKit.Place(hintBack.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -330f), new Vector2(900f, 110f));
+            UiKit.Place(hintBack.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -430f), new Vector2(900f, 110f));
             _hint = kit.Text(hintBack.transform, "", UiStyle.Body, UiStyle.Paper);
             UiKit.Stretch(_hint.rectTransform, 20f, 20f);
             Hide();

@@ -48,6 +48,7 @@
     <script>
       const canvas = document.getElementById("unity-canvas");
       const fill = document.getElementById("fill");
+      canvas.addEventListener("pointerdown", () => canvas.focus());
       createUnityInstance(canvas, {
         dataUrl: "Build/{{{ DATA_FILENAME }}}",
         frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
@@ -67,8 +68,12 @@
         companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
         productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
         productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        autoSyncPersistentDataPath: true, // PlayerPrefs saves reach IndexedDB without manual syncs
       }, (progress) => { fill.style.width = Math.round(progress * 100) + "%"; })
-        .then(() => { document.getElementById("loading").style.display = "none"; })
+        .then(() => {
+          document.getElementById("loading").style.display = "none";
+          canvas.focus(); // so the very first tap is a game input, not a focus click
+        })
         .catch((message) => {
           const error = document.getElementById("error");
           error.textContent = message;

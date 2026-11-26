@@ -15,7 +15,26 @@ namespace Hourglass.EditorTools
     {
         private const string OutputRelative = "../Builds/WebGL";
 
+        /// <summary>
+        /// Queues the build for the next editor tick and returns at once, so a caller with a timeout (Unity MCP)
+        /// never waits on a multi-minute build and never retries it (D10). Progress and the result go to the log.
+        /// </summary>
         [MenuItem("Hourglass/Build/WebGL")]
+        public static void QueueBuildWebGL()
+        {
+            // EditorApplication.update, not delayCall: delayCall stalled in one editor session (its queue was never
+            // drained), while update always ticks because the MCP bridge itself runs on it.
+            EditorApplication.update -= RunQueuedBuild;
+            EditorApplication.update += RunQueuedBuild;
+            Debug.Log("[BuildTool] WebGL build queued.");
+        }
+
+        private static void RunQueuedBuild()
+        {
+            EditorApplication.update -= RunQueuedBuild;
+            BuildWebGL();
+        }
+
         public static void BuildWebGL()
         {
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
@@ -24,6 +43,8 @@ namespace Hourglass.EditorTools
                 return;
             }
 
+            // Stored in Library (not in git), so set it here: smallest wasm, longer link time.
+            UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO;
             string output = Path.GetFullPath(Path.Combine(Application.dataPath, "..", OutputRelative));
             var options = new BuildPlayerOptions
             {
@@ -41,6 +62,11 @@ namespace Hourglass.EditorTools
             }
 
             File.WriteAllText(Path.Combine(output, ".nojekyll"), string.Empty);
+            foreach (string debugInfo in Directory.GetDirectories(output, "*_DoNotShip"))
+            {
+                Directory.Delete(debugInfo, true); // symbol folders must not be published
+            }
+
             Debug.Log("[BuildTool] WebGL build succeeded.\n" + SizeReport(output));
         }
 
