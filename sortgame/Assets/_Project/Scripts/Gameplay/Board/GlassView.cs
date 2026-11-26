@@ -40,6 +40,15 @@ namespace Hourglass.Gameplay.Board
         private static readonly int StreamTopId = Shader.PropertyToID("_StreamTop");
         private static readonly int StreamBottomId = Shader.PropertyToID("_StreamBottom");
         private static readonly int StreamColorId = Shader.PropertyToID("_StreamColor");
+        private static readonly int SlumpId = Shader.PropertyToID("_Slump");
+        private static readonly int SpillId = Shader.PropertyToID("_Spill");
+        private static readonly int SpillSideId = Shader.PropertyToID("_SpillSide");
+        private static readonly int SpillFromId = Shader.PropertyToID("_SpillFrom");
+        private static readonly int SpillColorId = Shader.PropertyToID("_SpillColor");
+        private const float ReposeAngle = 34f;   // dry sand never stands steeper than this
+        private const float MaxSlumpAngle = 50f; // keeps the slanted surface inside the glass
+        /// <summary>Inner radius of the glass at the mouth (shader Radius(1.7)).</summary>
+        private const float MouthRadius = 0.69f;
         private const float HeapSettleSpeed = 4f; // per second, so the cone settles in about 0.25 s
         private static Mesh s_contentQuad;
 
@@ -66,6 +75,10 @@ namespace Hourglass.Gameplay.Board
         private readonly float[] _upTops = new float[MaxLayers];
         private float _heap;
         private float _heapUntil;
+        private float _spillUntil;
+        private SortingGroup _group;
+        private const int OnTopOrder = 50; // above every glass at rest, below the stream ribbon (100)
+        private Color _spillColor;
         private readonly Vector4[] _colors = new Vector4[MaxLayers];
         private readonly List<SpriteRenderer> _caps = new List<SpriteRenderer>();
         // The lid hinges on one edge and swings past upright (like a flip-top jar), so it stands clear of the
@@ -108,8 +121,8 @@ namespace Hourglass.Gameplay.Board
             _capacity = capacity;
             _unitHeight = SandHeight / capacity;
 
-            var group = gameObject.AddComponent<SortingGroup>();
-            group.sortingOrder = index;
+            _group = gameObject.AddComponent<SortingGroup>();
+            _group.sortingOrder = index;
             var collider = gameObject.AddComponent<BoxCollider2D>();
             // Generous hit zone: the whole column above and below the glass counts as the glass.
             collider.size = new Vector2(Width + 0.4f, Height + 1.0f); // stays below the two-row spacing
@@ -245,6 +258,16 @@ namespace Hourglass.Gameplay.Board
             float heapTarget = Time.time < _heapUntil ? 1f : 0f;
             _heap = Mathf.MoveTowards(_heap, heapTarget, HeapSettleSpeed * Time.deltaTime);
 
+            // A tilted glass: the free surface slumps towards the lower wall, up to the angle of repose; past
+            // ~100 degrees (mid-flip) it fades out, the flow after the flip takes over.
+            Vector3 upLocal = _body.InverseTransformDirection(Vector3.up);
+            float tilt = Mathf.Atan2(upLocal.x, upLocal.y) * Mathf.Rad2Deg; // +: turned anticlockwise
+            float slumpAngle = Mathf.Clamp(Mathf.Abs(tilt) - ReposeAngle, 0f, MaxSlumpAngle)
+                * Mathf.InverseLerp(140f, 100f, Mathf.Abs(tilt));
+            float slump = Mathf.Tan(slumpAngle * Mathf.Deg2Rad) * Mathf.Sign(tilt);
+            bool spilling = Time.time < _spillUntil && Mathf.Abs(tilt) > 30f;
+            Color spill = linear ? _spillColor.linear : _spillColor;
+
             bool streaming = streamUnit >= 0 && upBase > y + 0.01f;
             _block ??= new MaterialPropertyBlock(); // not serialized: lost on a script reload during Play Mode
             _block.SetFloat(CountId, _slots.Count);
@@ -257,6 +280,11 @@ namespace Hourglass.Gameplay.Board
             _block.SetFloat(StreamTopId, upBase);
             _block.SetFloat(StreamBottomId, y - 0.05f); // a little into the heap, under its tip
             _block.SetVector(StreamColorId, streaming ? _colors[streamUnit] : Vector4.zero);
+            _block.SetFloat(SlumpId, slump);
+            _block.SetFloat(SpillId, spilling ? 1f : 0f);
+            _block.SetFloat(SpillSideId, tilt > 0f ? -1f : 1f); // the lower wall: local -x when turned anticlockwise
+            _block.SetFloat(SpillFromId, y);
+            _block.SetVector(SpillColorId, new Vector4(spill.r, spill.g, spill.b, 1f));
             _content.SetPropertyBlock(_block);
         }
 
@@ -379,9 +407,30 @@ namespace Hourglass.Gameplay.Board
             _body.localScale = Vector3.one;
         }
 
+        /// <summary>Draws this glass above the others while it flies over them to pour.</summary>
+        public void SetOnTop(bool onTop)
+        {
+            if (_group != null)
+            {
+                _group.sortingOrder = onTop ? OnTopOrder : Index;
+            }
+        }
+
+        /// <summary>
+        /// Point on the mouth's rim, glass-local: <paramref name="side"/> -1 = left lip, +1 = right lip. A pour
+        /// leaves over the lower lip of the tilted glass.
+        /// </summary>
+        public static Vector3 LipLocal(int side) => new Vector3(side * MouthRadius, Height * 0.5f - 0.03f, 0f);
+
         /// <summary>Lowers the top <paramref name="count"/> of <paramref name="filled"/> units away.</summary>
         public void AnimateDrain(int filled, int count, float duration)
         {
+            if (filled > 0 && filled <= _slots.Count)
+            {
+                _spillColor = _slots[filled - 1].Color;
+                _spillUntil = Time.time + duration;
+            }
+
             for (int i = Mathf.Max(0, filled - count); i < filled && i < _slots.Count; i++)
             {
                 SandSlot slot = _slots[i];

@@ -161,9 +161,12 @@ namespace Hourglass.Gameplay.Board
             Transform st = source.transform;
             // Tilt towards the target: clockwise (negative z) when the target is to the right.
             float tilt = target.transform.position.x >= st.position.x ? -PourTilt : PourTilt;
-            Vector3 rotatedMouth = Quaternion.Euler(0f, 0f, tilt) * new Vector3(0f, GlassView.Height * 0.5f * source.Scale, 0f);
-            Vector3 desiredMouth = target.MouthWorld + Vector3.up * (0.55f * target.Scale);
-            Vector3 pourPosition = st.parent.InverseTransformPoint(desiredMouth - rotatedMouth);
+            // Sand leaves over the lower lip (the side facing the target), so that lip, not the mouth's centre,
+            // is placed just above the target's mouth and the stream falls nearly straight in.
+            int lipSide = tilt < 0f ? 1 : -1;
+            Vector3 rotatedLip = Quaternion.Euler(0f, 0f, tilt) * (GlassView.LipLocal(lipSide) * source.Scale);
+            Vector3 desiredLip = target.MouthWorld + Vector3.up * (0.6f * target.Scale);
+            Vector3 pourPosition = st.parent.InverseTransformPoint(desiredLip - rotatedLip);
             Color color = _config.SandColor(colorId);
             float pourDuration = PourDurationFor(amount);
 
@@ -172,6 +175,7 @@ namespace Hourglass.Gameplay.Board
             // Both lids open while the source glides over: sand cannot pass a closed hourglass. Each hinges on the
             // side away from the other glass, so neither lid hangs in the stream.
             bool targetOnRight = target.transform.position.x >= st.position.x;
+            source.SetOnTop(true);
             source.SetLidOpen(true, MoveToTargetDuration, hingeRight: !targetOnRight);
             target.SetLidOpen(true, MoveToTargetDuration, hingeRight: targetOnRight);
             _pourSequence = Sequence.Create()
@@ -179,15 +183,15 @@ namespace Hourglass.Gameplay.Board
                 .Group(Tween.LocalEulerAngles(source.Body, Vector3.zero, new Vector3(0f, 0f, tilt), MoveToTargetDuration, Ease.OutQuad))
                 .ChainCallback(() =>
                 {
-                    ShowRibbon(source, target, color);
+                    ShowRibbon(source, target, color, lipSide);
                     source.AnimateDrain(sourceCountBefore, amount, pourDuration);
                     target.AnimateFill(targetCountBefore, amount, colorId, pourDuration);
                 })
                 // Grains fly in a ballistic arc from the tilted mouth into the target for the whole pour.
                 .Chain(Tween.Custom(this, 0f, 1f, pourDuration, (view, _) =>
                 {
-                    view.EmitGrains(source, target, color);
-                    view.UpdateRibbon(source, target);
+                    view.EmitGrains(source, target, color, lipSide);
+                    view.UpdateRibbon(source, target, lipSide);
                 }))
                 .ChainCallback(() =>
                 {
@@ -202,6 +206,7 @@ namespace Hourglass.Gameplay.Board
                     if (source != null)
                     {
                         source.SnapToRest();
+                        source.SetOnTop(false);
                         source.SetLidOpen(false, LidCloseDuration);
                     }
 
@@ -283,14 +288,16 @@ namespace Hourglass.Gameplay.Board
             }
         }
 
-        private void EmitGrains(GlassView source, GlassView target, Color color)
+        private void EmitGrains(GlassView source, GlassView target, Color color, int lipSide)
         {
             if (source == null || target == null)
             {
                 return;
             }
 
-            Vector3 start = source.Body.TransformPoint(new Vector3(0f, GlassView.Height * 0.5f, 0f));
+            // Stray grains peel off the edges of the sheet coming over the lip.
+            Vector3 start = source.Body.TransformPoint(GlassView.LipLocal(lipSide)
+                + new Vector3(-lipSide * UnityEngine.Random.Range(0f, 0.18f), 0f, 0f));
             Vector3 end = target.MouthWorld + Vector3.down * 0.25f * target.Scale;
             float g = Physics.gravity.y * GrainGravity;
             float t = GrainFlightTime;
@@ -377,7 +384,7 @@ namespace Hourglass.Gameplay.Board
         }
 
         private const int RibbonPoints = 14;
-        private const float RibbonWidth = 0.11f;
+        private const float RibbonWidth = 0.26f; // at the lip; the falling sheet narrows as it speeds up
 
         /// <summary>The sand stream between glasses: a ribbon along the same ballistic arc the grains fly.</summary>
         private LineRenderer CreateRibbon()
@@ -388,7 +395,7 @@ namespace Hourglass.Gameplay.Board
             ribbon.useWorldSpace = true;
             ribbon.positionCount = RibbonPoints;
             ribbon.numCapVertices = 3;
-            ribbon.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.7f, 0.75f), new Keyframe(1f, 0.5f));
+            ribbon.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.25f, 0.62f), new Keyframe(1f, 0.38f));
             ribbon.sortingOrder = 100;
             ribbon.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             ribbon.receiveShadows = false;
@@ -396,7 +403,7 @@ namespace Hourglass.Gameplay.Board
             return ribbon;
         }
 
-        private void ShowRibbon(GlassView source, GlassView target, Color color)
+        private void ShowRibbon(GlassView source, GlassView target, Color color, int lipSide)
         {
             Color head = Color.Lerp(color, Color.white, 0.15f);
             _ribbon.colorGradient = new Gradient
@@ -405,18 +412,19 @@ namespace Hourglass.Gameplay.Board
                 alphaKeys = new[] { new GradientAlphaKey(0.95f, 0f), new GradientAlphaKey(0.75f, 1f) }
             };
             _ribbon.enabled = true;
-            UpdateRibbon(source, target);
+            UpdateRibbon(source, target, lipSide);
         }
 
         /// <summary>Re-traces the arc every frame: the source glass is still tilting while it pours.</summary>
-        private void UpdateRibbon(GlassView source, GlassView target)
+        private void UpdateRibbon(GlassView source, GlassView target, int lipSide)
         {
             if (source == null || target == null || !_ribbon.enabled)
             {
                 return;
             }
 
-            Vector3 start = source.Body.TransformPoint(new Vector3(0f, GlassView.Height * 0.5f, 0f));
+            // The sheet's centre sits a little inside the lip, so its wide head covers the rim.
+            Vector3 start = source.Body.TransformPoint(GlassView.LipLocal(lipSide) + new Vector3(-lipSide * 0.08f, 0f, 0f));
             Vector3 end = target.MouthWorld + Vector3.down * 0.25f * target.Scale;
             float g = Physics.gravity.y * GrainGravity;
             float flight = GrainFlightTime;

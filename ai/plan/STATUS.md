@@ -7,9 +7,9 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 | Field | Value |
 |---|---|
 | In progress | — |
-| Last closed step | M7.3c lids hinge away from the other glass, DEV "Board speed", 82/82 tests, frozen-frame checks both ways, 2026-11-26 |
+| Last closed step | M7.3d pour over the lip (slumping surface, spill tongue, sheet stream, source drawn on top), 82/82 tests, frozen frames both ways, 2026-11-26 |
 | Blockers | Push is the user's (AGENTS.md rule 4). |
-| HEAD | `main` = M7.3c commit; `gh-pages` = M7.1 build (2.5D shell, sprite sand); both local, unpushed |
+| HEAD | `main` = M7.3d commit; `gh-pages` = M7.1 build (2.5D shell, sprite sand); both local, unpushed |
 | Left uncommitted | nothing |
 | Session | 2026-11-26, Claude Code (desktop), orchestrator, autonomous mode (D07) |
 

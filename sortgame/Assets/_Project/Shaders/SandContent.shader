@@ -6,6 +6,10 @@
 //   _Colors[k]  colour of unit k (shared by both stacks)
 //   _Heap       0..1, raises the lower stack's surface into a cone while sand lands on it
 //   _StreamOn/_StreamTop/_StreamBottom/_StreamColor  the thin stream through the neck
+//   _Slump      slope of the lower stack's free surface in a tilted glass (local dy/dx; the sand slides
+//               towards the lower wall, never steeper than the angle of repose)
+//   _Spill/_SpillSide/_SpillFrom/_SpillColor  the tongue of sand running along the lower wall to the lip
+//               while the glass pours
 // The shader reproduces the 2.5D camera of the Blender renders (looking down TILT degrees): layer boundaries are
 // the front arcs of tilted circles, a stack's top shows as an ellipse, side light follows the hourglass profile.
 Shader "Hourglass/SandContent"
@@ -39,6 +43,7 @@ Shader "Hourglass/SandContent"
             #define TILT_SIN 0.1392
             #define HEAP_HEIGHT 0.22
             #define STREAM_HALF 0.035
+            #define MOUTH_Y 1.68
 
             float _Count;
             float _Tops[MAX_LAYERS];
@@ -50,6 +55,11 @@ Shader "Hourglass/SandContent"
             float _StreamTop;
             float _StreamBottom;
             float4 _StreamColor;
+            float _Slump;
+            float _Spill;
+            float _SpillSide;
+            float _SpillFrom;
+            float4 _SpillColor;
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 local : TEXCOORD0; };
@@ -98,7 +108,7 @@ Shader "Hourglass/SandContent"
             float LayerTop(bool upper, int k) { return upper ? _UpTops[k] : _Tops[k]; }
 
             // Shades one stack (lower: from the floor; upper: from _UpBase). Returns coverage in alpha; 0 = miss.
-            float Stack(float x, float y, float fwy, bool upper, int count, float heap, out float3 color, out float brightness)
+            float Stack(float x, float y, float fwy, bool upper, int count, float heap, float slump, out float3 color, out float brightness)
             {
                 color = 0;
                 brightness = 0;
@@ -125,8 +135,9 @@ Shader "Hourglass/SandContent"
 
                 float rt = Radius(top);
                 float cone = heap * HEAP_HEIGHT * saturate(1.0 - abs(x) / rt);
-                float frontTop = top - ArcOffset(top, x);
-                float backTop = top + ArcOffset(top, x) + cone;
+                float surface = top - slump * x; // free surface, slanted while the glass is tilted
+                float frontTop = surface - ArcOffset(top, x);
+                float backTop = surface + ArcOffset(top, x) + cone;
                 float frontBase = base - ArcOffset(base, x);
                 float alpha = saturate((backTop - y) / fwy + 0.5) * saturate((y - frontBase) / fwy + 0.5);
                 if (alpha <= 0.0)
@@ -138,7 +149,7 @@ Shader "Hourglass/SandContent"
                 {
                     // Top surface: flat (or a cone while sand lands), lit from the upper left, a soft rim at the glass.
                     float depth = saturate((y - frontTop) / max(backTop - frontTop, 1e-4));
-                    float2 e = float2(x / rt, (y - top) / (rt * TILT_SIN));
+                    float2 e = float2(x / rt, (y - surface) / (rt * TILT_SIN));
                     brightness = 1.0 - 0.07 * depth - 0.10 * saturate(x / rt) - 0.16 * heap * clamp(x / rt, -1.0, 1.0);
                     brightness *= lerp(1.0, 0.86, smoothstep(0.75, 1.0, length(e)) * (1.0 - heap));
                     color = _Colors[topLayer].rgb;
@@ -200,10 +211,25 @@ Shader "Hourglass/SandContent"
 
                 float3 color;
                 float brightness;
-                float alpha = Stack(x, y, fw.y, true, count, 0.0, color, brightness);
+                float alpha = Stack(x, y, fw.y, true, count, 0.0, 0.0, color, brightness);
                 if (alpha <= 0.0)
                 {
-                    alpha = Stack(x, y, fw.y, false, count, _Heap, color, brightness);
+                    alpha = Stack(x, y, fw.y, false, count, _Heap, _Slump, color, brightness);
+                }
+
+                // While pouring, a tongue of sand runs from the slumped surface along the lower wall to the lip,
+                // where the stream outside the glass takes over.
+                if (alpha <= 0.0 && _Spill > 0.5 && y < MOUTH_Y && y > _SpillFrom - _Slump * x - 0.03)
+                {
+                    float toWall = Radius(y) - x * _SpillSide; // distance from the lower wall
+                    float width = 0.11 + 0.025 * sin(y * 23.0 - _Time.y * 40.0);
+                    float tongue = saturate((width - toWall) / fw.x);
+                    if (tongue > 0.0)
+                    {
+                        alpha = tongue;
+                        color = _SpillColor.rgb;
+                        brightness = 0.80 + 0.14 * frac(y * 7.0 - _Time.y * 9.0) - 0.12 * saturate(toWall / width);
+                    }
                 }
 
                 // The stream through the neck: a thin wavering column from the upper stack down to the lower one.
