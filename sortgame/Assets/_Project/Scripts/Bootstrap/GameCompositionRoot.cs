@@ -54,7 +54,7 @@ namespace Hourglass.Bootstrap
             builder.Register(_ => new PlayerPrefsSaveStorage(), Lifetime.Singleton).As<ISaveStorage>();
             builder.Register(_ => config.Economy.ToRules(), Lifetime.Singleton);
             builder.Register(r => new PlayerProfile(r.Resolve<ISaveStorage>(), r.Resolve<IClock>(), r.Resolve<EconomyRules>(),
-                config.Levels.Count), Lifetime.Singleton);
+                config.Levels.Count, TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow)), Lifetime.Singleton);
             builder.Register(_ => new InterstitialPolicy(config.Ads.GraceLevels, config.Ads.LevelsBetween,
                 TimeSpan.FromSeconds(config.Ads.MinSecondsBetween)), Lifetime.Singleton);
 

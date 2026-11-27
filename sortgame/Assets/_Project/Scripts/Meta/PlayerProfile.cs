@@ -1,4 +1,5 @@
 using System;
+using Hourglass.Meta.Daily;
 using Hourglass.Meta.Economy;
 using Hourglass.Meta.Lives;
 using Hourglass.Meta.Progress;
@@ -25,10 +26,21 @@ namespace Hourglass.Meta
         public int SessionCount { get; private set; }
         public bool IsFirstSession => SessionCount <= 1;
 
+        // The meta hub (spec 09).
+        public DayClock Days { get; }
+        public DailyRewardCalendar DailyReward { get; }
+        public DailyQuests Quests { get; }
+        public SandJar Jar { get; }
+        public SandSprint Sprint { get; }
+        public DailyLevel DailyLevel { get; }
+        public FreeGifts Gifts { get; }
+        public StarterOffer Starter { get; }
+
         /// <summary>Raised when No-Ads is granted.</summary>
         public event Action NoAdsGranted;
 
-        public PlayerProfile(ISaveStorage storage, IClock clock, EconomyRules rules, int levelCount)
+        /// <param name="utcOffset">The device's offset from UTC, so a "day" is the player's local day.</param>
+        public PlayerProfile(ISaveStorage storage, IClock clock, EconomyRules rules, int levelCount, TimeSpan utcOffset = default)
         {
             _storage = storage ?? throw new ArgumentNullException(nameof(storage));
             Rules = rules ?? throw new ArgumentNullException(nameof(rules));
@@ -48,6 +60,16 @@ namespace Hourglass.Meta
             NoAds = data.noAds;
             TutorialSeen = data.tutorialSeen;
             SessionCount = data.sessionCount;
+
+            Days = new DayClock(clock, utcOffset);
+            DailyReward = new DailyRewardCalendar(Days, data.dailyClaims, data.dailyLastClaimDay);
+            Quests = new DailyQuests(Days, data.questDay, data.questProgress, data.questClaimed, data.questBonusClaimed);
+            Jar = new SandJar(data.jarCoins);
+            Sprint = new SandSprint(data.sprintWins, data.sprintBest);
+            DailyLevel = new DailyLevel(Days, data.dailyLevelLastDay, data.dailyLevelStreak);
+            Gifts = new FreeGifts(Days, new DateTime(data.giftLastTicks, DateTimeKind.Utc), data.adCoinsLastDay);
+            Starter = new StarterOffer(clock, data.starterOpenedTicks == 0 ? default : new DateTime(data.starterOpenedTicks, DateTimeKind.Utc),
+                data.starterPurchased);
         }
 
         /// <summary>Counts a new app session (call once at startup) and saves.</summary>
@@ -91,7 +113,22 @@ namespace Hourglass.Meta
                 bestStars = new System.Collections.Generic.List<int>(Progress.AllBestStars),
                 noAds = NoAds,
                 tutorialSeen = TutorialSeen,
-                sessionCount = SessionCount
+                sessionCount = SessionCount,
+                dailyClaims = DailyReward.Claims,
+                dailyLastClaimDay = DailyReward.LastClaimDay,
+                questDay = Quests.Day,
+                questProgress = new System.Collections.Generic.List<int>(Quests.RawProgress),
+                questClaimed = new System.Collections.Generic.List<bool>(Quests.RawClaimed),
+                questBonusClaimed = Quests.BonusClaimed,
+                jarCoins = Jar.Coins,
+                sprintWins = Sprint.Wins,
+                sprintBest = Sprint.Best,
+                dailyLevelLastDay = DailyLevel.LastSolvedDay,
+                dailyLevelStreak = DailyLevel.Streak,
+                giftLastTicks = Gifts.LastGiftUtc.Ticks,
+                adCoinsLastDay = Gifts.LastAdDay,
+                starterOpenedTicks = Starter.OpenedUtc == default ? 0 : Starter.OpenedUtc.Ticks,
+                starterPurchased = Starter.Purchased
             };
             _storage.Save(data);
         }

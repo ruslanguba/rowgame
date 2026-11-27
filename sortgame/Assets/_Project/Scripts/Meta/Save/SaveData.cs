@@ -10,7 +10,7 @@ namespace Hourglass.Meta.Save
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         public int version = CurrentVersion;
         public int coins;
@@ -24,6 +24,23 @@ namespace Hourglass.Meta.Save
         public bool noAds;
         public bool tutorialSeen;
         public int sessionCount;
+
+        // Version 2: the meta hub (spec 09). Zero / empty means "never" or "nothing yet", so older saves load as is.
+        public int dailyClaims;
+        public int dailyLastClaimDay;
+        public int questDay;
+        public List<int> questProgress = new List<int>();
+        public List<bool> questClaimed = new List<bool>();
+        public bool questBonusClaimed;
+        public int jarCoins;
+        public int sprintWins;
+        public int sprintBest;
+        public int dailyLevelLastDay;
+        public int dailyLevelStreak;
+        public long giftLastTicks;
+        public int adCoinsLastDay;
+        public long starterOpenedTicks;
+        public bool starterPurchased;
     }
 
     /// <summary>Where the save lives (PlayerPrefs in the game, memory in tests).</summary>
