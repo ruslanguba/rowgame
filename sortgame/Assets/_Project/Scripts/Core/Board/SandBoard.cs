@@ -4,9 +4,10 @@ using System.Collections.Generic;
 namespace Hourglass.Core.Board
 {
     /// <summary>
-    /// The puzzle state: a row of glasses, each a stack of sand units (colour ids, bottom to top).
-    /// Colour 0 means "no sand". Every glass has the same capacity. Mutable on purpose: the solver and the
-    /// session clone it explicitly when they need a snapshot.
+    /// The puzzle state: a row of glasses, each a stack of units (colour ids, bottom to top). Colour 0 means "no
+    /// sand". Every glass has the same capacity. Units can be sand or liquid (<see cref="Materials"/>); a glass is
+    /// always settled by density, which for sand-only glasses is simply the order the sand landed in.
+    /// Mutable on purpose: the solver and the session clone it explicitly when they need a snapshot.
     /// </summary>
     public sealed class SandBoard
     {
@@ -54,6 +55,7 @@ namespace Hourglass.Core.Board
                 cells[i] = (byte)color;
             }
 
+            Materials.Settle(cells, colors.Count);
             _layers.Add(cells);
             _counts.Add(colors.Count);
             _flippable.Add(flippable);
@@ -132,7 +134,11 @@ namespace Hourglass.Core.Board
                 return false;
             }
 
-            return IsEmpty(to) || TopColor(to) == TopColor(from);
+            // The run must come to rest on the floor or on its own colour. On sand-only boards that is the top
+            // of the target (the classic rule); a heavier liquid can slide under lighter ones to reach its colour.
+            int color = TopColor(from);
+            int landing = Materials.LandingIndex(_layers[to], _counts[to], color);
+            return landing == 0 || _layers[to][landing - 1] == color;
         }
 
         /// <summary>How many units a pour would move: the top run, limited by free space.</summary>
@@ -156,6 +162,7 @@ namespace Hourglass.Core.Board
             }
 
             _counts[to] += amount;
+            Materials.Settle(target, _counts[to]);
             for (int i = 0; i < amount; i++)
             {
                 _layers[from][_counts[from] - 1 - i] = NoColor;
@@ -165,7 +172,10 @@ namespace Hourglass.Core.Board
             return amount;
         }
 
-        /// <summary>A flip is legal when it changes the glass: flippable and not a palindrome of colours.</summary>
+        /// <summary>
+        /// A flip is legal when it changes the glass: flippable, and the turned-over glass, once settled, differs
+        /// (a palindrome of sand never changes; liquids float back up, so only the sand below them can).
+        /// </summary>
         public bool CanFlip(int glass)
         {
             if (glass < 0 || glass >= GlassCount || !_flippable[glass] || _counts[glass] < 2)
@@ -175,9 +185,16 @@ namespace Hourglass.Core.Board
 
             byte[] cells = _layers[glass];
             int count = _counts[glass];
-            for (int i = 0; i < count / 2; i++)
+            var turned = new byte[count];
+            for (int i = 0; i < count; i++)
             {
-                if (cells[i] != cells[count - 1 - i])
+                turned[i] = cells[count - 1 - i];
+            }
+
+            Materials.Settle(turned, count);
+            for (int i = 0; i < count; i++)
+            {
+                if (turned[i] != cells[i])
                 {
                     return true;
                 }
@@ -186,7 +203,7 @@ namespace Hourglass.Core.Board
             return false;
         }
 
-        /// <summary>Turns the glass over: the layer order reverses.</summary>
+        /// <summary>Turns the glass over: the sand order reverses, liquids float back up by density.</summary>
         public bool Flip(int glass)
         {
             if (!CanFlip(glass))
@@ -195,6 +212,7 @@ namespace Hourglass.Core.Board
             }
 
             Array.Reverse(_layers[glass], 0, _counts[glass]);
+            Materials.Settle(_layers[glass], _counts[glass]);
             return true;
         }
 

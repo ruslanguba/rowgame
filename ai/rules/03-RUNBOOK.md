@@ -32,7 +32,11 @@ git -C C:\Belka\rowgame config user.email   # must be 122637366+ruslanguba@users
 If any step can't run: `UNVERIFIED: <which step, why>`.
 
 ## 4. Levels and solver
-_Filled in at M2: generator menu path, validator command, how to regenerate and re-validate all shipped levels._
+- **Curve:** one row per level in `Editor/LevelCurve.cs` (colours, empty glasses, flips, wet glasses, slack, min-move range, flip-required). Rationale in `docs/GDD.md` §4.
+- **Generate:** `Hourglass > Levels > Generate All (seeded)`. An editor-update job, one level per tick; seeds depend only on the level index, so unchanged rows reproduce the same levels. The whole catalog is written at the end, so a script reload during the job loses the run: **do not touch files under `sortgame/` while it runs.** A level with a strict row (a high min-move floor) can block the editor for many minutes inside its tick; progress goes to `sortgame/Logs/Editor.log` (`[LevelTools] Lxx ...`).
+- **Store solutions:** `Hourglass > Levels > Store Solutions` (also an update job) writes one shortest solution per level; hints on that path are instant. The generator writes solutions too; re-run this after editing levels by hand.
+- **Validate:** run the `ShippedLevelsTests` test job (solvable, stored minimum still matches, move limit ≥ minimum, stored solution replays in exactly `MinMoves`). The menu `Validate All` does the same synchronously; do not call it through MCP (D10).
+- **Solver:** `Core/Solver/SandSolver.cs`, BFS over packed glass codes; ~150k states/s in the editor. The rules mirror `SandBoard`; the stored minimums and the replay tests keep the two in step.
 
 ## 5. WebGL build and publish
 - **Build:** `Hourglass > Build > WebGL`. It only queues the build on a one-shot `EditorApplication.update` hook and returns, so it is safe through MCP. Watch `sortgame/Logs/Editor.log` for `[BuildTool] WebGL build succeeded.` and the size table.

@@ -46,9 +46,15 @@ namespace Hourglass.Core.Solver
         private const uint FlipBit = 1u << 27;
 
         private readonly int _maxNodes;
+        private readonly bool _slideUnder;
 
-        public SandSolver(int maxNodes = DefaultMaxNodes)
+        /// <param name="allowSlideUnder">
+        /// False = classic rules: a pour must land on top of a matching colour, liquids never slide under lighter
+        /// ones. The generator solves both ways to find levels that need the slide-under move.
+        /// </param>
+        public SandSolver(int maxNodes = DefaultMaxNodes, bool allowSlideUnder = true)
         {
+            _slideUnder = allowSlideUnder;
             if (maxNodes < 1)
             {
                 throw new ArgumentOutOfRangeException(nameof(maxNodes));
@@ -92,7 +98,7 @@ namespace Hourglass.Core.Solver
                 {
                     for (int to = 0; to < glasses; to++)
                     {
-                        if (!CanPour(current, from, to, capacity))
+                        if (!CanPour(current, from, to, capacity, _slideUnder))
                         {
                             continue;
                         }
@@ -181,7 +187,7 @@ namespace Hourglass.Core.Solver
             return true;
         }
 
-        private static bool CanPour(uint[] codes, int from, int to, int capacity)
+        private static bool CanPour(uint[] codes, int from, int to, int capacity, bool slideUnder)
         {
             if (from == to)
             {
@@ -196,7 +202,62 @@ namespace Hourglass.Core.Solver
                 return false;
             }
 
-            return targetCount == 0 || Top(target) == Top(source);
+            int color = Top(source);
+            if (!slideUnder)
+            {
+                return targetCount == 0 || Top(target) == color;
+            }
+
+            // Same landing rule as SandBoard.CanPour: rest on the floor or on the run's own colour.
+            int density = Materials.Density(color);
+            int landing = 0;
+            while (landing < targetCount && Materials.Density(ColorAt(target, landing)) >= density)
+            {
+                landing++;
+            }
+
+            return landing == 0 || ColorAt(target, landing - 1) == color;
+        }
+
+        private static bool HasLiquid(uint code)
+        {
+            int count = Count(code);
+            for (int i = 0; i < count; i++)
+            {
+                if (Materials.IsLiquid(ColorAt(code, i)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        [ThreadStatic] private static byte[] s_cells;
+
+        /// <summary>Settles a packed glass by density (see <see cref="Materials.Settle"/>); sand-only glasses are untouched.</summary>
+        private static uint Settle(uint code)
+        {
+            if (!HasLiquid(code))
+            {
+                return code;
+            }
+
+            int count = Count(code);
+            byte[] cells = s_cells ??= new byte[SandBoard.MaxCapacity];
+            for (int i = 0; i < count; i++)
+            {
+                cells[i] = (byte)ColorAt(code, i);
+            }
+
+            Materials.Settle(cells, count);
+            uint settled = code & ~0xFFFFFFu;
+            for (int i = 0; i < count; i++)
+            {
+                settled |= (uint)cells[i] << (4 * i);
+            }
+
+            return settled;
         }
 
         private static void Pour(uint[] codes, int from, int to, int capacity)
@@ -215,27 +276,10 @@ namespace Hourglass.Core.Solver
             }
 
             codes[from] = (source & ~CountMask) | ((uint)(sourceCount - amount) << 24);
-            codes[to] = (target & ~CountMask) | ((uint)(targetCount + amount) << 24);
+            codes[to] = Settle((target & ~CountMask) | ((uint)(targetCount + amount) << 24));
         }
 
-        private static bool CanFlip(uint code)
-        {
-            int count = Count(code);
-            if ((code & FlipBit) == 0 || count < 2)
-            {
-                return false;
-            }
-
-            for (int i = 0; i < count / 2; i++)
-            {
-                if (ColorAt(code, i) != ColorAt(code, count - 1 - i))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        private static bool CanFlip(uint code) => (code & FlipBit) != 0 && Count(code) >= 2 && Flip(code) != code;
 
         private static uint Flip(uint code)
         {
@@ -246,7 +290,7 @@ namespace Hourglass.Core.Solver
                 flipped |= (uint)ColorAt(code, i) << (4 * (count - 1 - i));
             }
 
-            return flipped;
+            return Settle(flipped); // liquids float back up
         }
 
         private static int PackMove(MoveKind kind, int from, int to) => ((int)kind << 16) | (from << 8) | to;
