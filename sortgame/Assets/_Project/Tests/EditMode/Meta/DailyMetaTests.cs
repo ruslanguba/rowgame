@@ -2,6 +2,7 @@ using System;
 using Hourglass.Meta;
 using Hourglass.Meta.Daily;
 using Hourglass.Meta.Economy;
+using Hourglass.Meta.Progress;
 using Hourglass.Tests.Fakes;
 using NUnit.Framework;
 
@@ -221,6 +222,34 @@ namespace Hourglass.Tests.Meta
         }
 
         [Test]
+        public void Shelf_FillsALayerPerWonLevel_AndPaysTheChestOnce()
+        {
+            var progress = new ProgressService(25, 0, null);
+            var shelf = new SandArtShelf(progress, 0);
+            Assert.That(shelf.ChapterCount, Is.EqualTo(3));
+            Assert.That(shelf.Length(2), Is.EqualTo(5), "the last chapter holds the remainder");
+
+            for (int level = 0; level < SandArtShelf.ChapterSize - 1; level++)
+            {
+                progress.Complete(level, 10, 10, 20);
+            }
+
+            Assert.That(shelf.Filled(0), Is.EqualTo(9));
+            Assert.That(shelf.CanClaim(0), Is.False);
+            Assert.That(shelf.Current, Is.EqualTo(0));
+
+            progress.Complete(9, 10, 10, 20);
+            progress.Complete(10, 10, 10, 20);
+            Assert.That(shelf.Current, Is.EqualTo(0), "an unopened full bottle stays in front");
+            Assert.That(shelf.TryClaim(0, _wallet, _boosters, out Reward chest), Is.True);
+            Assert.That(chest.Coins, Is.EqualTo(SandArtShelf.ChestReward.Coins));
+            Assert.That(shelf.TryClaim(0, _wallet, _boosters, out _), Is.False, "one chest per bottle");
+            Assert.That(shelf.Current, Is.EqualTo(1));
+            Assert.That(shelf.IsLayerFilled(1, 0), Is.True);
+            Assert.That(shelf.IsLayerFilled(1, 1), Is.False);
+        }
+
+        [Test]
         public void Profile_SavesAndLoadsTheHubState()
         {
             var storage = new InMemorySaveStorage();
@@ -231,6 +260,12 @@ namespace Hourglass.Tests.Meta
             profile.Sprint.OnWin(profile.Wallet, profile.Boosters);
             profile.Quests.Report(profile.Quests.Quest(0).Kind);
             profile.Starter.OnLevelWon(StarterOffer.UnlockLevel);
+            for (int level = 0; level < SandArtShelf.ChapterSize; level++)
+            {
+                profile.Progress.Complete(level, 10, 10, 20);
+            }
+
+            profile.Shelf.TryClaim(0, profile.Wallet, profile.Boosters, out _);
             profile.Save();
 
             var loaded = new PlayerProfile(storage, _clock, rules, 30);
@@ -241,6 +276,7 @@ namespace Hourglass.Tests.Meta
             Assert.That(loaded.Sprint.Wins, Is.EqualTo(1));
             Assert.That(loaded.Quests.Progress(0), Is.EqualTo(1));
             Assert.That(loaded.Starter.IsOpen, Is.True);
+            Assert.That(loaded.Shelf.IsClaimed(0), Is.True);
         }
     }
 }

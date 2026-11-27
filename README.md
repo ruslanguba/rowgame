@@ -16,7 +16,9 @@ A hybrid-casual sort puzzle prototype built in Unity 6 with an AI-agent pipeline
 - **30 levels**, generated from seeds along a difficulty curve: more colours, fewer empty glasses, flips that become necessary, "wet sand" glasses that cannot flip, and less slack. A BFS solver proves every level solvable and stores its minimum move count.
 - **Onboarding without text walls:** levels 1–2 show a hand pointing at the solver's next optimal move; level 3 shows one line about the move limit.
 - **Boosters:** Undo, Extra Glass, and Hint (the solver's best next move from the current state).
-- **Meta:** coins, 3 stars per level, 5 lives refilling every 20 minutes, a level map, progress saved to PlayerPrefs.
+- **Meta hub ([spec 09](ai/specs/09-meta-hub.md)):** one counter strip over Shop / Home / Events tabs. Home shows the chapter's sand-art bottle, filled one coloured layer per won level (a full bottle pays a chest), and one "Level N" button; the level path opens as an overlay. Shop: starter offer, free gifts, the Sand Jar piggy bank, boosters for coins, coins and No Ads. Events: a 7-day calendar, daily quests, the Level of the Day with a streak, and the Sand Sprint (wins in a row). Coins, 3 stars per level, 5 lives refilling every 20 minutes; everything saved to PlayerPrefs.
+
+![Meta hub: Shop, Home and Events](docs/media/meta-hub.jpg)
 - **Experimental: Density.** Five lab levels (DEV panel → "Lab: density levels") add water and oil that settle by density: water slides under oil. None of them can be solved with classic rules; see [ai/specs/08-density.md](ai/specs/08-density.md).
 - **Controls:** mouse or touch (Input System). Portrait 1080×1920; desktop browsers get a centred 9:16 frame.
 - **Look and feel (2.5D):** Blender-rendered glass, brass and wood over sand drawn by a shader. The sand has volume, piles into a heap as it lands, slumps when a glass tilts, pours over the lower lip in a falling sheet that reaches the sand in the other glass, and runs through the neck after a flip. Lids hinge open for a pour.
@@ -25,9 +27,9 @@ A hybrid-casual sort puzzle prototype built in Unity 6 with an AI-agent pipeline
 **Monetization stubs** behind interfaces, with fakes and an on-screen **DEV panel**:
 - **Rewarded:** continue (+5 moves), free booster, refill lives, double reward.
 - **Interstitial** after wins, with a grace period of the first 5 levels, then at most every 3 wins and never within 60 s of another ad, never after a paid continue, never with No-Ads.
-- **IAP shop:** No Ads, two coin packs, a booster pack.
+- **IAP shop:** No Ads, two coin packs, a booster pack, the Sand Jar ($1.99 once it holds 500 coins), a one-time starter pack.
 
-**Analytics** (`IAnalytics`) logs every event a marketability or retention test needs: `session_start`, `level_start`, `level_complete`, `level_fail`, `booster_used`, `rewarded_offer_shown`, `rewarded_offer_accepted`, `interstitial_shown`, `shop_opened`, `iap_click`, `lives_empty`, with parameters. Full design: **[docs/GDD.md](docs/GDD.md)**.
+**Analytics** (`IAnalytics`) logs every event a marketability or retention test needs: `session_start`, `level_start`, `level_complete`, `level_fail`, `booster_used`, `rewarded_offer_shown`, `rewarded_offer_accepted`, `interstitial_shown`, `shop_opened`, `iap_click`, `lives_empty`, plus the hub's `hub_tab_opened`, `daily_reward_claimed`, `quest_completed`, `quest_reward_claimed`, `daily_level_start`, `daily_level_complete`, `sprint_milestone`, `jar_broken`, `offer_shown`, `offer_purchased`, `free_gift_claimed`, with parameters. Full design: **[docs/GDD.md](docs/GDD.md)**.
 
 **Test plan** in the shape of a hybrid-casual R&D pipeline:
 - marketability: flip creatives vs a plain-pour control; go at CPI ≤ $1.50, IPM ≥ 13, CTR ≥ 4%;

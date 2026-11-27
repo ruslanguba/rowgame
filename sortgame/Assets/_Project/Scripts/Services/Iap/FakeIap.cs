@@ -18,7 +18,9 @@ namespace Hourglass.Services.Iap
             new IapProduct(IapProducts.NoAds, "No Ads", "$2.99", "Removes interstitial ads forever"),
             new IapProduct(IapProducts.CoinsSmall, "Pouch of Coins", "$1.99", "600 coins"),
             new IapProduct(IapProducts.CoinsLarge, "Chest of Coins", "$4.99", "2000 coins"),
-            new IapProduct(IapProducts.BoosterPack, "Booster Pack", "$2.99", "5 Undo, 3 Extra Glass, 5 Hints")
+            new IapProduct(IapProducts.BoosterPack, "Booster Pack", "$2.99", "5 Undo, 3 Extra Glass, 5 Hints"),
+            new IapProduct(IapProducts.SandJar, "Sand Jar", "$1.99", "Every coin in the jar"),
+            new IapProduct(IapProducts.StarterPack, "Starter Pack", "$4.99", "1000 coins, 3 Undo, 2 Extra Glass, 3 Hints")
         };
 
         public bool SimulateFailure { get; set; }

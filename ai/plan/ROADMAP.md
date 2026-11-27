@@ -66,6 +66,14 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M11.2** Late curve re-tuned (L25–26 floor 19, L28 breather, finale 25 moves).
 - [x] **M11.3** Aspect ratios checked in the editor: tablet 3:4, tall phone 9:20, portrait 9:16 (`docs/media/aspect-ratios.jpg`); the board's top inset raised so the coins pill never overlaps a glass on tablets.
 
+## M12 — Meta hub (spec 09)
+- [x] **M12.1** Meta services, engine-free and tested with a fake clock: local day, 7-day calendar, daily quests, Sand Jar, Sand Sprint, Level of the Day, free gifts, starter offer; save v2.
+- [x] **M12.2** Hub UI: one counter strip, Shop / Home / Events tabs with badges. Home is one hero object and one action (the chapter's sand-art bottle, "Level N"); the level path became an overlay (D21).
+- [x] **M12.3** Hooks: quests from pours, flips, filled glasses, boosters and wins; jar and sprint on wins, sprint reset on a lost life; starter offer after L10; IAP products for the jar and the starter pack; analytics events of spec 09.
+- [x] **M12.4** Level of the Day as a side mode next to the lab (D22): free, no lives or stars, boosters cost as usual; reward and streak on a win.
+- [ ] **M12.5** Own Level of the Day pool (~14 levels from mid-curve rows, seed base 900 000); until then L11–L30 stand in (D22).
+- [ ] **M12.6** UI illustrations: `ai/art/ORDER-01-ui.md` goes to an image generator; the agent checks the delivery (size, alpha, margins) and wires the sprites with the procedural icons as fallback.
+
 ## Next
 - [x] **M8 (spike)** Density (D16, D20, spec 08): rules in Core with tests, the generator's "needs the slide" constraint, 5 lab levels (all unsolvable with classic rules), liquid visuals, lab mode behind the DEV panel. Kill criterion 1 not met; criterion 2 waits for a playtest.
 - [ ] **M5 (proposed)** Android port: safe area, back button, save on pause, real vibration, icon, AAB settings, hint cost on low-end phones. iOS only with a Mac or cloud build.

@@ -35,6 +35,7 @@ namespace Hourglass.Meta
         public DailyLevel DailyLevel { get; }
         public FreeGifts Gifts { get; }
         public StarterOffer Starter { get; }
+        public SandArtShelf Shelf { get; }
 
         /// <summary>Raised when No-Ads is granted.</summary>
         public event Action NoAdsGranted;
@@ -70,6 +71,7 @@ namespace Hourglass.Meta
             Gifts = new FreeGifts(Days, new DateTime(data.giftLastTicks, DateTimeKind.Utc), data.adCoinsLastDay);
             Starter = new StarterOffer(clock, data.starterOpenedTicks == 0 ? default : new DateTime(data.starterOpenedTicks, DateTimeKind.Utc),
                 data.starterPurchased);
+            Shelf = new SandArtShelf(Progress, data.shelfClaimed);
         }
 
         /// <summary>Counts a new app session (call once at startup) and saves.</summary>
@@ -128,7 +130,8 @@ namespace Hourglass.Meta
                 giftLastTicks = Gifts.LastGiftUtc.Ticks,
                 adCoinsLastDay = Gifts.LastAdDay,
                 starterOpenedTicks = Starter.OpenedUtc == default ? 0 : Starter.OpenedUtc.Ticks,
-                starterPurchased = Starter.Purchased
+                starterPurchased = Starter.Purchased,
+                shelfClaimed = Shelf.ClaimedMask
             };
             _storage.Save(data);
         }

@@ -34,5 +34,6 @@ namespace Hourglass.Services.Ads
         public const string RefillLives = "refill_lives";
         public const string DoubleReward = "double_reward";
         public const string LevelEnd = "level_end";
+        public const string ShopCoins = "shop_coins";
     }
 }

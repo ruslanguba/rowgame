@@ -19,6 +19,7 @@ namespace Hourglass.UI.Flow
         public const float ReferenceHeight = 1920f;
 
         public Canvas Canvas { get; }
+        public HubScreen Hub { get; }
         public MapScreen Map { get; }
         public HudView Hud { get; }
         public TutorialView Tutorial { get; }
@@ -46,7 +47,8 @@ namespace Hourglass.UI.Flow
             events.AddComponent<InputSystemUIInputModule>();
 
             Transform root = Canvas.transform;
-            Map = new MapScreen(kit, root);
+            Hub = new HubScreen(kit, root);
+            Map = new MapScreen(kit, root); // the level path opens over the hub
             Hud = new HudView(kit, root);
             Tutorial = new TutorialView(kit, Canvas);
             Toast = new ToastView(kit, root);

@@ -11,8 +11,8 @@ using UnityEngine.UI;
 namespace Hourglass.UI.Screens
 {
     /// <summary>
-    /// Level map: a winding path of level nodes with stars, the wallet and lives, the shop and a big play
-    /// button for the next level.
+    /// The level path, opened from the hub's "Levels" button: a winding path of level nodes with stars, a back
+    /// button and a play button for the next level. The wallet and lives live on the hub's top strip.
     /// </summary>
     public sealed class MapScreen
     {
@@ -24,55 +24,37 @@ namespace Hourglass.UI.Screens
         private readonly CanvasGroup _group;
         private readonly RectTransform _content;
         private readonly ScrollRect _scroll;
-        private readonly TextMeshProUGUI _coins;
-        private readonly TextMeshProUGUI _lives;
-        private readonly TextMeshProUGUI _livesTimer;
         private readonly TextMeshProUGUI _play;
         private readonly TextMeshProUGUI _stars;
-        private readonly Image _sound;
         private readonly Transform _playButton;
         private readonly List<Node> _nodes = new List<Node>();
 
         public event Action<int> LevelClicked;
         public event Action PlayClicked;
-        public event Action ShopClicked;
-        public event Action SoundClicked;
-        public event Action LivesClicked;
+        public event Action BackClicked;
 
         public MapScreen(UiKit kit, Transform canvas)
         {
             _kit = kit;
             RectTransform root = UiKit.Stretch(UiKit.Rect("Map", canvas));
             _group = UiKit.Group(root);
+            kit.Fill(root, new Color(UiStyle.Ink.r, UiStyle.Ink.g, UiStyle.Ink.b, 0.9f), "Shade"); // over the hub behind
 
-            TextMeshProUGUI title = kit.Text(root, "Sandflip", UiStyle.Title * 1.3f, UiStyle.Paper);
+            TextMeshProUGUI title = kit.Text(root, "Levels", UiStyle.Title, UiStyle.Paper);
             title.fontStyle = FontStyles.Bold;
-            UiKit.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(900f, 120f));
-            TextMeshProUGUI subtitle = kit.Text(root, "hourglass sort", UiStyle.Body, UiStyle.Gold);
-            UiKit.Place(subtitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -235f), new Vector2(900f, 60f));
+            UiKit.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(700f, 110f));
 
-            Button lives = kit.Button(root, "5", UiStyle.PanelDark, new Vector2(300f, 96f), () => LivesClicked?.Invoke(), IconKind.Heart, UiStyle.Body, UiStyle.Accent);
-            UiKit.Place(lives.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(190f, -340f), new Vector2(300f, 96f));
-            _lives = UiKit.LabelOf(lives);
-            _livesTimer = kit.Text(root, "", UiStyle.Small, UiStyle.Paper);
-            UiKit.Place(_livesTimer.rectTransform, new Vector2(0f, 1f), new Vector2(190f, -415f), new Vector2(300f, 50f));
-
-            Button coins = kit.Button(root, "0", UiStyle.PanelDark, new Vector2(300f, 96f), () => ShopClicked?.Invoke(), IconKind.Coin, UiStyle.Body, UiStyle.Gold);
-            UiKit.Place(coins.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-190f, -340f), new Vector2(300f, 96f));
-            _coins = UiKit.LabelOf(coins);
-
-            Button sound = kit.Button(root, "Sound", UiStyle.Paper, new Vector2(190f, 84f), () => SoundClicked?.Invoke(), null, UiStyle.Small);
-            UiKit.Place(sound.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(130f, -90f), new Vector2(190f, 84f));
-            _sound = sound.GetComponent<Image>();
+            Button back = kit.Button(root, "", UiStyle.Paper, new Vector2(110f, 100f), () => BackClicked?.Invoke(), IconKind.Close);
+            UiKit.Place(back.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(110f, -130f), new Vector2(110f, 100f));
 
             _stars = kit.Text(root, "", UiStyle.Body, UiStyle.Gold);
-            UiKit.Place(_stars.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -340f), new Vector2(300f, 70f));
+            UiKit.Place(_stars.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -230f), new Vector2(400f, 70f));
 
             RectTransform viewport = UiKit.Rect("Viewport", root);
             viewport.anchorMin = new Vector2(0f, 0f);
             viewport.anchorMax = new Vector2(1f, 1f);
             viewport.offsetMin = new Vector2(40f, 330f);
-            viewport.offsetMax = new Vector2(-40f, -470f);
+            viewport.offsetMax = new Vector2(-40f, -300f);
             viewport.gameObject.AddComponent<RectMask2D>();
             Image hit = viewport.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);
@@ -123,12 +105,11 @@ namespace Hourglass.UI.Screens
             }
         }
 
-        public void Refresh(ProgressService progress, int coins, int lives, int maxLives, TimeSpan nextLife, bool muted)
+        public bool IsVisible => _group.gameObject.activeSelf && _group.blocksRaycasts;
+
+        public void Refresh(ProgressService progress)
         {
-            _coins.text = coins.ToString();
-            SetLives(lives, maxLives, nextLife);
             _stars.text = $"{progress.TotalStars} stars";
-            _sound.color = muted ? UiStyle.Muted : UiStyle.Paper;
             int current = progress.HighestUnlocked;
             _play.text = $"Level {current + 1}";
             for (int i = 0; i < _nodes.Count; i++)
@@ -155,12 +136,6 @@ namespace Hourglass.UI.Screens
             }
 
             ScrollTo(current);
-        }
-
-        public void SetLives(int lives, int maxLives, TimeSpan nextLife)
-        {
-            _lives.text = lives >= maxLives ? $"{lives} Full" : lives.ToString();
-            _livesTimer.text = lives >= maxLives ? "" : $"+1 in {UiKit.FormatTime(nextLife)}";
         }
 
         private void ScrollTo(int level)

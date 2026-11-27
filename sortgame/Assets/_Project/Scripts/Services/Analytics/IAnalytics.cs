@@ -45,5 +45,22 @@ namespace Hourglass.Services.Analytics
         public const string ShopOpened = "shop_opened";
         public const string IapClick = "iap_click";
         public const string LivesEmpty = "lives_empty";
+
+        // The meta hub (spec 09).
+        public const string HubTabOpened = "hub_tab_opened";
+        public const string DailyRewardClaimed = "daily_reward_claimed";
+        public const string QuestCompleted = "quest_completed";
+        public const string QuestRewardClaimed = "quest_reward_claimed";
+        public const string DailyLevelStart = "daily_level_start";
+        public const string DailyLevelComplete = "daily_level_complete";
+        public const string SprintMilestone = "sprint_milestone";
+        public const string JarBroken = "jar_broken";
+        public const string OfferShown = "offer_shown";
+        public const string OfferPurchased = "offer_purchased";
+        public const string FreeGiftClaimed = "free_gift_claimed";
+        public const string ShelfChestClaimed = "shelf_chest_claimed";
+        public const string DailyLevelFail = "daily_level_fail";
+        public const string SprintReset = "sprint_reset";
+        public const string BoosterBought = "booster_bought";
     }
 }

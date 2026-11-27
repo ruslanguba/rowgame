@@ -29,6 +29,21 @@ namespace Hourglass.Services.Iap
                 case IapProducts.CoinsLarge:
                     _profile.Wallet.Add(CoinsLargeAmount);
                     break;
+                case IapProducts.SandJar:
+                    if (!_profile.Jar.CanBreak)
+                    {
+                        return false;
+                    }
+
+                    _profile.Jar.Break(_profile.Wallet);
+                    break;
+                case IapProducts.StarterPack:
+                    if (!_profile.Starter.TryFulfil(_profile.Wallet, _profile.Boosters))
+                    {
+                        return false;
+                    }
+
+                    break;
                 case IapProducts.BoosterPack:
                     // Priced to beat the coin packs in value per dollar (docs/GDD.md, Monetization).
                     _profile.Boosters.Add(BoosterKind.Undo, 5);

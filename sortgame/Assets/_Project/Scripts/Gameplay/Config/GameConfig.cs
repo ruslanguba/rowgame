@@ -64,6 +64,8 @@ namespace Hourglass.Gameplay.Config
         [SerializeField] private LevelCatalog _levels;
         [SerializeField, Tooltip("Density spike levels (spec 08), played from the DEV panel only.")]
         private LevelCatalog _labLevels;
+        [SerializeField, Tooltip("Level of the Day pool (spec 09); empty = later levels of the main catalog stand in.")]
+        private LevelCatalog _dailyLevels;
         [SerializeField] private EconomySettings _economy = new EconomySettings();
         [SerializeField] private AdSettings _ads = new AdSettings();
         [SerializeField, Tooltip("Sand colours by colour id (index 0 = id 1).")]
@@ -105,6 +107,7 @@ namespace Hourglass.Gameplay.Config
 
         public LevelCatalog Levels => _levels;
         public LevelCatalog LabLevels => _labLevels;
+        public LevelCatalog DailyLevels => _dailyLevels;
         public EconomySettings Economy => _economy;
         public AdSettings Ads => _ads;
         public Color BackgroundTop => _backgroundTop;
@@ -117,6 +120,8 @@ namespace Hourglass.Gameplay.Config
 
         /// <summary>Rendered art when complete, otherwise null (procedural fallback).</summary>
         public HourglassArt HourglassArt => _hourglassArt != null && _hourglassArt.IsComplete ? _hourglassArt : null;
+
+        public int SandColorCount => _sandColors.Length;
 
         public Color SandColor(int colorId)
         {
@@ -144,6 +149,8 @@ namespace Hourglass.Gameplay.Config
         public void EditorAssignSounds(SoundBank sounds) => _sounds = sounds;
 
         public void EditorAssignLabLevels(LevelCatalog levels) => _labLevels = levels;
+
+        public void EditorAssignDailyLevels(LevelCatalog levels) => _dailyLevels = levels;
 
         public void EditorAssign(LevelCatalog levels, Font font, Material particleMaterial)
         {

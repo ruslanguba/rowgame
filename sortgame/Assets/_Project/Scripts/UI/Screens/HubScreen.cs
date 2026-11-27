@@ -1,0 +1,632 @@
+using System;
+using System.Collections.Generic;
+using Hourglass.Gameplay.Visual;
+using Hourglass.UI.Kit;
+using PrimeTween;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Hourglass.UI.Screens
+{
+    /// <summary>
+    /// The meta hub (spec 09): a top strip of counters, three tabs (Shop, Home, Events) and a bottom tab bar.
+    /// Home uses the genre's "one hero object, one action" layout: the chapter's sand-art bottle and a large
+    /// "Level N" button. Shop and Events are scrolling card lists the flow rebuilds from data.
+    /// </summary>
+    public sealed class HubScreen
+    {
+        private const float TopBarHeight = 220f;
+        private const float TabBarHeight = 210f;
+        private const float BottleWidth = 420f;
+        private const float BodyHeight = 500f;
+        private const float BottleHeight = BodyHeight + 170f;
+        private const float HeroHeight = BottleHeight + 130f; // the bottle plus the chapter bar under it
+        private const float MaxHeroScale = 1.15f;              // tall phones get a slightly bigger bottle
+
+        private readonly UiKit _kit;
+        private readonly CanvasGroup _group;
+        private readonly TextMeshProUGUI _coins;
+        private readonly TextMeshProUGUI _lives;
+        private readonly TextMeshProUGUI _livesTimer;
+        private readonly TextMeshProUGUI _stars;
+        private readonly Image _sound;
+        private readonly CanvasGroup[] _pages = new CanvasGroup[3];
+        private readonly Image[] _tabBacks = new Image[3];
+        private readonly Image[] _tabIcons = new Image[3];
+        private readonly TextMeshProUGUI[] _tabLabels = new TextMeshProUGUI[3];
+        private readonly GameObject[] _tabBadges = new GameObject[3];
+        private readonly RectTransform[] _lists = new RectTransform[2];
+        private readonly List<Transform> _listButtons = new List<Transform>();
+        private readonly List<(TextMeshProUGUI label, Func<string> text)> _live = new List<(TextMeshProUGUI, Func<string>)>();
+
+        // Home
+        private readonly TextMeshProUGUI _chapter;
+        private readonly TextMeshProUGUI _chapterProgress;
+        private readonly RectTransform _sand;
+        private readonly RectTransform _hero;
+        private readonly RectTransform _heroContent;
+        private readonly Image _progressFill;
+        private readonly Button _chest;
+        private readonly TextMeshProUGUI _play;
+        private readonly Transform _playButton;
+        private readonly GameObject _dailyBadge;
+        private readonly TextMeshProUGUI _jarLabel;
+        private readonly Image _jarFill;
+        private readonly GameObject _jarBadge;
+        private readonly GameObject _offer;
+        private readonly TextMeshProUGUI _offerTimer;
+        private readonly List<Image> _layers = new List<Image>();
+
+        public HubTab Tab { get; private set; } = HubTab.Home;
+
+        public event Action<HubTab> TabClicked;
+        public event Action PlayClicked;
+        public event Action LevelsClicked;
+        public event Action CoinsClicked;
+        public event Action LivesClicked;
+        public event Action SettingsClicked;
+        public event Action DailyClicked;
+        public event Action JarClicked;
+        public event Action OfferClicked;
+        public event Action ChestClicked;
+
+        public HubScreen(UiKit kit, Transform canvas)
+        {
+            _kit = kit;
+            RectTransform root = UiKit.Stretch(UiKit.Rect("Hub", canvas));
+            _group = UiKit.Group(root);
+
+            // Pages first, so the bars draw over a scrolled list.
+            for (int i = 0; i < _pages.Length; i++)
+            {
+                RectTransform page = UiKit.Stretch(UiKit.Rect("Page" + (HubTab)i, root), 0f, 0f, TopBarHeight, TabBarHeight);
+                _pages[i] = UiKit.Group(page);
+            }
+
+            BuildList(0, _pages[(int)HubTab.Shop].transform);
+            BuildList(1, _pages[(int)HubTab.Events].transform);
+
+            // ---- top strip: lives, stars, coins, sound
+            Button lives = kit.Button(root, "5", UiStyle.PanelDark, new Vector2(280f, 96f), () => LivesClicked?.Invoke(), IconKind.Heart, UiStyle.Body, UiStyle.Accent);
+            UiKit.Place(lives.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(170f, -110f), new Vector2(280f, 96f));
+            _lives = UiKit.LabelOf(lives);
+            _livesTimer = kit.Text(root, "", UiStyle.Small, UiStyle.Paper);
+            UiKit.Place(_livesTimer.rectTransform, new Vector2(0f, 1f), new Vector2(170f, -185f), new Vector2(300f, 50f));
+
+            Image starsPill = kit.Panel(root, UiStyle.PanelDark, 34, "Stars");
+            UiKit.Place(starsPill.rectTransform, new Vector2(0.5f, 1f), new Vector2(-10f, -110f), new Vector2(220f, 96f));
+            Image starIcon = kit.Icon(starsPill.transform, IconKind.Star, UiStyle.Gold, 56f);
+            UiKit.Place(starIcon.rectTransform, new Vector2(0f, 0.5f), new Vector2(50f, 0f), new Vector2(56f, 56f));
+            _stars = kit.Text(starsPill.transform, "0", UiStyle.Body, UiStyle.Gold);
+            UiKit.Place(_stars.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(30f, 0f), new Vector2(140f, 80f));
+
+            Button coins = kit.Button(root, "0", UiStyle.PanelDark, new Vector2(270f, 96f), () => CoinsClicked?.Invoke(), IconKind.Coin, UiStyle.Body, UiStyle.Gold);
+            UiKit.Place(coins.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-278f, -110f), new Vector2(270f, 96f));
+            _coins = UiKit.LabelOf(coins);
+            Image plus = kit.Panel(coins.transform, UiStyle.Secondary, 22, "Plus");
+            plus.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            UiKit.Place(plus.rectTransform, new Vector2(1f, 0.5f), new Vector2(-4f, 0f), new Vector2(44f, 44f));
+            plus.raycastTarget = false;
+            Image plusIcon = kit.Icon(plus.transform, IconKind.Plus, UiStyle.Paper, 32f);
+            UiKit.Place(plusIcon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(32f, 32f));
+
+            Button sound = kit.Button(root, "", UiStyle.Paper, new Vector2(92f, 92f), () => SettingsClicked?.Invoke(), IconKind.Gear);
+            UiKit.Place(sound.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-62f, -110f), new Vector2(92f, 92f));
+            _sound = sound.GetComponent<Image>();
+
+            // ---- home page
+            Transform home = _pages[(int)HubTab.Home].transform;
+            _chapter = kit.Text(home, "Chapter 1", UiStyle.Heading, UiStyle.Paper);
+            _chapter.fontStyle = FontStyles.Bold;
+            UiKit.Place(_chapter.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(700f, 80f));
+            TextMeshProUGUI shelf = kit.Text(home, "Sand Art Shelf", UiStyle.Small, UiStyle.Gold);
+            UiKit.Place(shelf.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(700f, 50f));
+
+            // The bottle and its bar live in one block that shrinks to the space between the title and the Play
+            // button, so short (tablet) and tall phones both fit.
+            _hero = UiKit.Stretch(UiKit.Rect("Hero", home), 0f, 0f, 160f, 230f);
+            _heroContent = UiKit.Place(UiKit.Rect("HeroContent", _hero), new Vector2(0.5f, 0.5f), Vector2.zero,
+                new Vector2(BottleWidth + 60f, HeroHeight));
+            RectTransform bottle = UiKit.Place(UiKit.Rect("Bottle", _heroContent), new Vector2(0.5f, 1f),
+                new Vector2(0f, -BottleHeight * 0.5f), new Vector2(BottleWidth, BottleHeight));
+            _sand = BuildBottle(bottle);
+
+            Image bar = kit.Panel(_heroContent, UiStyle.PanelDark, 24, "ChapterBar");
+            UiKit.Place(bar.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(460f, 56f));
+            _progressFill = kit.Panel(bar.transform, UiStyle.Gold, 20, "Fill");
+            RectTransform fill = _progressFill.rectTransform;
+            fill.anchorMin = new Vector2(0f, 0f);
+            fill.anchorMax = new Vector2(0f, 1f);
+            fill.pivot = new Vector2(0f, 0.5f);
+            fill.offsetMin = new Vector2(6f, 6f);
+            fill.offsetMax = new Vector2(6f, -6f);
+            _chapterProgress = kit.Text(bar.transform, "0 / 10", UiStyle.Small, UiStyle.Paper);
+            UiKit.Stretch(_chapterProgress.rectTransform);
+
+            _chest = kit.Button(_heroContent, "Open the chest", UiStyle.Secondary, new Vector2(460f, 110f), () => ChestClicked?.Invoke(), IconKind.Star);
+            UiKit.Place(_chest.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0f, 55f), new Vector2(460f, 110f));
+
+            _dailyBadge = SideButton(home, "Daily", IconKind.Star, UiStyle.Primary, new Vector2(0f, 0.72f), 1f, () => DailyClicked?.Invoke(), out _, out _).badge;
+            SideButton(home, "Levels", IconKind.Play, UiStyle.Paper, new Vector2(0f, 0.46f), 1f, () => LevelsClicked?.Invoke(), out _, out _);
+            (GameObject jarBadge, _) = SideButton(home, "Jar", IconKind.Coin, UiStyle.Gold, new Vector2(1f, 0.72f), -1f, () => JarClicked?.Invoke(), out _jarLabel, out _jarFill);
+            _jarBadge = jarBadge;
+            (_, GameObject offer) = SideButton(home, "Offer", IconKind.Cart, UiStyle.Accent, new Vector2(1f, 0.46f), -1f, () => OfferClicked?.Invoke(), out _offerTimer, out _);
+            _offer = offer;
+
+            Button play = kit.Button(home, "Level 1", UiStyle.Primary, new Vector2(620f, 160f), () => PlayClicked?.Invoke(), IconKind.Play, UiStyle.Heading);
+            UiKit.Place(play.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(620f, 160f));
+            _play = UiKit.LabelOf(play);
+            _playButton = play.transform;
+
+            // ---- tab bar
+            Image tabBar = kit.Panel(root, UiStyle.PanelDark, 0, "TabBar");
+            RectTransform tabRect = tabBar.rectTransform;
+            tabRect.anchorMin = new Vector2(0f, 0f);
+            tabRect.anchorMax = new Vector2(1f, 0f);
+            tabRect.pivot = new Vector2(0.5f, 0f);
+            tabRect.offsetMin = Vector2.zero;
+            tabRect.offsetMax = new Vector2(0f, TabBarHeight);
+            string[] names = { "Shop", "Home", "Events" };
+            IconKind[] icons = { IconKind.Cart, IconKind.Drop, IconKind.Star };
+            for (int i = 0; i < 3; i++)
+            {
+                BuildTab(tabRect, i, names[i], icons[i]);
+            }
+
+            SelectTab(HubTab.Home);
+            UiKit.Show(_group, false, 0f);
+        }
+
+        public bool IsVisible => _group.gameObject.activeSelf && _group.blocksRaycasts;
+
+        public void Show(bool visible)
+        {
+            UiKit.Show(_group, visible);
+            Tween.StopAll(onTarget: _playButton);
+            _playButton.localScale = Vector3.one;
+            if (!visible)
+            {
+                Tween.StopAll(onTarget: _chest.transform); // restarted by SetHome when the hub returns
+                _chest.transform.localScale = Vector3.one;
+            }
+
+            if (visible)
+            {
+                // Restarted on every show: a click's press bounce stops tweens on the button.
+                Tween.Scale(_playButton, Vector3.one * 1.04f, 0.8f, Ease.InOutSine, cycles: -1, cycleMode: CycleMode.Yoyo);
+            }
+        }
+
+        public void SelectTab(HubTab tab)
+        {
+            Tab = tab;
+            for (int i = 0; i < _pages.Length; i++)
+            {
+                bool on = i == (int)tab;
+                UiKit.Show(_pages[i], on, 0f);
+                _tabBacks[i].color = on ? UiStyle.Primary : new Color(1f, 1f, 1f, 0f);
+                _tabIcons[i].color = on ? UiStyle.Ink : UiStyle.Muted;
+                _tabLabels[i].color = on ? UiStyle.Ink : UiStyle.Muted;
+                _tabBacks[i].transform.localScale = on ? Vector3.one * 1.06f : Vector3.one;
+            }
+        }
+
+        public void SetTopBar(int coins, int stars, bool muted)
+        {
+            _coins.text = coins.ToString();
+            _stars.text = stars.ToString();
+            _sound.color = muted ? UiStyle.Muted : UiStyle.Paper;
+        }
+
+        public void SetLives(int lives, int maxLives, TimeSpan nextLife)
+        {
+            _lives.text = lives >= maxLives ? $"{lives} Full" : lives.ToString();
+            _livesTimer.text = lives >= maxLives ? "" : $"+1 in {UiKit.FormatTime(nextLife)}";
+        }
+
+        public void SetBadges(bool shop, bool home, bool events)
+        {
+            _tabBadges[(int)HubTab.Shop].SetActive(shop);
+            _tabBadges[(int)HubTab.Home].SetActive(home);
+            _tabBadges[(int)HubTab.Events].SetActive(events);
+        }
+
+        public void SetHome(HubHome model)
+        {
+            FitHero();
+            _chapter.text = $"Chapter {model.Chapter + 1} of {model.ChapterCount}";
+            _play.text = $"Level {model.NextLevel}";
+            int total = model.Layers.Length;
+            _chapterProgress.text = $"{model.Filled} / {total}";
+            float width = ((RectTransform)_progressFill.transform.parent).rect.width;
+            if (width <= 0f)
+            {
+                width = 460f;
+            }
+
+            float t = total == 0 ? 0f : model.Filled / (float)total;
+            _progressFill.rectTransform.offsetMax = new Vector2(6f + Mathf.Max(0f, (width - 12f) * t), -6f);
+            _progressFill.gameObject.SetActive(model.Filled > 0);
+            _progressFill.transform.parent.gameObject.SetActive(!model.ChestReady);
+            _chest.gameObject.SetActive(model.ChestReady);
+            Tween.StopAll(onTarget: _chest.transform);
+            _chest.transform.localScale = Vector3.one;
+            if (model.ChestReady)
+            {
+                Tween.Scale(_chest.transform, Vector3.one * 1.06f, 0.6f, Ease.InOutSine, cycles: -1, cycleMode: CycleMode.Yoyo);
+            }
+
+            FillBottle(model.Layers);
+            _dailyBadge.SetActive(model.DailyBadge);
+            _jarLabel.text = $"Jar {model.JarCoins}";
+            _jarFill.fillAmount = model.JarFill;
+            _jarBadge.SetActive(model.JarBadge);
+            _offer.SetActive(!string.IsNullOrEmpty(model.OfferTimer));
+            _offerTimer.text = model.OfferTimer ?? "";
+        }
+
+        public void SetOfferTimer(string timer)
+        {
+            _offer.SetActive(!string.IsNullOrEmpty(timer));
+            _offerTimer.text = timer ?? "";
+        }
+
+        /// <summary>Rebuilds the Shop or Events list. Keeps the scroll position.</summary>
+        public void SetCards(HubTab tab, IReadOnlyList<HubCard> cards)
+        {
+            int index = tab == HubTab.Shop ? 0 : tab == HubTab.Events ? 1 : -1;
+            if (index < 0)
+            {
+                return;
+            }
+
+            RectTransform list = _lists[index];
+            foreach (Transform button in _listButtons)
+            {
+                if (button != null && button.IsChildOf(list))
+                {
+                    Tween.StopAll(onTarget: button); // the press bounce must not outlive the destroyed card
+                }
+            }
+
+            _listButtons.RemoveAll(b => b == null || b.IsChildOf(list));
+            _live.RemoveAll(l => l.label == null || l.label.transform.IsChildOf(list));
+            for (int i = list.childCount - 1; i >= 0; i--)
+            {
+                Transform child = list.GetChild(i);
+                child.SetParent(null, false); // out of the layout now, destroyed at the end of the frame
+                UnityEngine.Object.Destroy(child.gameObject);
+            }
+
+            foreach (HubCard card in cards)
+            {
+                if (card.Section != null)
+                {
+                    TextMeshProUGUI header = _kit.Text(list, card.Section, UiStyle.Body, UiStyle.Gold, TextAlignmentOptions.BottomLeft, "Section");
+                    header.fontStyle = FontStyles.Bold;
+                    header.gameObject.AddComponent<LayoutElement>().preferredHeight = 84f;
+                    continue;
+                }
+
+                BuildCard(list, card);
+            }
+        }
+
+        /// <summary>Updates timers on visible cards and refits the hero to the screen; cheap, called twice a second.</summary>
+        public void TickLive()
+        {
+            FitHero(); // the screen can change size while the hub is up (browser bars, rotation)
+            foreach ((TextMeshProUGUI label, Func<string> text) in _live)
+            {
+                if (label != null)
+                {
+                    label.text = text();
+                }
+            }
+        }
+
+        /// <summary>Fits the bottle block to the room between the title and the Play button (shrinks on short screens).</summary>
+        private void FitHero()
+        {
+            float room = _hero.rect.height;
+            _heroContent.localScale = Vector3.one * (room > 0f ? Mathf.Min(MaxHeroScale, room / HeroHeight) : 1f);
+        }
+
+        // ------------------------------------------------------------------ building
+
+        private void BuildList(int index, Transform page)
+        {
+            RectTransform viewport = UiKit.Stretch(UiKit.Rect("Viewport", page), 30f, 30f, 10f, 10f);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            Image hit = viewport.gameObject.AddComponent<Image>();
+            hit.color = new Color(0f, 0f, 0f, 0f);
+            RectTransform content = UiKit.Rect("Content", viewport);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.sizeDelta = Vector2.zero;
+            var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.spacing = 22f;
+            layout.padding = new RectOffset(10, 10, 10, 40);
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = viewport;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.scrollSensitivity = 40f;
+            _lists[index] = content;
+        }
+
+        private void BuildCard(RectTransform list, HubCard card)
+        {
+            bool hasStrip = card.Tiles != null && card.Tiles.Count > 0;
+            bool hasBar = card.Progress >= 0f;
+            float height = 200f + (hasStrip ? 170f : 0f) + (hasBar ? 50f : 0f);
+
+            Image panel = _kit.Panel(list, card.Highlight ? new Color(1f, 0.93f, 0.74f) : UiStyle.Paper, 40, "Card " + card.Title);
+            panel.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
+            _kit.AddDepth(panel, 40);
+            RectTransform rect = panel.rectTransform;
+            if (card.Highlight)
+            {
+                var outline = panel.gameObject.AddComponent<Outline>();
+                outline.effectColor = UiStyle.Gold;
+                outline.effectDistance = new Vector2(5f, -5f);
+            }
+
+            Image disc = _kit.Panel(rect, card.Tint, 60, "IconDisc");
+            disc.raycastTarget = false;
+            UiKit.Place(disc.rectTransform, new Vector2(0f, 1f), new Vector2(95f, -100f), new Vector2(130f, 130f));
+            Image icon = _kit.Icon(disc.transform, card.Icon, UiStyle.Paper, 78f);
+            UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(78f, 78f));
+
+            bool hasAction = !string.IsNullOrEmpty(card.ActionLabel);
+            float textRight = hasAction ? 330f : 40f;
+            TextMeshProUGUI title = _kit.Text(rect, card.Title, UiStyle.Body, UiStyle.Ink, TextAlignmentOptions.TopLeft, "Title");
+            title.fontStyle = FontStyles.Bold;
+            RectTransform titleRect = title.rectTransform;
+            titleRect.anchorMin = new Vector2(0f, 1f);
+            titleRect.anchorMax = new Vector2(1f, 1f);
+            titleRect.pivot = new Vector2(0f, 1f);
+            titleRect.offsetMin = new Vector2(185f, -90f);
+            titleRect.offsetMax = new Vector2(-textRight, -30f);
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            title.overflowMode = TextOverflowModes.Ellipsis;
+
+            TextMeshProUGUI body = _kit.Text(rect, card.LiveBody != null ? card.LiveBody() : card.Body ?? "", UiStyle.Small,
+                new Color(UiStyle.Ink.r, UiStyle.Ink.g, UiStyle.Ink.b, 0.85f), TextAlignmentOptions.TopLeft, "Body");
+            RectTransform bodyRect = body.rectTransform;
+            bodyRect.anchorMin = new Vector2(0f, 1f);
+            bodyRect.anchorMax = new Vector2(1f, 1f);
+            bodyRect.pivot = new Vector2(0f, 1f);
+            bodyRect.offsetMin = new Vector2(185f, -185f);
+            bodyRect.offsetMax = new Vector2(-textRight, -90f);
+            if (card.LiveBody != null)
+            {
+                _live.Add((body, card.LiveBody));
+            }
+
+            if (hasBar)
+            {
+                Image track = _kit.Panel(rect, new Color(UiStyle.Ink.r, UiStyle.Ink.g, UiStyle.Ink.b, 0.15f), 18, "Track");
+                RectTransform trackRect = track.rectTransform;
+                trackRect.anchorMin = new Vector2(0f, 1f);
+                trackRect.anchorMax = new Vector2(1f, 1f);
+                trackRect.pivot = new Vector2(0.5f, 1f);
+                trackRect.offsetMin = new Vector2(185f, -235f);
+                trackRect.offsetMax = new Vector2(-textRight, -195f);
+                Image bar = _kit.Panel(trackRect, UiStyle.Secondary, 16, "Bar");
+                RectTransform barRect = bar.rectTransform;
+                barRect.anchorMin = Vector2.zero;
+                barRect.anchorMax = new Vector2(Mathf.Clamp01(card.Progress), 1f);
+                barRect.offsetMin = Vector2.zero;
+                barRect.offsetMax = Vector2.zero;
+                bar.gameObject.SetActive(card.Progress > 0f);
+                if (!string.IsNullOrEmpty(card.ProgressLabel))
+                {
+                    TextMeshProUGUI label = _kit.Text(trackRect, card.ProgressLabel, 26f, UiStyle.Ink);
+                    label.fontStyle = FontStyles.Bold;
+                    UiKit.Stretch(label.rectTransform);
+                }
+            }
+
+            if (hasStrip)
+            {
+                BuildStrip(rect, card.Tiles, hasBar ? 250f : 200f);
+            }
+
+            if (hasAction)
+            {
+                Button action = _kit.Button(rect, card.ActionLabel, card.ActionEnabled ? card.ActionColor : UiStyle.Muted,
+                    new Vector2(280f, 110f), () => card.OnAction?.Invoke(), card.ActionIcon, UiStyle.Small);
+                action.interactable = card.ActionEnabled;
+                UiKit.Place(action.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-170f, -100f), new Vector2(280f, 110f));
+                _listButtons.Add(action.transform);
+            }
+        }
+
+        private void BuildStrip(RectTransform card, IReadOnlyList<HubTile> tiles, float top)
+        {
+            RectTransform row = UiKit.Rect("Strip", card);
+            row.anchorMin = new Vector2(0f, 1f);
+            row.anchorMax = new Vector2(1f, 1f);
+            row.pivot = new Vector2(0.5f, 1f);
+            row.offsetMin = new Vector2(30f, -top - 150f);
+            row.offsetMax = new Vector2(-30f, -top);
+            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = 12f;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = true;
+            foreach (HubTile tile in tiles)
+            {
+                Color back = tile.State == HubTileState.Done ? UiStyle.Secondary
+                    : tile.State == HubTileState.Today ? UiStyle.Primary
+                    : new Color(UiStyle.Ink.r, UiStyle.Ink.g, UiStyle.Ink.b, 0.12f);
+                Image cell = _kit.Panel(row, back, 24, "Tile");
+                cell.raycastTarget = false;
+                Color ink = tile.State == HubTileState.Later ? UiStyle.Ink : tile.State == HubTileState.Done ? UiStyle.Paper : UiStyle.Ink;
+                TextMeshProUGUI top1 = _kit.Text(cell.transform, tile.Top, 26f, ink);
+                RectTransform topRect = UiKit.Stretch(top1.rectTransform, 4f, 4f, 8f, 80f);
+                topRect.name = "Top";
+                TextMeshProUGUI bottom = _kit.Text(cell.transform, tile.Bottom, 28f, ink);
+                bottom.fontStyle = FontStyles.Bold;
+                UiKit.Stretch(bottom.rectTransform, 4f, 4f, 60f, 10f);
+                if (tile.State == HubTileState.Done)
+                {
+                    Image tick = _kit.Icon(cell.transform, IconKind.Star, new Color(1f, 1f, 1f, 0.35f), 90f);
+                    UiKit.Place(tick.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(90f, 90f));
+                    tick.transform.SetAsFirstSibling();
+                }
+            }
+        }
+
+        private void BuildTab(RectTransform bar, int index, string label, IconKind icon)
+        {
+            RectTransform cell = UiKit.Rect("Tab" + label, bar);
+            cell.anchorMin = new Vector2(index / 3f, 0f);
+            cell.anchorMax = new Vector2((index + 1) / 3f, 1f);
+            cell.offsetMin = new Vector2(16f, 18f);
+            cell.offsetMax = new Vector2(-16f, -18f);
+            Image back = _kit.Panel(cell, UiStyle.Primary, 40, "Back");
+            UiKit.Stretch(back.rectTransform);
+            var button = back.gameObject.AddComponent<Button>();
+            button.targetGraphic = back;
+            var tab = (HubTab)index;
+            button.onClick.AddListener(() => TabClicked?.Invoke(tab));
+            Image image = _kit.Icon(back.transform, icon, UiStyle.Ink, 80f);
+            UiKit.Place(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(80f, 80f));
+            TextMeshProUGUI text = _kit.Text(back.transform, label, UiStyle.Small, UiStyle.Ink);
+            text.fontStyle = FontStyles.Bold;
+            UiKit.Place(text.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 32f), new Vector2(300f, 50f));
+            _tabBacks[index] = back;
+            _tabIcons[index] = image;
+            _tabLabels[index] = text;
+            _tabBadges[index] = Badge(cell, new Vector2(-30f, -20f));
+        }
+
+        private GameObject Badge(Transform parent, Vector2 offsetFromTopRight)
+        {
+            Image badge = _kit.Panel(parent, UiStyle.Accent, 24, "Badge");
+            badge.raycastTarget = false;
+            badge.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            UiKit.Place(badge.rectTransform, new Vector2(1f, 1f), offsetFromTopRight, new Vector2(48f, 48f));
+            TextMeshProUGUI mark = _kit.Text(badge.transform, "!", 34f, UiStyle.Paper);
+            mark.fontStyle = FontStyles.Bold;
+            UiKit.Stretch(mark.rectTransform);
+            badge.gameObject.SetActive(false);
+            return badge.gameObject;
+        }
+
+        /// <summary>A square side button on the home screen; returns its badge and its root.</summary>
+        private (GameObject badge, GameObject root) SideButton(Transform page, string label, IconKind icon, Color tint, Vector2 anchor,
+            float side, Action onClick, out TextMeshProUGUI caption, out Image fill)
+        {
+            Image back = _kit.Panel(page, UiStyle.PanelDark, 36, "Side " + label);
+            UiKit.Place(back.rectTransform, anchor, new Vector2(side * 105f, 0f), new Vector2(160f, 170f));
+            _kit.AddDepth(back, 36);
+            var button = back.gameObject.AddComponent<Button>();
+            button.targetGraphic = back;
+            button.onClick.AddListener(() => onClick());
+
+            // A vertical fill behind the icon (the Sand Jar shows how full it is).
+            fill = _kit.Panel(back.transform, new Color(tint.r, tint.g, tint.b, 0.35f), 36, "Fill");
+            fill.raycastTarget = false;
+            fill.sprite = _kit.Sprites.White;
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Vertical;
+            fill.fillAmount = 0f;
+            UiKit.Stretch(fill.rectTransform, 10f, 10f, 10f, 10f);
+
+            Image image = _kit.Icon(back.transform, icon, tint, 84f);
+            UiKit.Place(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(84f, 84f));
+            caption = _kit.Text(back.transform, label, 30f, UiStyle.Paper);
+            caption.fontStyle = FontStyles.Bold;
+            caption.textWrappingMode = TextWrappingModes.NoWrap;
+            UiKit.Place(caption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(160f, 44f));
+            GameObject badge = Badge(back.transform, new Vector2(-6f, -6f));
+            return (badge, back.gameObject);
+        }
+
+        /// <summary>A decorative sand-art bottle: cork, neck, a rounded glass body that masks the sand layers; returns the sand container.</summary>
+        private RectTransform BuildBottle(RectTransform bottle)
+        {
+            var glass = new Color(1f, 1f, 1f, 0.16f);
+            Image neck = _kit.Panel(bottle, glass, 30, "Neck");
+            UiKit.Place(neck.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(160f, 130f));
+            Image cork = _kit.Panel(bottle, new Color(0.62f, 0.42f, 0.25f), 22, "Cork");
+            UiKit.Place(cork.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -38f), new Vector2(190f, 76f));
+            _kit.AddDepth(cork, 22);
+
+            Image body = _kit.Panel(bottle, Color.white, 120, "Body");
+            UiKit.Place(body.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, BodyHeight * 0.5f), new Vector2(BottleWidth, BodyHeight));
+            var mask = body.gameObject.AddComponent<Mask>();
+            mask.showMaskGraphic = true;
+            body.color = glass;
+            _kit.AddDepth(body, 120);
+            RectTransform sand = UiKit.Stretch(UiKit.Rect("Sand", body.transform));
+
+            Image shine = _kit.Panel(bottle, new Color(1f, 1f, 1f, 0.28f), 20, "Shine");
+            shine.raycastTarget = false;
+            UiKit.Place(shine.rectTransform, new Vector2(0.5f, 0f), new Vector2(-BottleWidth * 0.33f, BodyHeight * 0.55f), new Vector2(36f, BodyHeight * 0.55f));
+            return sand;
+        }
+
+        /// <summary>
+        /// One layer per level of the chapter, bottom up; hidden for levels not won yet (alpha 0). Each layer has an
+        /// elliptic dome on top and lower layers draw last, so every boundary reads as a soft mound of sand.
+        /// </summary>
+        private void FillBottle(Color[] layers)
+        {
+            while (_layers.Count < layers.Length)
+            {
+                Image layer = _kit.Fill(_sand, Color.clear, "Layer");
+                layer.raycastTarget = false;
+                Image dome = _kit.Fill(layer.transform, Color.white, "Dome");
+                dome.sprite = _kit.Sprites.Circle(128);
+                dome.raycastTarget = false;
+                _layers.Add(layer);
+            }
+
+            float inner = BodyHeight - 24f;
+            float step = layers.Length == 0 ? 0f : inner / layers.Length;
+            float bulge = step * 0.4f;
+            for (int i = 0; i < _layers.Count; i++)
+            {
+                Image layer = _layers[i];
+                bool used = i < layers.Length && layers[i].a > 0f;
+                layer.gameObject.SetActive(used);
+                if (!used)
+                {
+                    continue;
+                }
+
+                layer.color = layers[i];
+                Image dome = layer.transform.GetChild(0).GetComponent<Image>();
+                dome.color = layers[i];
+                float bottom = i == 0 ? -60f : 12f + i * step - 4f;
+                float top = 12f + (i + 1) * step;
+                RectTransform rect = layer.rectTransform;
+                rect.anchorMin = new Vector2(0f, 0f);
+                rect.anchorMax = new Vector2(1f, 0f);
+                rect.pivot = new Vector2(0.5f, 0f);
+                rect.anchoredPosition = new Vector2((i % 2 == 0 ? 1f : -1f) * 14f, bottom);
+                rect.sizeDelta = new Vector2(40f, top - bottom);
+                RectTransform domeRect = dome.rectTransform;
+                domeRect.anchorMin = new Vector2(0f, 1f);
+                domeRect.anchorMax = new Vector2(1f, 1f);
+                domeRect.pivot = new Vector2(0.5f, 0.5f);
+                domeRect.anchoredPosition = Vector2.zero;
+                domeRect.sizeDelta = new Vector2(-30f, bulge * 2f);
+                rect.SetSiblingIndex(_layers.Count - 1 - i); // lower layers draw last: each boundary is a mound
+            }
+        }
+    }
+}

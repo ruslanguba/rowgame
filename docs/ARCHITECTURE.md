@@ -13,10 +13,10 @@ flowchart TB
     end
     Services["Services<br/>IAds/FakeAds · IIap/FakeIap · IAnalytics<br/>ISoundService (procedural + SoundBank) · IHaptics · Save/Clock"]
     Gameplay["Gameplay<br/>BoardView · GlassView · BoardPresenter<br/>PointerInput · SpriteFactory · GameConfig/LevelCatalog/HourglassArt"]
-    UI["UI<br/>GameFlow (state machine) · UiRoot · UiKit<br/>Map · HUD · Popups · Ad overlay · Debug panel"]
+    UI["UI<br/>GameFlow (state machine) · UiRoot · UiKit<br/>Hub (Shop · Home · Events) · Levels overlay · HUD · Popups · Ad overlay · Debug panel"]
     Bootstrap["Bootstrap<br/>GameCompositionRoot (VContainer LifetimeScope)"]
     Editor["Editor (editor-only)<br/>SetupTool · LevelTools · LevelCurve · ArtTool · BuildTool"]
-    Tests["Tests.EditMode<br/>Core + Meta, hand-written fakes"]
+    Tests["Tests.EditMode<br/>Core + Meta + Services, hand-written fakes"]
 
     Meta --> Core
     Services --> Meta
@@ -83,6 +83,6 @@ Full records are in `ai/plan/DECISIONS.md`.
 - **WebGL-safe by construction:** no VFX Graph or compute; particles use Shuriken; a TMP dynamic font asset is built from LiberationSans (Latin and Cyrillic); the Canvas Scaler is 1080×1920 with match = width; Gzip with decompression fallback for GitHub Pages.
 
 ## Testing
-- 82 EditMode tests cover the board rules, the session (win, out of moves, undo, continue, extra glass), the solver (minimum moves, path replay, node budget), generator determinism, the codec, wallet, lives timer (including a clock moving backwards), stars, the interstitial policy and the save round trip.
+- 160 EditMode tests cover the board rules, the session (win, out of moves, undo, continue, extra glass), the solver (minimum moves, path replay, node budget), generator determinism, the codec, wallet, lives timer (including a clock moving backwards), stars, the interstitial policy, the meta hub (calendar, quests, jar, sprint, daily level, gifts, offers, shelf) and its purchases, and the save round trip.
 - `Hourglass > Levels > Validate All` re-solves every shipped level and fails if a level is unsolvable or its stored minimum is wrong; the `ShippedLevelsTests` suite does the same in the test run.
 - Visuals are checked in Play Mode: DEV > "Board speed" slows the board to 0.25x or 0.1x, or pauses it, while the UI keeps running.

@@ -41,6 +41,7 @@ namespace Hourglass.Meta.Save
         public int adCoinsLastDay;
         public long starterOpenedTicks;
         public bool starterPurchased;
+        public int shelfClaimed;
     }
 
     /// <summary>Where the save lives (PlayerPrefs in the game, memory in tests).</summary>

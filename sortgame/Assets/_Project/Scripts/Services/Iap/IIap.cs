@@ -36,5 +36,10 @@ namespace Hourglass.Services.Iap
         public const string CoinsSmall = "coins_small";
         public const string CoinsLarge = "coins_large";
         public const string BoosterPack = "booster_pack";
+        public const string SandJar = "sand_jar";
+        public const string StarterPack = "starter_pack";
+
+        /// <summary>Products listed in the coin shop; the jar and the starter pack are sold from their own cards.</summary>
+        public static bool IsStoreItem(string id) => id != SandJar && id != StarterPack;
     }
 }

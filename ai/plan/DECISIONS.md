@@ -163,3 +163,15 @@ One entry per decision that someone could reasonably question later. Newest last
 ## D20 — The Density spike lives outside the progression (2026-11-27)
 - **Decision:** lab levels have their own catalog and a DEV-panel entry; they never touch lives, stars, rewards, coins or ads, and end in their own popup. Boosters are free in the lab (no offer popup).
 - **Why:** the spike has a kill criterion (spec 08); if it fails, removing it must not touch the main flow, saves or the 30-level content gate.
+
+## D21 — The hub follows the studio line's formats, in our own theme (2026-11-28)
+- **Decision:**
+  - Shop / Home / Events tabs under one counter strip (lives, stars, coins with a plus, settings);
+  - Home shows the current chapter's sand-art bottle (one coloured layer per won level, a chest when full) and "Level N"; the level path moved to a "Levels" overlay;
+  - Shop and Events are card lists the flow builds from data, so the view stays dumb and the cards are easy to reorder for tests;
+  - no lucky wheel (a gambling-like loop that answers no prototype question).
+- **Why:** the formats are genre conventions and match what the studio ships; the look, names and art are ours (AGENTS.md rule 3). A themed-gallery format fits sand art naturally and gives Home a reason to exist beyond a Play button.
+
+## D22 — Level of the Day is a side mode; the main catalog stands in for its pool (2026-11-28)
+- **Decision:** the daily level runs next to the lab mode: it costs no lives, gives no stars and ends in its own popup; boosters cost as usual and count for quests. The pool is `GameConfig.DailyLevels`; while it is empty, levels 11–30 of the main catalog (solver-validated) stand in, picked by the local date.
+- **Why:** a free daily attempt is the habit hook, and a lost life there would punish the player for trying the bonus. Generating a dedicated pool is a long editor job (RUNBOOK §4); the stand-in ships the feature now, and M12.5 replaces it without code changes.

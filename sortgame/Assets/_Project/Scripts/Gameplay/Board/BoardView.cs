@@ -381,6 +381,11 @@ namespace Hourglass.Gameplay.Board
             }
 
             _glasses.Clear();
+            foreach (SpriteRenderer shelf in _shelves)
+            {
+                shelf.gameObject.SetActive(false); // an empty board shows no shelves behind the hub
+            }
+
             ShowFlipButton(-1);
         }
 

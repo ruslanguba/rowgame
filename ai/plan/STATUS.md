@@ -7,31 +7,32 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 | Field | Value |
 |---|---|
 | In progress | — |
-| Last closed steps | M9 sound, M10 UI style, M11 debts (hint cost, solver ~9x, late curve, aspect ratios), M8 Density spike; review fixed; WebGL 11.0 MB verified in the browser (lab level, slide-under, pours); 139/139 tests; 2026-11-27 |
-| Blockers | Push and Pages are the user's (AGENTS.md rule 4). M8.1 and M9.3 need a human. |
-| HEAD | `main` = `834a2f8` + this status; `gh-pages` = `7bf734c` (build of `834a2f8`); both local, unpushed |
+| Last closed steps | M12 meta hub (spec 09, D21–D22): Shop / Home / Events tabs, sand-art shelf, daily calendar, quests, Level of the Day, Sand Sprint, Sand Jar, gifts, starter offer; review fixed (popup lock after the daily level); 160/160 tests; aspects 9:16, 3:4, 9:20 checked in the editor; 2026-11-28 |
+| Blockers | Push and Pages are the user's (AGENTS.md rule 4). M8.1, M9.3 and the art order need a human. |
+| HEAD | `main` = the M12 hub commit; `gh-pages` = `7bf734c` (build of `834a2f8`, no hub yet); both local, unpushed |
 | Left uncommitted | nothing |
-| Session | 2026-11-26/27, Claude Code (desktop), orchestrator, autonomous mode (D07) |
+| Session | 2026-11-27/28, Claude Code (desktop), orchestrator, autonomous mode (D07) |
 
 ## How to continue
-- **Playable now:** open `sortgame/Assets/_Project/Scenes/Main.unity` and press Play. DEV tab: "Board speed" (slow-mo / pause), "Lab: density levels" (the spike, outside progression).
-- **Levels:** RUNBOOK §4 (generate, store solutions, validate; never touch `sortgame/` files while a generator job runs).
-- **Art:** `tools/blender/render_hourglass.py` → copy the layers into `Art/Hourglass/` → `Hourglass > Art > Use Rendered Hourglass`. Sounds: `tools/blender/cut_sound.py`, clips in `Audio/`, bank built by Setup step 2, sources in `CREDITS.md`.
-- **See an animation in Play Mode:** DEV "Board speed", or through MCP: tap only after the level has loaded, `Time.timeScale = 0.01`, poll the source `Body.localEulerAngles.z`, freeze with `Time.timeScale = 0`, screenshot, reset to 1.
-- **Jump to a level (MCP):** resolve `IReadOnlyList<ITickable>` from `GameCompositionRoot.Container`, take `GameFlow`, invoke private `StartLevel(index)` or `StartLabLevel(index)`.
+- **Playable now:** open `sortgame/Assets/_Project/Scenes/Main.unity` and press Play. The hub opens on Home (first session goes straight into level 1). DEV tab: "Skip 1 day", "Open starter offer", "Fill the Sand Jar", "Board speed", "Lab: density levels".
+- **Hub code:** `UI/Screens/HubScreen.cs` (view; card models in `Hub*.cs`), `UI/Flow/GameFlow.Hub.cs` (navigation, cards, claims, hooks, Level of the Day), services in `Meta/Daily/`.
+- **Levels:** RUNBOOK §4 (generate, store solutions, validate; never touch `sortgame/` files while a generator job runs). The daily pool goes to `GameConfig.DailyLevels` (`EditorAssignDailyLevels`); while empty, L11–L30 stand in.
+- **Art:** `tools/blender/render_hourglass.py` → `Art/Hourglass/` → `Hourglass > Art > Use Rendered Hourglass`. UI illustrations will arrive in `Art/UI/` (order 01); check size, alpha and margins before wiring.
+- **Play Mode through MCP:** the editor advances about one frame per MCP call while unfocused, so fades look half-done in screenshots; check state from data (CanvasGroup alpha, wallet). Press UI buttons by finding them and invoking `onClick`. Set the Game View with `PlayModeWindow.SetCustomRenderingResolution(1080, 1920, ...)` before entering Play.
+- **Jump to a level (MCP):** resolve `IReadOnlyList<ITickable>` from `GameCompositionRoot.Container`, take `GameFlow`, invoke private `StartLevel(index)`, `StartLabLevel(index)` or `StartDailyLevel()`.
 - **Do not:**
   - run long synchronous editor commands through MCP (D10);
   - build WebGL after a tweak: only at milestone close or on request (RUNBOOK §5);
   - name new files `*LifetimeScope.cs` (VContainer overwrites them);
   - edit `.unity`/`.asset` as text: use the `Hourglass > Setup / Art / Levels` menus;
+  - write bash heredocs with C# interpolation: patches go through files written with the Write tool;
   - stop MCP server processes (refused as destructive).
 
 ## Known environment facts
 - The global git email is a work address. The repo-local identity is set; check it before every commit.
 - `core.autocrlf=false` and `core.eol=lf` are set repo-locally.
-- Two Unity projects are open on this machine: pin `sortgame@826506fd` and check `Application.dataPath` in mutating MCP snippets; routing can fall back to the other project during a reload.
-- MCP can re-send a call after a timeout: avoid side effects in snippets that may take long.
+- Two Unity projects can be open on this machine: pin `sortgame@826506fd` and check `Application.dataPath` in mutating MCP snippets; routing can fall back to the other project during a reload.
+- MCP can re-send a call after a timeout or a transport error: check state before repeating a call with side effects.
 - `Debug.Log` from MCP snippets does not show in `read_console`; record into `AppDomain.CurrentDomain.SetData` and read it back.
-- The MCP screenshot tool sometimes leaves Play Mode paused: call `EditorApplication.isPaused = false` after a capture.
-- Game View sizes "Portrait 9x16 (1080x1920)", "Tablet 3x4" and "Tall 9x20" exist in the Web group (indices 11, 9, 10); portrait is selected.
-- Blender 5.2 renders on OptiX in about a minute for all layers. The system Python has no audio packages; Blender's `aud` cuts sounds.
+- MCP screenshots must go to a project-relative folder: `Captures/` (git-ignored).
+- Blender 5.2 renders on OptiX in about a minute for all layers. The system Python has PIL (used to compose `docs/media` images) but no audio packages; Blender's `aud` cuts sounds.

@@ -147,7 +147,12 @@ With 0 owned, tapping a booster offers "Watch ad: free" or "buy for coins". Ever
 
 - **Coins (soft currency):** start with 200. A win pays 10 / 15 / 20 for 1 / 2 / 3 stars. A rewarded ad on the win popup doubles the reward.
 - **Lives:** max 5, +1 every 20 minutes (a full refill takes 100 minutes). A life is lost only on a fail **after at least one move**: give up, restart, quit or stuck → retry. A win never costs a life, and leaving before the first move is free. When lives are empty, the player can refill with a rewarded ad or 250 coins, or wait.
-- **Map:** a level grid with stars per level, a Play button, lives (with the timer) and coins (which open the shop). Progress is saved locally.
+- **Hub (spec 09):** one counter strip (lives with the timer, stars, coins with a plus, settings) over three tabs.
+  - **Home:** the current chapter's sand-art bottle (one coloured layer per won level; a full bottle of 10 pays a chest of 200 coins and one of each booster), a large "Level N" button, a "Levels" overlay with the level path, the Sand Jar and the starter offer timer.
+  - **Shop:** the starter offer (after L10, 48 h, once), a free gift every 4 hours and 100 coins for an ad once a day, the Sand Jar, boosters for coins (single, or a kit of 3 each at 25 % off), and coins / No Ads for money (fake IAP).
+  - **Events:** the 7-day calendar (a missed day pauses it), three daily quests and an all-done bonus, the Level of the Day (free, a day streak raises its reward) and the Sand Sprint (3 / 6 / 10 wins in a row; a lost life resets it).
+- **Sand Jar:** +25 coins per win, up to 1,500; it can be broken for $1.99 once it holds 500.
+- Progress and every meta state are saved locally.
 
 ## 8. Economy (the arithmetic)
 
@@ -225,8 +230,9 @@ A typical 8–12 minute session in bands C and D costs about 2 lives and regener
 flowchart TD
     Boot --> FS{First session?}
     FS -->|yes| L1[Level 1 with hand tutorial]
-    FS -->|no| Map
-    Map -->|Play / level node| Lives{Any lives left?}
+    FS -->|no| Hub[Hub: Shop / Home / Events]
+    Hub -->|Level N / Levels overlay| Lives{Any lives left?}
+    Hub -->|Level of the Day| Daily[Daily level: free, own result popup] --> Hub
     Lives -->|no| OOL[Out of lives: ad / 250 coins / wait]
     Lives -->|yes| Level
     L1 --> Level
@@ -237,9 +243,8 @@ flowchart TD
     Level -->|out of moves| OOM[Continue: ad / 150-300-450 coins / give up]
     Level -->|stuck| ST[Undo / Extra Glass / Retry]
     Level -->|home, restart| Leave[Confirm: you will lose a life]
-    OOM -->|give up| Map
-    Leave --> Map
-    Map -->|coins| Shop
+    OOM -->|give up| Hub
+    Leave --> Hub
 ```
 
 HUD: home, restart, level number, moves left, flips left, coins, and three booster buttons with their counts. Popups have one primary action. The ad option is always a separate, clearly labelled blue button.
@@ -258,6 +263,7 @@ HUD: home, restart, level number, moves left, flips left, coins, and three boost
 | Water-sort titles (e.g. Magic Sort!) | Pour-and-sort retains players at scale | The flip verb and its budget, sand instead of liquid, solver-set move limits |
 | Marble Sort! | Feel and physics refresh the sort genre | ASMR sand stream and the flip turn |
 | Belka's Color Cube Match and Brilliant Sort | The studio's taste: readable sorting with a twist | Our own mechanic, art and UI. Nothing is borrowed |
+| The studio's home screens (Strike Jam, Brilliant Sort store pages) | Meta formats: one counter strip, one hero object and one "Level N" action, themed level collections | The hero is a sand-art bottle filled by our own levels; tabs, cards and art are ours |
 
 ## 13. Proposals not in the prototype
 
