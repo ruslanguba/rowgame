@@ -61,6 +61,11 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M10.2** Buttons with volume (drop shadow + baked bevel), no new textures.
 - [x] **M10.3** Map nodes with the same depth.
 
+## M11 — Debts
+- [x] **M11.1** Hint cost: solver ~9x faster, stored shortest solutions make hints on the solution path instant.
+- [x] **M11.2** Late curve re-tuned (L25–26 floor 19, L28 breather, finale 25 moves).
+- [ ] **M11.3** Other aspect ratios (tablets, very tall phones): not checked yet.
+
 ## Next
 - [ ] **M8 (timeboxed spike, 1–2 sessions)** Materials, direction A "Density" (D16): sand + two liquids that settle by density; rules in Core with tests; generator constraint "needs a slide-under"; 5 solver-validated levels; simple visuals. Kill criterion: the generator cannot produce levels that require the new move, or they do not play better. The rest of the idea (sieve neck, solutions, burner, cold) goes to the GDD as a content roadmap only.
 - [ ] **M5 (proposed)** Android port: safe area, back button, save on pause, real vibration, icon, AAB settings, hint cost on low-end phones. iOS only with a Mac or cloud build.

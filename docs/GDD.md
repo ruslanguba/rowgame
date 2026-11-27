@@ -111,16 +111,16 @@ The levels with a single empty glass are deliberate **spikes**: L5, 9, 15, 21 an
 | 22 | | 7 | 2 | 9 | 0 | 0 | 4 | 22 | 26 |
 | 23 | Flip-required | 6 | 1 | 7 | 2 | 2 | 3 | 19 | 22 |
 | 24 | Breather | 5 | 2 | 7 | 0 | 0 | 5 | 16 | 21 |
-| 25 | | 7 | 2 | 9 | 2 | 0 | 3 | 18 | 21 |
-| 26 | | 7 | 2 | 9 | 2 | 2 | 3 | 18 | 21 |
+| 25 | | 7 | 2 | 9 | 2 | 0 | 3 | 19 | 22 |
+| 26 | | 7 | 2 | 9 | 2 | 2 | 3 | 19 | 22 |
 | 27 | Spike | 7 | 1 | 8 | 3 | 0 | 4 | 25 | 29 |
-| 28 | | 6 | 2 | 8 | 2 | 1 | 3 | 15 | 18 |
+| 28 | Breather | 6 | 2 | 8 | 2 | 1 | 3 | 15 | 18 |
 | 29 | Flip-required | 7 | 1 | 8 | 3 | 3 | 3 | 22 | 25 |
-| 30 | Finale | 7 | 2 | 9 | 2 | 2 | 2 | 17 | 19 |
+| 30 | Finale | 7 | 1 | 8 | 3 | 2 | 2 | 25 | 27 |
 
 The validator produced these values: every level is solvable within its limit, and every flip-required level is unsolvable without flips.
 
-**An honest note on the curve:** the minimum-move count is **not monotonic** in the late game. L27 needs 25 moves, then L28 drops to 15, and the L30 finale needs only 17, fewer than L21–22. The late levels get their difficulty from wet glasses (up to 3) and slack 2–3, not from length. That is a real lever, because a slack of 2 leaves room for one wasted move pair. But the finale should not feel shorter than L21. A re-tune is proposed in §13. The band fail rates in the test plan will show whether players feel the dip.
+**Re-tuned late curve (2026-11-27):** the first version dipped in the late game (L25–26 at 18 moves, the L30 finale at only 17, fewer than L21–22). The floor of L25–30 now stays at 19 or more, L28 is an explicit breather (15), and the finale became the hardest level: one buffer glass, three flips, two wet glasses, slack 2, 25 moves. A floor of 24 with two buffer glasses was tried first; no layout in 1,440 candidates met it, so the finale took the one-buffer shape of L27 and L29. Levels 1–24 did not change (their seeds and rows are the same). The band fail rates in the test plan will show whether the late game is now too steep.
 
 ## 5. Onboarding (no text walls)
 
@@ -262,7 +262,7 @@ HUD: home, restart, level number, moves left, flips left, coins, and three boost
 ## 13. Proposals not in the prototype
 
 - More modifiers, already in the concept: cracked glass (N pours left), and a sealed layer that is revealed when exposed.
-- **Re-tune the late min-move curve** (a generator parameter change, no code). Raise the minimum-move floor of rows L25–30 so the floor never drops more than about 3 below the L21–22 level (about 19 or more). Give the finale the band's highest floor (about 24–26). L28 (15 moves) can stay short only if it is relabelled as a breather. Then re-run the validator and check the band fail rates.
+- ~~Re-tune the late min-move curve~~ — done on 2026-11-27, see §4.
 - 150+ levels from the same generator for the retention test (see TEST_PLAN §4). The prototype stays at 30 levels.
 - A starter pack offered after L10, and a daily login reward.
 

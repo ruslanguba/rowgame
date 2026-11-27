@@ -57,12 +57,14 @@ namespace Hourglass.EditorTools
             new Row(7, 2, 0, 0, 4, 15, 28),
             new Row(6, 1, 2, 1, 3, 12, 28, true),
             new Row(5, 2, 0, 0, 5, 10, 18),          // 24 breather
-            new Row(7, 2, 2, 0, 3, 15, 30),
-            new Row(7, 2, 2, 2, 3, 15, 30),
-            new Row(7, 1, 3, 0, 4, 16, 34),
-            new Row(6, 2, 2, 1, 3, 14, 28),
-            new Row(7, 1, 3, 2, 3, 14, 34, true),
-            new Row(7, 2, 2, 2, 2, 16, 34)           // 30 finale
+            // L25-30 re-tuned (GDD 13): the minimum-move floor stays near L21-22, the finale is the longest of
+            // the band, and L28 is an explicit breather.
+            new Row(7, 2, 2, 0, 3, 19, 30),
+            new Row(7, 2, 2, 2, 3, 19, 30),
+            new Row(7, 1, 3, 0, 4, 19, 34),
+            new Row(6, 2, 2, 1, 3, 14, 28),          // 28 breather
+            new Row(7, 1, 3, 2, 3, 19, 34, true),
+            new Row(7, 1, 3, 2, 2, 21, 34)           // 30 finale: one buffer glass, every lever on, the tightest slack
         };
 
         public static int Count => Rows.Length;
