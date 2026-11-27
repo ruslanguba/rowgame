@@ -64,6 +64,9 @@ namespace Hourglass.UI.Flow
         private UiRoot _ui;
         private GameSession _session;
         private int _level = -1;
+
+        /// <summary>Index into the Density lab catalog while a lab level runs (spec 08), otherwise -1.</summary>
+        private int _lab = -1;
         private float _levelStartTime;
         private int _boostersUsed;
         private int _continues;
@@ -164,6 +167,60 @@ namespace Hourglass.UI.Flow
 
         // ------------------------------------------------------------------ map
 
+        /// <summary>
+        /// Plays a Density spike level (spec 08) outside the progression: no lives, stars, rewards or ads; boosters
+        /// work as usual. Reached from the DEV panel.
+        /// </summary>
+        private void StartLabLevel(int index)
+        {
+            LevelCatalog lab = _config.LabLevels;
+            if (lab == null || lab.Count == 0)
+            {
+                _ui.Toast.Show("No lab levels: run Hourglass > Levels > Generate Lab Levels");
+                return;
+            }
+
+            _ui.Popup.Close();
+            EndSession();
+            int wrapped = ((index % lab.Count) + lab.Count) % lab.Count;
+            LevelEntry entry = lab.Get(wrapped);
+            _session = new GameSession(entry.ToSpec());
+            _level = -1;
+            _lab = wrapped;
+            _ui.Map.Show(false);
+            _ui.Hud.ResetCounters();
+            _ui.Hud.SetTitle($"Lab {wrapped + 1}: density");
+            _presenter.Bind(_session);
+            _presenter.SetSolution(entry.SolutionMoves());
+            RefreshHud();
+            _ui.Hud.Show(true);
+            SyncInput();
+            Log("lab_level_start", ("lab", wrapped + 1), ("min_moves", entry.MinMoves), ("move_limit", entry.MoveLimit));
+        }
+
+        private void ShowLabResult(bool celebrate)
+        {
+            int lab = _lab;
+            LevelEntry entry = _config.LabLevels.Get(lab);
+            bool won = _session.State == SessionState.Won;
+            if (celebrate && won)
+            {
+                _sound.Play(SoundId.Win);
+                _board.CelebrateAll(_session.Board);
+            }
+
+            Log("lab_level_end", ("lab", lab + 1), ("won", won), ("moves_used", _session.MovesUsed), ("min_moves", entry.MinMoves));
+            string body = won
+                ? $"{_session.MovesUsed} moves, the shortest is {entry.MinMoves}."
+                : "Water slides under oil, oil always floats.";
+            _ui.Popup.Open(won ? "Lab level solved" : "No way forward", body, new List<PopupAction>
+            {
+                new PopupAction(won ? "Next lab" : "Retry", UiStyle.Primary,
+                    () => StartLabLevel(won ? lab + 1 : lab), won ? IconKind.Play : IconKind.Retry),
+                new PopupAction("Map", UiStyle.Muted, ShowMap, IconKind.Close)
+            });
+        }
+
         private void ShowMap()
         {
             EndSession();
@@ -225,6 +282,7 @@ namespace Hourglass.UI.Flow
 
         private void EndSession()
         {
+            _lab = -1;
             if (_winDelay.isAlive)
             {
                 _winDelay.Stop();
@@ -249,6 +307,12 @@ namespace Hourglass.UI.Flow
         {
             if (_session == null)
             {
+                return;
+            }
+
+            if (_lab >= 0 && _session.State != SessionState.Playing)
+            {
+                ShowLabResult(celebrate: false);
                 return;
             }
 
@@ -284,6 +348,12 @@ namespace Hourglass.UI.Flow
 
             RefreshHud();
             SyncInput();
+            if (_lab >= 0 && _session.State != SessionState.Playing)
+            {
+                ShowLabResult(celebrate: true);
+                return;
+            }
+
             switch (_session.State)
             {
                 case SessionState.Won:
@@ -554,6 +624,12 @@ namespace Hourglass.UI.Flow
                 return;
             }
 
+            if (_lab >= 0)
+            {
+                ShowMap(); // lab levels cost nothing
+                return;
+            }
+
             if (_session.State == SessionState.Won)
             {
                 ShowMap(); // leaving a won level is free
@@ -577,6 +653,12 @@ namespace Hourglass.UI.Flow
         {
             if (_session == null || _presenter.IsBusy)
             {
+                return;
+            }
+
+            if (_lab >= 0)
+            {
+                StartLabLevel(_lab);
                 return;
             }
 
@@ -879,7 +961,7 @@ namespace Hourglass.UI.Flow
         /// </summary>
         private void UpdateTutorial()
         {
-            if (_session == null || _level > TutorialLevels || _session.IsOver)
+            if (_session == null || _lab >= 0 || _level > TutorialLevels || _session.IsOver)
             {
                 _ui.Tutorial.Hide();
                 return;
@@ -1145,6 +1227,7 @@ namespace Hourglass.UI.Flow
             // the level.
             debug.AddButton(() => Time.timeScale <= 0f ? "Board speed: paused" : $"Board speed: {Time.timeScale:0.##}x",
                 () => Time.timeScale = Time.timeScale >= 1f ? 0.25f : Time.timeScale >= 0.25f ? 0.1f : Time.timeScale > 0f ? 0f : 1f);
+            debug.AddButton("Lab: density levels", () => StartLabLevel(_lab >= 0 ? _lab + 1 : 0));
             debug.AddButton("Unlock all levels", () => _profile.Progress.UnlockAll());
             debug.AddButton("Solve level (cheat)", SolveCurrentLevel);
             debug.AddButton("+3 of each booster", () =>

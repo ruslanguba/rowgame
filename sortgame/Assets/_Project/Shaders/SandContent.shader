@@ -3,7 +3,7 @@
 //   _Tops[k]    top height of lower-stack layer k (cumulative from the sand floor)
 //   _UpTops[k]  top height of upper-stack layer k (cumulative from _UpBase); the upper stack only exists while
 //               sand flows through the neck after a flip
-//   _Colors[k]  colour of unit k (shared by both stacks)
+//   _Colors[k]  colour of unit k (shared by both stacks); alpha 1 = sand, 0.5 = liquid (spec 08), 0 = empty
 //   _Heap       0..1, raises the lower stack's surface into a cone while sand lands on it
 //   _StreamOn/_StreamTop/_StreamBottom/_StreamHalf/_StreamColor  a falling stream inside the glass: through
 //               the neck after a flip, or from the mouth down to the sand while the glass is poured into
@@ -118,10 +118,12 @@ Shader "Hourglass/SandContent"
             float LayerTop(bool upper, int k) { return upper ? _UpTops[k] : _Tops[k]; }
 
             // Shades one stack (lower: from the floor; upper: from _UpBase). Returns coverage in alpha; 0 = miss.
-            float Stack(float x, float y, float fwy, bool upper, int count, float heap, float slump, out float3 color, out float brightness)
+            float Stack(float x, float y, float fwy, bool upper, int count, float heap, float slump, out float3 color,
+                out float brightness, out float liquid)
             {
                 color = 0;
                 brightness = 0;
+                liquid = 0;
                 float base = upper ? _UpBase : FLOOR_Y;
 
                 // Colours are read inside the unrolled loops, where the index is a constant: WebGL builds read
@@ -129,6 +131,7 @@ Shader "Hourglass/SandContent"
                 float top = base;
                 int topLayer = -1;
                 float3 topColor = 0;
+                float topLiquid = 0;
                 float lower = base;
                 [unroll] for (int k = 0; k < MAX_LAYERS; k++)
                 {
@@ -138,6 +141,7 @@ Shader "Hourglass/SandContent"
                         top = t;
                         topLayer = k;
                         topColor = _Colors[k].rgb;
+                        topLiquid = _Colors[k].a < 0.75 ? 1.0 : 0.0;
                     }
                     lower = k < count ? max(lower, t) : lower;
                 }
@@ -166,7 +170,14 @@ Shader "Hourglass/SandContent"
                     float2 e = float2(x / rt, (y - surface) / (rt * TILT_SIN));
                     brightness = 1.0 - 0.07 * depth - 0.10 * saturate(x / rt) - 0.16 * heap * clamp(x / rt, -1.0, 1.0);
                     brightness *= lerp(1.0, 0.86, smoothstep(0.75, 1.0, length(e)) * (1.0 - heap));
+                    if (topLiquid > 0.5)
+                    {
+                        // A liquid's surface: brighter, with a light meniscus rim and a soft sky reflection.
+                        brightness = 1.02 - 0.05 * depth + 0.14 * smoothstep(0.8, 1.0, length(e)) + 0.06 * saturate(1.0 - abs(x / rt + 0.35) * 3.0);
+                    }
+
                     color = topColor;
+                    liquid = topLiquid;
                     return alpha;
                 }
 
@@ -175,6 +186,7 @@ Shader "Hourglass/SandContent"
                 float layerTop = top;
                 float3 layerColor = topColor;
                 float3 nextColor = topColor;
+                float layerLiquid = topLiquid;
                 float below = base;
                 bool found = false;
                 [unroll] for (int j = 0; j < MAX_LAYERS; j++)
@@ -187,6 +199,7 @@ Shader "Hourglass/SandContent"
                             layer = j;
                             layerTop = tj;
                             layerColor = _Colors[j].rgb;
+                            layerLiquid = _Colors[j].a < 0.75 ? 1.0 : 0.0;
                             nextColor = _Colors[min(j + 1, MAX_LAYERS - 1)].rgb;
                             found = true;
                         }
@@ -210,7 +223,14 @@ Shader "Hourglass/SandContent"
                     brightness *= 1.0 - strength * (1.0 - saturate(dist / width));
                 }
 
+                if (layerLiquid > 0.5)
+                {
+                    // Glossy body: softer shading and a vertical highlight where the glass curves towards the key light.
+                    brightness = 0.74 + 0.26 * max(0.0, -0.45 * nx + 0.89 * nz) + 0.22 * exp(-(nx + 0.55) * (nx + 0.55) / 0.012);
+                }
+
                 color = layerColor;
+                liquid = layerLiquid;
                 return alpha;
             }
 
@@ -229,10 +249,11 @@ Shader "Hourglass/SandContent"
 
                 float3 color;
                 float brightness;
-                float alpha = Stack(x, y, fw.y, true, count, 0.0, 0.0, color, brightness);
+                float liquid;
+                float alpha = Stack(x, y, fw.y, true, count, 0.0, 0.0, color, brightness, liquid);
                 if (alpha <= 0.0)
                 {
-                    alpha = Stack(x, y, fw.y, false, count, _Heap, _Slump, color, brightness);
+                    alpha = Stack(x, y, fw.y, false, count, _Heap, _Slump, color, brightness, liquid);
                 }
 
                 // While pouring, a tongue of sand runs from the slumped surface along the lower wall to the lip,
@@ -246,6 +267,7 @@ Shader "Hourglass/SandContent"
                     {
                         alpha = tongue;
                         color = _SpillColor.rgb;
+                        liquid = _SpillColor.a < 0.75 ? 1.0 : 0.0;
                         brightness = 0.80 + 0.14 * frac(y * 7.0 - _Time.y * 9.0) - 0.12 * saturate(toWall / width);
                     }
                 }
@@ -264,6 +286,7 @@ Shader "Hourglass/SandContent"
                     {
                         alpha = column;
                         color = _StreamColor.rgb;
+                        liquid = _StreamColor.a < 0.75 ? 1.0 : 0.0;
                         float across = (x - wobble) / halfWidth;
                         brightness = 0.70 + 0.30 * sqrt(saturate(1.0 - across * across)) - 0.10 * across;
                         falling = true;
@@ -280,6 +303,9 @@ Shader "Hourglass/SandContent"
                 float grainNoise = Hash(floor(grainPos * 110.0));
                 float grain = (grainNoise - 0.5) * 0.08;
                 grain += grainNoise > 0.975 ? 0.09 : (grainNoise < 0.025 ? -0.11 : 0.0);
+                // Liquids have no grain and let a little of the glass's depth through.
+                grain *= 1.0 - liquid;
+                alpha *= lerp(1.0, 0.9, liquid);
                 return half4(Shade(color, saturate(brightness + grain)), alpha * wall);
             }
             ENDHLSL

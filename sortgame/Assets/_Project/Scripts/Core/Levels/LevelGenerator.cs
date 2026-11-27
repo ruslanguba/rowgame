@@ -23,6 +23,15 @@ namespace Hourglass.Core.Levels
         /// </summary>
         public bool RequireFlipStrict { get; set; }
 
+        /// <summary>
+        /// How many of <see cref="Colors"/> are liquids (spec 08): water first, then oil, a second water, a second
+        /// oil. 0 keeps every level sand-only and the random sequence exactly as before.
+        /// </summary>
+        public int Liquids { get; set; }
+
+        /// <summary>The level must be impossible, or at least 3 moves longer, without sliding liquids under oil.</summary>
+        public bool RequireSlideUnder { get; set; }
+
         public int MinMovesMin { get; set; } = 1;
         public int MinMovesMax { get; set; } = 99;
 
@@ -43,6 +52,13 @@ namespace Hourglass.Core.Levels
         public int RejectedFlipNotNeeded { get; internal set; }
         public int SolverNodes { get; internal set; }
         public int MinMovesWithoutFlips { get; internal set; } = -1;
+        public int RejectedSlideNotNeeded { get; internal set; }
+
+        /// <summary>Shortest solution under classic rules (no slide-under); -1 = impossible or not checked.</summary>
+        public int MinMovesClassic { get; internal set; } = -1;
+
+        /// <summary>Pours in the shortest solution that slid a liquid under a lighter one (the spike's signal).</summary>
+        public int SlideUnderMoves { get; internal set; }
     }
 
     /// <summary>
@@ -99,6 +115,23 @@ namespace Hourglass.Core.Levels
                     report.MinMovesWithoutFlips = withoutFlips.IsSolvable ? withoutFlips.MinMoves : -1;
                 }
 
+                if (p.RequireSlideUnder)
+                {
+                    SolveResult classic = new SandSolver(p.SolverNodes, allowSlideUnder: false).Solve(board, p.Flips);
+                    report.SolverNodes += classic.ExpandedNodes;
+                    bool slideNeeded = (!classic.IsSolvable && !classic.HitNodeLimit) ||
+                                       (classic.IsSolvable && classic.MinMoves >= result.MinMoves + 3);
+                    if (!slideNeeded)
+                    {
+                        report.RejectedSlideNotNeeded++;
+                        continue;
+                    }
+
+                    report.MinMovesClassic = classic.IsSolvable ? classic.MinMoves : -1;
+                }
+
+                report.SlideUnderMoves = CountSlideUnders(candidate.CreateBoard(), result.Moves);
+
                 return new LevelSpec(candidate.Capacity, candidate.Glasses, candidate.Flippable, p.Flips,
                     result.MinMoves + p.Slack, result.MinMoves);
             }
@@ -106,12 +139,50 @@ namespace Hourglass.Core.Levels
             return null;
         }
 
+        /// <summary>Liquid colour ids in the order a level gets them (spec 08).</summary>
+        private static readonly int[] LiquidOrder = { Materials.FirstWater, Materials.FirstOil, Materials.FirstWater + 1, Materials.FirstOil + 1 };
+
+        /// <summary>Colour id of the c-th colour of a level: sand ids first, then the liquids.</summary>
+        private static int ColorId(GeneratorParams p, int c)
+        {
+            int sandColors = p.Colors - p.Liquids;
+            return c < sandColors ? 1 + c : LiquidOrder[c - sandColors];
+        }
+
+        /// <summary>Pours in a solution whose run came to rest below the target's top (slid under a lighter liquid).</summary>
+        public static int CountSlideUnders(SandBoard board, IReadOnlyList<Move> moves)
+        {
+            int slides = 0;
+            foreach (Move move in moves)
+            {
+                if (move.Kind == MoveKind.Pour && board.CanPour(move.From, move.To))
+                {
+                    int color = board.TopColor(move.From);
+                    int[] target = board.GetColors(move.To);
+                    var cells = new byte[target.Length];
+                    for (int i = 0; i < target.Length; i++)
+                    {
+                        cells[i] = (byte)target[i];
+                    }
+
+                    if (Materials.LandingIndex(cells, cells.Length, color) < cells.Length)
+                    {
+                        slides++;
+                    }
+                }
+
+                board.Apply(move);
+            }
+
+            return slides;
+        }
+
         private static LevelSpec BuildCandidate(GeneratorParams p, DeterministicRandom random, int moveLimit, int minMoves)
         {
             var units = new int[p.Colors * p.Capacity];
             for (int i = 0; i < units.Length; i++)
             {
-                units[i] = 1 + i / p.Capacity;
+                units[i] = ColorId(p, i / p.Capacity);
             }
 
             random.Shuffle(units);
@@ -121,6 +192,22 @@ namespace Hourglass.Core.Levels
             {
                 var glass = new int[p.Capacity];
                 Array.Copy(units, g * p.Capacity, glass, 0, p.Capacity);
+                if (p.Liquids > 0)
+                {
+                    // Store the settled order, so the layout text shows what the player sees.
+                    var cells = new byte[p.Capacity];
+                    for (int i = 0; i < cells.Length; i++)
+                    {
+                        cells[i] = (byte)glass[i];
+                    }
+
+                    Materials.Settle(cells, cells.Length);
+                    for (int i = 0; i < cells.Length; i++)
+                    {
+                        glass[i] = cells[i];
+                    }
+                }
+
                 glasses.Add(glass);
                 flippable.Add(true);
             }
@@ -175,6 +262,11 @@ namespace Hourglass.Core.Levels
             if (p.LockedGlasses < 0 || p.LockedGlasses > p.Colors)
             {
                 throw new ArgumentOutOfRangeException(nameof(p.LockedGlasses));
+            }
+
+            if (p.Liquids < 0 || p.Liquids > LiquidOrder.Length || p.Liquids > p.Colors)
+            {
+                throw new ArgumentOutOfRangeException(nameof(p.Liquids));
             }
 
             if (p.EmptyGlasses < 0 || p.Slack < 0 || p.Flips < 0)

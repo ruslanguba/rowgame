@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: GameConfig
   m_EditorClassIdentifier: Hourglass.Gameplay::Hourglass.Gameplay.Config.GameConfig
   _levels: {fileID: 11400000, guid: e0c1ad31978bc8a4e998e96fea72160f, type: 2}
+  _labLevels: {fileID: 11400000, guid: e55f6d1020006c244aa2e60d081f73b3, type: 2}
   _economy:
     _startCoins: 200
     _levelRewardBase: 10
@@ -43,6 +44,11 @@ MonoBehaviour:
   - {r: 0.25, g: 0.8, b: 0.8, a: 1}
   - {r: 0.55, g: 0.38, b: 0.26, a: 1}
   - {r: 0.92, g: 0.92, b: 0.88, a: 1}
+  _liquidColors:
+  - {r: 0.98, g: 0.72, b: 0.18, a: 1}
+  - {r: 0.66, g: 0.74, b: 0.22, a: 1}
+  - {r: 0.2, g: 0.78, b: 0.92, a: 1}
+  - {r: 0.48, g: 0.42, b: 0.98, a: 1}
   _backgroundTop: {r: 0.2, g: 0.17, b: 0.36, a: 1}
   _backgroundBottom: {r: 0.93, g: 0.55, b: 0.42, a: 1}
   _font: {fileID: 12800000, guid: e3265ab4bf004d28a9537516768c1c75, type: 3}

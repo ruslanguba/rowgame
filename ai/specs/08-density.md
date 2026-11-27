@@ -40,3 +40,17 @@ Every glass is empty or full of one colour (one colour implies one material).
 
 ## Out of scope
 Sieve neck, solutions, burner, cold (content roadmap in GDD §13).
+
+## Result (2026-11-27)
+| Lab | Colours (liquids) | Min | Classic rules | Slide-unders in the shortest solution | Candidates tried |
+|---|---|---|---|---|---|
+| 1 | 3 (water, oil) | 8 | impossible | 2 / 8 | 1 |
+| 2 | 4 (water, oil) | 10 | impossible | 1 / 10 | 5 |
+| 3 | 4 (2 waters, oil) | 10 | impossible | 2 / 10 | 1 |
+| 4 | 5 (water, oil), a wet glass, 1 flip | 14 | impossible | 2 / 14 | 1 |
+| 5 | 6 (2 waters, oil), a wet glass, 2 flips | 15 | impossible | 2 / 15 | 1 |
+
+- **Kill criterion 1 is not met.** With one buffer glass, the first candidate usually needs the slide-under move: classic rules cannot solve any of the five. The first version of rows 4–5 (two buffer glasses, four liquids) found nothing valid in 1,440 candidates, but mostly because those boards were unsolvable or out of range (only 39 were solvable without the slide), so that was a too-tight row, not the mechanic.
+- **The move is a minority move**, 1–2 of 8–15 moves, which is what a hook should be: it unlocks the board, the rest is familiar sorting.
+- **Criterion 2 needs a player:** the lab levels are in the build behind DEV > "Lab: density levels". The agent's own check was visual only (the water grows under the oil while the oil floats up; liquids draw glossy, grain-free, and keep a level surface when tilted).
+- **Recommendation:** keep the mechanic as the first content chapter after L30 if the playtest agrees; otherwise remove the lab catalog and the DEV entry (D20 keeps that cheap).

@@ -27,6 +27,7 @@ Shader "Hourglass/SandStream"
             #define GRAIN_SCALE 70.0
 
             float _Length;
+            float _Liquid; // 1 = a liquid: smooth, glossy, no loose grains
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; };
@@ -69,8 +70,11 @@ Shader "Hourglass/SandStream"
                 float alpha = saturate((edge - abs(across)) / aa);
 
                 // Loose grains just outside the edge.
+                fray *= 1.0 - 0.75 * _Liquid;
+                edge = 1.0 - fray;
+                alpha = saturate((edge - abs(across)) / aa);
                 float grain = Hash(floor(float2(across * 8.0, scroll * GRAIN_SCALE)));
-                if (abs(across) > edge && abs(across) < 1.0 && grain > 0.86)
+                if (_Liquid < 0.5 && abs(across) > edge && abs(across) < 1.0 && grain > 0.86)
                 {
                     alpha = 1.0;
                 }
@@ -78,7 +82,8 @@ Shader "Hourglass/SandStream"
                 // Round shading lit from the upper left, moving grain, rare light and dark speckles.
                 float brightness = 0.70 + 0.30 * sqrt(saturate(1.0 - across * across)) - 0.10 * across;
                 float speck = Hash(floor(float2(across * 14.0, scroll * GRAIN_SCALE * 1.3)));
-                brightness += (speck - 0.5) * 0.12 + (speck > 0.97 ? 0.12 : 0.0) - (speck < 0.03 ? 0.14 : 0.0);
+                brightness += ((speck - 0.5) * 0.12 + (speck > 0.97 ? 0.12 : 0.0) - (speck < 0.03 ? 0.14 : 0.0)) * (1.0 - _Liquid);
+                brightness += _Liquid * 0.25 * exp(-(across + 0.45) * (across + 0.45) / 0.02); // a glossy streak
 
                 // A soft head and tail so the sheet does not end in a hard cut.
                 alpha *= saturate(input.uv.x * _Length / 0.04) * saturate((1.0 - input.uv.x) * _Length / 0.05);

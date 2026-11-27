@@ -17,6 +17,7 @@ namespace Hourglass.EditorTools
     public static class LevelTools
     {
         public const string CatalogPath = "Assets/_Project/Levels/LevelCatalog.asset";
+        public const string LabCatalogPath = "Assets/_Project/Levels/LabCatalog.asset";
         private const int SolverNodes = 300_000;
         private const int MaxAttempts = 120;
         private const int SeedStride = 7919;
@@ -114,6 +115,121 @@ namespace Hourglass.EditorTools
                 _report.AppendLine($"Total {_entries.Count} levels in {_watch.Elapsed.TotalSeconds:0.0}s");
                 Debug.Log(_report.ToString());
                 return true;
+            }
+        }
+
+        private static LabJob _labJob;
+
+        /// <summary>
+        /// Generates the Density spike levels (LabCurve) into their own catalog, one level per editor tick, and logs
+        /// the spike's numbers: attempts, candidates rejected because the slide was not needed, the classic-rules
+        /// minimum, and how many moves of the shortest solution slide under oil.
+        /// </summary>
+        [MenuItem("Hourglass/Levels/Generate Lab Levels (density)")]
+        public static void GenerateLab()
+        {
+            if (_labJob != null)
+            {
+                Debug.LogWarning("[LevelTools] Lab generation already running.");
+                return;
+            }
+
+            var catalog = AssetDatabase.LoadAssetAtPath<LevelCatalog>(LabCatalogPath);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<LevelCatalog>();
+                AssetDatabase.CreateAsset(catalog, LabCatalogPath);
+            }
+
+            _labJob = new LabJob(catalog);
+            EditorApplication.update += StepLab;
+            Debug.Log("[LevelTools] Lab generation started.");
+        }
+
+        public static bool IsGeneratingLab => _labJob != null;
+
+        private static void StepLab()
+        {
+            if (_labJob == null || _labJob.Next())
+            {
+                EditorApplication.update -= StepLab;
+                _labJob = null;
+            }
+        }
+
+        private sealed class LabJob
+        {
+            private readonly LevelCatalog _catalog;
+            private readonly LevelGenerator _generator = new LevelGenerator();
+            private readonly List<LevelEntry> _entries = new List<LevelEntry>();
+            private readonly StringBuilder _report = new StringBuilder("[LevelTools] Lab levels:\n");
+            private int _index;
+
+            public LabJob(LevelCatalog catalog)
+            {
+                _catalog = catalog;
+            }
+
+            public bool Next()
+            {
+                int i = _index;
+                LevelSpec spec = null;
+                GenerationReport gen = null;
+                int seed = 0;
+                int attempts = 0;
+                int notNeeded = 0;
+                int unsolvable = 0;
+                int outOfRange = 0;
+                for (int retry = 0; retry < SeedRetries && spec == null; retry++)
+                {
+                    seed = 50_000 + i * SeedStride + retry;
+                    spec = _generator.TryGenerate(LabCurve.ParamsFor(i, SolverNodes, MaxAttempts), seed, out gen);
+                    attempts += gen.Attempts;
+                    notNeeded += gen.RejectedSlideNotNeeded;
+                    unsolvable += gen.RejectedUnsolvable;
+                    outOfRange += gen.RejectedRange;
+                }
+
+                if (spec == null)
+                {
+                    // Only the "solvable without it" share speaks to spec 08's kill criterion; the rest means the row
+                    // itself is too tight.
+                    Debug.LogError($"[LevelTools] Lab {i + 1}: no valid layout in {attempts} candidates: {notNeeded} did not " +
+                                   $"need the slide-under move, {unsolvable} were unsolvable within the budget, {outOfRange} " +
+                                   "were out of the min-move range. Loosen the LabCurve row.");
+                    return true;
+                }
+
+                string layout = LevelCodec.EncodeLayout(spec.Glasses, spec.Flippable);
+                var entry = new LevelEntry($"LAB{i + 1}", spec.Capacity, layout, spec.Flips, spec.MoveLimit, spec.MinMoves, seed, "");
+                entry.EditorSetSolution(LevelCodec.EncodeMoves(new SandSolver(SolverNodes).Solve(spec.CreateBoard(), spec.Flips).Moves));
+                _entries.Add(entry);
+                string line = $"LAB{i + 1} min {spec.MinMoves} classic {(gen.MinMovesClassic < 0 ? "impossible" : gen.MinMovesClassic.ToString())} " +
+                              $"slides {gen.SlideUnderMoves}/{spec.MinMoves} candidates {attempts} notNeeded {notNeeded} seed {seed} | {layout}";
+                _report.AppendLine(line);
+                Debug.Log("[LevelTools] " + line);
+                _index++;
+                if (_index < LabCurve.Count)
+                {
+                    return false;
+                }
+
+                _catalog.ReplaceAll(_entries);
+                EditorUtility.SetDirty(_catalog);
+                AssignLabCatalog(_catalog);
+                AssetDatabase.SaveAssets();
+                Debug.Log(_report.ToString());
+                return true;
+            }
+        }
+
+        private static void AssignLabCatalog(LevelCatalog catalog)
+        {
+            var config = AssetDatabase.LoadAssetAtPath<GameConfig>(SetupTool.ConfigPath);
+            if (config != null)
+            {
+                config.EditorAssignLabLevels(catalog);
+                EditorUtility.SetDirty(config);
             }
         }
 

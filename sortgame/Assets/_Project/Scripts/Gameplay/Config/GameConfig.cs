@@ -62,6 +62,8 @@ namespace Hourglass.Gameplay.Config
     public sealed class GameConfig : ScriptableObject
     {
         [SerializeField] private LevelCatalog _levels;
+        [SerializeField, Tooltip("Density spike levels (spec 08), played from the DEV panel only.")]
+        private LevelCatalog _labLevels;
         [SerializeField] private EconomySettings _economy = new EconomySettings();
         [SerializeField] private AdSettings _ads = new AdSettings();
         [SerializeField, Tooltip("Sand colours by colour id (index 0 = id 1).")]
@@ -77,6 +79,14 @@ namespace Hourglass.Gameplay.Config
             new Color(0.25f, 0.80f, 0.80f), // teal
             new Color(0.55f, 0.38f, 0.26f), // cocoa
             new Color(0.92f, 0.92f, 0.88f)  // chalk
+        };
+        [SerializeField, Tooltip("Liquid colours by id: 11-12 oil, 13-14 water (spec 08).")]
+        private Color[] _liquidColors =
+        {
+            new Color(0.98f, 0.72f, 0.18f), // 11 amber oil
+            new Color(0.66f, 0.74f, 0.22f), // 12 olive oil
+            new Color(0.20f, 0.78f, 0.92f), // 13 aqua water
+            new Color(0.48f, 0.42f, 0.98f)  // 14 indigo water
         };
         [SerializeField] private Color _backgroundTop = new Color(0.20f, 0.17f, 0.36f);
         [SerializeField] private Color _backgroundBottom = new Color(0.93f, 0.55f, 0.42f);
@@ -94,6 +104,7 @@ namespace Hourglass.Gameplay.Config
         private HourglassArt _hourglassArt;
 
         public LevelCatalog Levels => _levels;
+        public LevelCatalog LabLevels => _labLevels;
         public EconomySettings Economy => _economy;
         public AdSettings Ads => _ads;
         public Color BackgroundTop => _backgroundTop;
@@ -114,6 +125,11 @@ namespace Hourglass.Gameplay.Config
                 return Color.clear;
             }
 
+            if (colorId >= Hourglass.Core.Board.Materials.FirstOil && _liquidColors.Length > 0)
+            {
+                return _liquidColors[(colorId - Hourglass.Core.Board.Materials.FirstOil) % _liquidColors.Length];
+            }
+
             return _sandColors[(colorId - 1) % _sandColors.Length];
         }
 
@@ -126,6 +142,8 @@ namespace Hourglass.Gameplay.Config
         public void EditorAssignStreamMaterial(Material material) => _streamMaterial = material;
 
         public void EditorAssignSounds(SoundBank sounds) => _sounds = sounds;
+
+        public void EditorAssignLabLevels(LevelCatalog levels) => _labLevels = levels;
 
         public void EditorAssign(LevelCatalog levels, Font font, Material particleMaterial)
         {

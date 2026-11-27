@@ -150,3 +150,15 @@ One entry per decision that someone could reasonably question later. Newest last
   - `GlassView` keeps one `SandSlot` (colour, amount 0..1) per unit and pushes cumulative heights and colours through a `MaterialPropertyBlock` in `LateUpdate`; pours tween the amounts;
   - the shader computes the glass profile itself (same curve as `SpriteFactory` and the Blender script), so no sand mask is needed; the material is created by `Hourglass > Setup > 2` and referenced from `GameConfig`, so the shader ships in builds.
 - **Why:** curved boundaries and the top ellipse are what make the contents read as volume, and they are trivial per pixel but awkward with sprites. One renderer per glass instead of 2 x capacity sprites. The same shader is the base for the heap, neck flow and liquids (M7.3b, M8).
+
+## D18 — Sound: authored clips through a bank, cues from the animation (2026-11-27)
+- **Decision:** a `SoundBank` (Services) replaces chosen procedural sounds with CC0 clips (lid open, lid close, landing sand); everything else stays synthesised. `BoardView` raises cues when the animation reaches them; `BoardPresenter` plays from the cues.
+
+## D19 — Hints: a faster solver plus stored solutions (2026-11-27)
+- **Context:** at the start of L17 and L26 a hint searched 7–10 s and then gave up.
+- **Decision:** the solver searches packed glass codes in flat arrays with an exact open-addressing visited set (~9x faster, same results); the catalog stores one shortest solution per level, and hints on that path are a lookup.
+- **Why:** a booster that freezes the browser and then fails is worse than no booster. Storing solutions costs a few hundred bytes per level; the bounded search remains for players who leave the path.
+
+## D20 — The Density spike lives outside the progression (2026-11-27)
+- **Decision:** lab levels have their own catalog and a DEV-panel entry; they never touch lives, stars, rewards or ads, and end in their own popup.
+- **Why:** the spike has a kill criterion (spec 08); if it fails, removing it must not touch the main flow, saves or the 30-level content gate.

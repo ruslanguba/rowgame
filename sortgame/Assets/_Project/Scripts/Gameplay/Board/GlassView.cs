@@ -55,6 +55,7 @@ namespace Hourglass.Gameplay.Board
         private static readonly int SpillColorId = Shader.PropertyToID("_SpillColor");
         private const float ReposeAngle = 34f;   // dry sand never stands steeper than this
         private const float MaxSlumpAngle = 50f; // keeps the slanted surface inside the glass
+        private const float LiquidMaxSlope = 66f; // a level surface in a 72-degree tilt, kept inside the glass
         /// <summary>Inner radius of the glass at the mouth (shader Radius(1.7)).</summary>
         private const float MouthRadius = 0.69f;
         private const float HeapSettleSpeed = 4f; // per second, so the cone settles in about 0.25 s
@@ -69,6 +70,7 @@ namespace Hourglass.Gameplay.Board
             public Color Color;
             public float Amount;
             public float Upper;
+            public bool Liquid;
         }
 
         /// <summary>
@@ -93,11 +95,13 @@ namespace Hourglass.Gameplay.Board
         private const float ShadowContactY = 1.81f; // BoardView.ShelfContactY
         private bool _incoming;
         private Color _incomingColor;
+        private bool _incomingLiquid;
         private float _incomingStart;
         private float _incomingEnd = float.MaxValue;
         private SortingGroup _group;
         private const int OnTopOrder = 50; // above every glass at rest, below the stream ribbon (100)
         private Color _spillColor;
+        private bool _spillLiquid;
         private readonly Vector4[] _colors = new Vector4[MaxLayers];
         private readonly List<SpriteRenderer> _caps = new List<SpriteRenderer>();
         // The lid hinges on one edge and swings past upright (like a flip-top jar), so it stands clear of the
@@ -256,6 +260,7 @@ namespace Hourglass.Gameplay.Board
             float y = -SandHeight * 0.5f;
             float upperTotal = 0f;
             int streamUnit = -1;
+            bool topLiquid = false;
             for (int i = 0; i < MaxLayers; i++)
             {
                 if (i < _slots.Count)
@@ -269,7 +274,12 @@ namespace Hourglass.Gameplay.Board
                     }
 
                     Color c = linear ? slot.Color.linear : slot.Color;
-                    _colors[i] = new Vector4(c.r, c.g, c.b, slot.Amount > 0f || slot.Upper > 0f ? 1f : 0f);
+                    float kind = slot.Liquid ? 0.5f : 1f; // the shader draws liquids glossy and grain-free
+                    _colors[i] = new Vector4(c.r, c.g, c.b, slot.Amount > 0f || slot.Upper > 0f ? kind : 0f);
+                    if (slot.Amount > 0f)
+                    {
+                        topLiquid = slot.Liquid;
+                    }
                 }
                 else
                 {
@@ -295,7 +305,9 @@ namespace Hourglass.Gameplay.Board
             // ~100 degrees (mid-flip) it fades out, the flow after the flip takes over.
             Vector3 upLocal = _body.InverseTransformDirection(Vector3.up);
             float tilt = Mathf.Atan2(upLocal.x, upLocal.y) * Mathf.Rad2Deg; // +: turned anticlockwise
-            float slumpAngle = Mathf.Clamp(Mathf.Abs(tilt) - ReposeAngle, 0f, MaxSlumpAngle)
+            // Sand slumps to its angle of repose; a liquid's surface stays (nearly) level.
+            float slumpAngle = (topLiquid ? Mathf.Min(Mathf.Abs(tilt), LiquidMaxSlope)
+                    : Mathf.Clamp(Mathf.Abs(tilt) - ReposeAngle, 0f, MaxSlumpAngle))
                 * Mathf.InverseLerp(140f, 100f, Mathf.Abs(tilt));
             float slump = Mathf.Tan(slumpAngle * Mathf.Deg2Rad) * Mathf.Sign(tilt);
             bool spilling = Time.time < _spillUntil && Mathf.Abs(tilt) > 30f;
@@ -320,11 +332,12 @@ namespace Hourglass.Gameplay.Board
                 else if (now >= _incomingStart)
                 {
                     Color c = linear ? _incomingColor.linear : _incomingColor;
+                    c.a = _incomingLiquid ? 0.5f : 1f;
                     streaming = true;
                     streamTop = tail;
                     streamBottom = Mathf.Max(head, y - 0.05f);
                     streamHalf = IncomingHalfWidth;
-                    streamColor = new Vector4(c.r, c.g, c.b, 1f);
+                    streamColor = new Vector4(c.r, c.g, c.b, c.a);
                 }
             }
             _block ??= new MaterialPropertyBlock(); // not serialized: lost on a script reload during Play Mode
@@ -343,7 +356,7 @@ namespace Hourglass.Gameplay.Board
             _block.SetFloat(SpillId, spilling ? 1f : 0f);
             _block.SetFloat(SpillSideId, tilt > 0f ? -1f : 1f); // the lower wall: local -x when turned anticlockwise
             _block.SetFloat(SpillFromId, y);
-            _block.SetVector(SpillColorId, new Vector4(spill.r, spill.g, spill.b, 1f));
+            _block.SetVector(SpillColorId, new Vector4(spill.r, spill.g, spill.b, _spillLiquid ? 0.5f : 1f));
             _content.SetPropertyBlock(_block);
         }
 
@@ -442,6 +455,7 @@ namespace Hourglass.Gameplay.Board
                 if (filled)
                 {
                     slot.Color = _config.SandColor(colors[i]);
+                    slot.Liquid = Hourglass.Core.Board.Materials.IsLiquid(colors[i]);
                 }
             }
         }
@@ -510,6 +524,7 @@ namespace Hourglass.Gameplay.Board
             if (filled > 0 && filled <= _slots.Count)
             {
                 _spillColor = _slots[filled - 1].Color;
+                _spillLiquid = _slots[filled - 1].Liquid;
                 _spillUntil = Time.time + duration;
             }
 
@@ -522,22 +537,42 @@ namespace Hourglass.Gameplay.Board
         }
 
         /// <summary>Raises <paramref name="count"/> units of <paramref name="colorId"/> on top of <paramref name="filled"/>.</summary>
-        public void AnimateFill(int filled, int count, int colorId, float duration, float startDelay = 0f)
+        public void AnimateFill(int filled, int count, int colorId, float duration, float startDelay = 0f, int landing = -1)
         {
             Color color = _config.SandColor(colorId);
-            for (int i = filled; i < filled + count && i < _slots.Count; i++)
+            bool liquid = Hourglass.Core.Board.Materials.IsLiquid(colorId);
+            int at = landing < 0 || landing > filled ? filled : landing;
+            if (at < filled)
+            {
+                // A heavier liquid slides under lighter ones (spec 08): the lighter layers move up by `count` slots
+                // and the new units grow in the gap, so the oil visibly floats up while the water comes in below.
+                for (int i = Mathf.Min(filled - 1, _slots.Count - 1 - count); i >= at; i--)
+                {
+                    SandSlot from = _slots[i];
+                    SandSlot to = _slots[i + count];
+                    Tween.StopAll(onTarget: from);
+                    to.Color = from.Color;
+                    to.Liquid = from.Liquid;
+                    to.Amount = from.Amount;
+                    to.Upper = 0f;
+                }
+            }
+
+            for (int i = at; i < at + count && i < _slots.Count; i++)
             {
                 SandSlot slot = _slots[i];
                 Tween.StopAll(onTarget: slot);
                 slot.Color = color;
+                slot.Liquid = liquid;
                 slot.Amount = 0f;
-                float delay = startDelay + PourTiming.UnitDelay(i - filled, count, duration);
+                float delay = startDelay + PourTiming.UnitDelay(i - at, count, duration);
                 Tween.Custom(slot, 0f, 1f, duration, (t, k) => t.Amount = k, Ease.OutQuad, startDelay: delay);
             }
 
-            // The landing sand piles into a cone, then settles; nothing piles up before the stream arrives.
+            // Landing sand piles into a cone, then settles; nothing piles up before the stream arrives. Liquids
+            // never heap.
             _heapFrom = Time.time + startDelay;
-            _heapUntil = _heapFrom + duration * 1.6f;
+            _heapUntil = liquid ? _heapFrom : _heapFrom + duration * 1.6f;
         }
 
         /// <summary>Seconds a stream entering the mouth needs to fall to the current sand surface.</summary>
@@ -556,10 +591,11 @@ namespace Hourglass.Gameplay.Board
         }
 
         /// <summary>A stream poured in from above enters the mouth after <paramref name="enterDelay"/> and falls to the sand.</summary>
-        public void BeginIncomingStream(Color color, float enterDelay)
+        public void BeginIncomingStream(Color color, float enterDelay, bool liquid = false)
         {
             _incoming = true;
             _incomingColor = color;
+            _incomingLiquid = liquid;
             _incomingStart = Time.time + enterDelay;
             _incomingEnd = float.MaxValue;
         }

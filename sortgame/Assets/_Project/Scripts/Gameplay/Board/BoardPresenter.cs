@@ -314,11 +314,25 @@ namespace Hourglass.Gameplay.Board
             }
         }
 
+        private static int LandingIndex(SandBoard board, int glass, int color)
+        {
+            int[] colors = board.GetColors(glass);
+            var cells = new byte[colors.Length];
+            for (int i = 0; i < colors.Length; i++)
+            {
+                cells[i] = (byte)colors[i];
+            }
+
+            return Materials.LandingIndex(cells, cells.Length, color);
+        }
+
         private void ApplyPour(Move pour)
         {
             int sourceBefore = _session.Board.CountAt(pour.From);
             int targetBefore = _session.Board.CountAt(pour.To);
             int color = _session.Board.TopColor(pour.From);
+            // Where the run comes to rest: the top, or under lighter liquids (spec 08); the view inserts it there.
+            int landing = LandingIndex(_session.Board, pour.To, color);
             if (!_session.TryApply(pour))
             {
                 return;
@@ -332,7 +346,7 @@ namespace Hourglass.Gameplay.Board
             SelectionChanged?.Invoke(-1);
             _haptics.Play(HapticKind.Light); // the pour's sounds follow the animation's cues
             AfterMoveFeedback();
-            _view.PlayPour(pour.From, pour.To, sourceBefore, targetBefore, amount, color, () =>
+            _view.PlayPour(pour.From, pour.To, sourceBefore, targetBefore, amount, color, landing, () =>
             {
                 _view.Refresh(_session.Board);
                 if (_session.Board.IsComplete(pour.To))

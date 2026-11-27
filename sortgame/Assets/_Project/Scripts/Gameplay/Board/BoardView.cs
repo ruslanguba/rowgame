@@ -168,7 +168,8 @@ namespace Hourglass.Gameplay.Board
         /// Animates a pour: the source glides over the target, tilts, sand streams across, both fills update,
         /// the source returns. <paramref name="onDone"/> fires when everything is back at rest.
         /// </summary>
-        public void PlayPour(int from, int to, int sourceCountBefore, int targetCountBefore, int amount, int colorId, Action onDone)
+        public void PlayPour(int from, int to, int sourceCountBefore, int targetCountBefore, int amount, int colorId, int landing,
+            Action onDone)
         {
             ShowFlipButton(-1);
             GlassView source = _glasses[from];
@@ -201,12 +202,12 @@ namespace Hourglass.Gameplay.Board
                 .Group(Tween.LocalEulerAngles(source.Body, Vector3.zero, new Vector3(0f, 0f, tilt), MoveToTargetDuration, Ease.OutQuad))
                 .ChainCallback(() =>
                 {
-                    StartRibbon(source, target, color, lipSide);
-                    target.BeginIncomingStream(color, RibbonHeadTime);
+                    StartRibbon(source, target, color, lipSide, Hourglass.Core.Board.Materials.IsLiquid(colorId));
+                    target.BeginIncomingStream(color, RibbonHeadTime, Hourglass.Core.Board.Materials.IsLiquid(colorId));
                     StreamStarted?.Invoke();
                     Tween.Delay(_cues, arrival, () => StreamLanded?.Invoke());
                     source.AnimateDrain(sourceCountBefore, amount, pourDuration);
-                    target.AnimateFill(targetCountBefore, amount, colorId, pourDuration, arrival);
+                    target.AnimateFill(targetCountBefore, amount, colorId, pourDuration, arrival, landing);
                 })
                 // Loose grains peel off the sheet for as long as sand leaves the lip.
                 .Chain(Tween.Custom(this, 0f, 1f, pourDuration, (view, _) => view.EmitGrains(source, target, color, lipSide)))
@@ -464,6 +465,8 @@ namespace Hourglass.Gameplay.Board
         private float _ribbonStart;
         private float _ribbonEnd = float.MaxValue;
         private MaterialPropertyBlock _ribbonBlock;
+        private bool _ribbonLiquid;
+        private static readonly int LiquidId = Shader.PropertyToID("_Liquid");
         private readonly Gradient _ribbonGradient = new Gradient();
         private readonly GradientColorKey[] _ribbonColors = new GradientColorKey[2];
         private static readonly GradientAlphaKey[] RibbonAlphas = { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) };
@@ -487,8 +490,9 @@ namespace Hourglass.Gameplay.Board
             return ribbon;
         }
 
-        private void StartRibbon(GlassView source, GlassView target, Color color, int lipSide)
+        private void StartRibbon(GlassView source, GlassView target, Color color, int lipSide, bool liquid)
         {
+            _ribbonLiquid = liquid;
             _ribbonColors[0] = new GradientColorKey(Color.Lerp(color, Color.white, 0.1f), 0f);
             _ribbonColors[1] = new GradientColorKey(color, 1f);
             _ribbonGradient.SetKeys(_ribbonColors, RibbonAlphas);
@@ -556,6 +560,7 @@ namespace Hourglass.Gameplay.Board
             _ribbon.enabled = head > tail;
             _ribbon.widthMultiplier = RibbonWidth * target.Scale * (1f + 0.06f * Mathf.Sin(now * 40f));
             _ribbonBlock.SetFloat(LengthId, Mathf.Max(length, 0.01f));
+            _ribbonBlock.SetFloat(LiquidId, _ribbonLiquid ? 1f : 0f);
             _ribbon.SetPropertyBlock(_ribbonBlock);
         }
 

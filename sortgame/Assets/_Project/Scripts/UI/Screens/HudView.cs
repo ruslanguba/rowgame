@@ -91,6 +91,8 @@ namespace Hourglass.UI.Screens
 
         public void SetLevel(int number) => _level.text = $"Level {number}";
 
+        public void SetTitle(string title) => _level.text = title;
+
         public void SetMoves(int left)
         {
             _moves.text = $"Moves {left}";
