@@ -32,5 +32,5 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 - The MCP screenshot tool sometimes leaves Play Mode paused: call `EditorApplication.isPaused = false` after a capture.
 - The editor runs throttled when unfocused, so Play Mode checks through MCP are slow (a few fps).
 - Two Unity projects are open on this machine: pin `sortgame@826506fd` and check `Application.dataPath` in mutating MCP snippets; the routing can fall back to the other project during a reload.
-- Game View uses the "1125x2236" size (index 7 of the Standalone group); the custom "Portrait 1080x1920" entry is gone.
+- Game View sizes "Portrait 9x16 (1080x1920)", "Tablet 3x4" and "Tall 9x20" exist in the Web group (indices 11, 9, 10); portrait is selected.
 - Blender 5.2 renders on OptiX in about a minute for all layers.

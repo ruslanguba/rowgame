@@ -33,7 +33,7 @@ namespace Hourglass.UI.Flow
     /// </summary>
     public sealed class GameFlow : IStartable, ITickable, IDisposable
     {
-        private const float TopInsetReference = 330f;
+        private const float TopInsetReference = 360f; // below the coins pill (HudView: centre -300, height 90) + a margin
         private const float BottomInsetReference = 320f;
         private const float SideMargin = 0.25f;
         private const float BaseOrthoSize = 9.6f;

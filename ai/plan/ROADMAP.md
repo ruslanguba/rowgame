@@ -36,7 +36,7 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 
 ## M4 — Juice, polish, WebGL, README
 - [x] **M4.1** Juice: pour/flip/complete tweens, Shuriken particles, procedural sounds, haptic stub.
-- [ ] **M4.2** UI polish at 1080×1920: done for portrait 9:16. **Other aspect ratios not checked yet.**
+- [x] **M4.2** UI polish at 1080×1920; other aspect ratios checked in M11.3.
 - [ ] **M4.4** README final: play link written (Pages URL); gif pending until the build is published.
 ## M6 — Feel pass
 - [x] **M6.1** Faster pours, tap buffer, wider hit zone, swipe-to-flip.
@@ -64,7 +64,7 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 ## M11 — Debts
 - [x] **M11.1** Hint cost: solver ~9x faster, stored shortest solutions make hints on the solution path instant.
 - [x] **M11.2** Late curve re-tuned (L25–26 floor 19, L28 breather, finale 25 moves).
-- [ ] **M11.3** Other aspect ratios (tablets, very tall phones): not checked yet.
+- [x] **M11.3** Aspect ratios checked in the editor: tablet 3:4, tall phone 9:20, portrait 9:16 (`docs/media/aspect-ratios.jpg`); the board's top inset raised so the coins pill never overlaps a glass on tablets.
 
 ## Next
 - [ ] **M8 (timeboxed spike, 1–2 sessions)** Materials, direction A "Density" (D16): sand + two liquids that settle by density; rules in Core with tests; generator constraint "needs a slide-under"; 5 solver-validated levels; simple visuals. Kill criterion: the generator cannot produce levels that require the new move, or they do not play better. The rest of the idea (sieve neck, solutions, burner, cold) goes to the GDD as a content roadmap only.
