@@ -466,6 +466,8 @@ namespace Hourglass.Gameplay.Board
         private float _ribbonEnd = float.MaxValue;
         private MaterialPropertyBlock _ribbonBlock;
         private bool _ribbonLiquid;
+        private Vector3 _ribbonFrom;
+        private Vector3 _ribbonVelocity;
         private static readonly int LiquidId = Shader.PropertyToID("_Liquid");
         private readonly Gradient _ribbonGradient = new Gradient();
         private readonly GradientColorKey[] _ribbonColors = new GradientColorKey[2];
@@ -540,12 +542,19 @@ namespace Hourglass.Gameplay.Board
             }
 
             // The sheet's centre sits a little inside the lip, so its wide head covers the rim; it ends in the
-            // middle of the target's mouth, where the stream inside the glass takes over.
-            Vector3 start = source.Body.TransformPoint(GlassView.LipLocal(_ribbonLip) + new Vector3(-_ribbonLip * 0.08f, 0f, 0f));
-            Vector3 end = target.transform.TransformPoint(new Vector3(0f, GlassView.Height * 0.5f, 0f));
+            // middle of the target's mouth, where the stream inside the glass takes over. Once the pour stops, the
+            // arc freezes where the sand left: the source glides home while the tail is still falling.
             float g = Physics.gravity.y * GrainGravity;
             float flight = GrainFlightTime;
-            Vector3 velocity = (end - start) / flight - 0.5f * g * flight * Vector3.up;
+            if (tail <= 0f)
+            {
+                _ribbonFrom = source.Body.TransformPoint(GlassView.LipLocal(_ribbonLip) + new Vector3(-_ribbonLip * 0.08f, 0f, 0f));
+                Vector3 end = target.transform.TransformPoint(new Vector3(0f, GlassView.Height * 0.5f, 0f));
+                _ribbonVelocity = (end - _ribbonFrom) / flight - 0.5f * g * flight * Vector3.up;
+            }
+
+            Vector3 start = _ribbonFrom;
+            Vector3 velocity = _ribbonVelocity;
             float length = 0f;
             Vector3 previous = start;
             for (int i = 0; i < RibbonPoints; i++)

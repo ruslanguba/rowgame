@@ -8,7 +8,7 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 | M1 | Core mechanic playable with placeholder art | 1 day | ~25 min (core + tests) |
 | M2 | Levels, solver and editor tool | ½–1 day | ~1 h (incl. 17 min generator compute, ~25 min lost to an MCP retry loop) |
 | M3 | Meta: boosters, currency, lives, progress, ad/IAP/analytics stubs | 1 day | ~1 h |
-| M4 | Juice, UI polish, WebGL build, README and gif | 1 day | in progress |
+| M4 | Juice, UI polish, WebGL build, README and gif | 1 day | ~2 h 50 m (gif waits for the published build) |
 
 ## M0 — Setup and docs
 - [x] **M0.1** Environment check: Unity version, git identity, `.gitignore`/`.gitattributes`, Unity MCP package and `.mcp.json`, repo layout (root `rowgame/`, Unity in `sortgame/`), agent workspace.
