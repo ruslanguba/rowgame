@@ -31,6 +31,7 @@ namespace Hourglass.Gameplay.Board
 
         private readonly Queue<Vector2> _bufferedTaps = new Queue<Vector2>();
         private GameSession _session;
+        private readonly Dictionary<string, Move> _solutionPath = new Dictionary<string, Move>();
         private int _selected = -1;
         private bool _busy;
         private int _completionStreak;
@@ -112,11 +113,58 @@ namespace Hourglass.Gameplay.Board
         }
 
         /// <summary>Asks the solver for the next optimal move from the current state and highlights it.</summary>
+        /// <summary>
+        /// Remembers the states along the level's stored shortest solution, each with its next move, so a hint on
+        /// that path is a lookup instead of a search (the hard levels need seconds of search from the start).
+        /// </summary>
+        public void SetSolution(IReadOnlyList<Move> solution)
+        {
+            _solutionPath.Clear();
+            if (_session == null || solution == null)
+            {
+                return;
+            }
+
+            SandBoard board = _session.Board.Clone();
+            int flips = _session.FlipsLeft;
+            foreach (Move move in solution)
+            {
+                if (!board.CanApply(move))
+                {
+                    _solutionPath.Clear(); // a stale solution must never give a wrong hint
+                    return;
+                }
+
+                _solutionPath[StateKey(board, flips)] = move;
+                board.Apply(move);
+                flips -= move.Kind == MoveKind.Flip ? 1 : 0;
+            }
+        }
+
+        private static string StateKey(SandBoard board, int flipsLeft)
+        {
+            var key = new System.Text.StringBuilder(board.GlassCount * 9 + 2);
+            key.Append(flipsLeft).Append(':');
+            for (int g = 0; g < board.GlassCount; g++)
+            {
+                key.Append(board.EncodeGlass(g).ToString("X8"));
+            }
+
+            return key.ToString();
+        }
+
         public HintResult ShowHint()
         {
             if (_session == null || _session.IsOver || _busy)
             {
                 return HintResult.Unavailable;
+            }
+
+            if (_solutionPath.TryGetValue(StateKey(_session.Board, _session.FlipsLeft), out Move stored))
+            {
+                Deselect();
+                _view.SetHint(stored.From, stored.Kind == MoveKind.Pour ? stored.To : stored.From);
+                return HintResult.Shown;
             }
 
             SolveResult result = new SandSolver(HintSolverNodes).Solve(_session.Board, _session.FlipsLeft);

@@ -94,7 +94,9 @@ namespace Hourglass.EditorTools
                 }
 
                 string layout = LevelCodec.EncodeLayout(spec.Glasses, spec.Flippable);
-                _entries.Add(new LevelEntry($"L{i + 1:00}", spec.Capacity, layout, spec.Flips, spec.MoveLimit, spec.MinMoves, seed, ""));
+                var entry = new LevelEntry($"L{i + 1:00}", spec.Capacity, layout, spec.Flips, spec.MoveLimit, spec.MinMoves, seed, "");
+                entry.EditorSetSolution(LevelCodec.EncodeMoves(new SandSolver(SolverNodes).Solve(spec.CreateBoard(), spec.Flips).Moves));
+                _entries.Add(entry);
                 string line = $"L{i + 1:00} min {spec.MinMoves,2} limit {spec.MoveLimit,2} flips {spec.Flips} colors {spec.ColorCount} " +
                               $"glasses {spec.Glasses.Count} attempts {gen.Attempts,3} noFlipMin {gen.MinMovesWithoutFlips,2} seed {seed} " +
                               $"t {_watch.Elapsed.TotalSeconds:0}s | {layout}";
@@ -113,6 +115,60 @@ namespace Hourglass.EditorTools
                 Debug.Log(_report.ToString());
                 return true;
             }
+        }
+
+        private static int _solutionIndex = -1;
+
+        /// <summary>
+        /// Solves every shipped level and stores its shortest solution, one level per editor tick (D10), so hints
+        /// on the solution path cost nothing at runtime. Re-run after editing levels by hand.
+        /// </summary>
+        [MenuItem("Hourglass/Levels/Store Solutions")]
+        public static void StoreSolutions()
+        {
+            if (_solutionIndex >= 0)
+            {
+                Debug.LogWarning("[LevelTools] Storing solutions already running.");
+                return;
+            }
+
+            _solutionIndex = 0;
+            EditorApplication.update += StoreNextSolution;
+            Debug.Log("[LevelTools] Storing solutions started.");
+        }
+
+        public static bool IsStoringSolutions => _solutionIndex >= 0;
+
+        private static void StoreNextSolution()
+        {
+            LevelCatalog catalog = AssetDatabase.LoadAssetAtPath<LevelCatalog>(CatalogPath);
+            if (catalog == null || _solutionIndex >= catalog.Count)
+            {
+                EditorApplication.update -= StoreNextSolution;
+                if (catalog != null)
+                {
+                    EditorUtility.SetDirty(catalog);
+                    AssetDatabase.SaveAssets();
+                }
+
+                Debug.Log("[LevelTools] Solutions stored.");
+                _solutionIndex = -1;
+                return;
+            }
+
+            LevelEntry entry = catalog.Get(_solutionIndex);
+            LevelSpec spec = entry.ToSpec();
+            SolveResult result = new SandSolver(SolverNodes).Solve(spec.CreateBoard(), spec.Flips);
+            if (result.IsSolvable)
+            {
+                entry.EditorSetSolution(LevelCodec.EncodeMoves(result.Moves));
+            }
+            else
+            {
+                Debug.LogError($"[LevelTools] {entry.Id}: no solution within the solver budget.");
+            }
+
+            _solutionIndex++;
         }
 
         [MenuItem("Hourglass/Levels/Validate All")]

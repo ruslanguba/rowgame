@@ -14,6 +14,51 @@ namespace Hourglass.Core.Levels
         private const char GlassSeparator = '|';
         private const char LockedMark = '#';
 
+        /// <summary>Moves as text: "a>b" pours glass a into b, "~a" flips glass a; separated by spaces.</summary>
+        public static string EncodeMoves(IReadOnlyList<Hourglass.Core.Board.Move> moves)
+        {
+            var text = new StringBuilder();
+            foreach (Hourglass.Core.Board.Move move in moves)
+            {
+                if (text.Length > 0)
+                {
+                    text.Append(' ');
+                }
+
+                text.Append(move.Kind == Hourglass.Core.Board.MoveKind.Flip ? $"~{move.From}" : $"{move.From}>{move.To}");
+            }
+
+            return text.ToString();
+        }
+
+        public static List<Hourglass.Core.Board.Move> DecodeMoves(string text)
+        {
+            var moves = new List<Hourglass.Core.Board.Move>();
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return moves;
+            }
+
+            foreach (string part in text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (part[0] == '~')
+                {
+                    moves.Add(Hourglass.Core.Board.Move.Flip(int.Parse(part.Substring(1))));
+                    continue;
+                }
+
+                int arrow = part.IndexOf('>');
+                if (arrow <= 0)
+                {
+                    throw new FormatException($"Bad move '{part}'.");
+                }
+
+                moves.Add(Hourglass.Core.Board.Move.Pour(int.Parse(part.Substring(0, arrow)), int.Parse(part.Substring(arrow + 1))));
+            }
+
+            return moves;
+        }
+
         public static string EncodeLayout(IReadOnlyList<int[]> glasses, IReadOnlyList<bool> flippable)
         {
             var text = new StringBuilder();

@@ -53,6 +53,44 @@ namespace Hourglass.Tests.Content
             Assert.That(entry.MoveLimit, Is.GreaterThanOrEqualTo(result.MinMoves), $"{entry.Id} move limit below minimum.");
         }
 
+        private static IEnumerable<TestCaseData> Replays()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<LevelCatalog>(CatalogPath);
+            if (catalog == null)
+            {
+                yield break;
+            }
+
+            for (int i = 0; i < catalog.Count; i++)
+            {
+                yield return new TestCaseData(catalog.Get(i)).SetName($"Level_{i + 1:00}_StoredSolutionReplays");
+            }
+        }
+
+        [TestCaseSource(nameof(Replays))]
+        public void Level_StoredSolutionReplays(LevelEntry entry)
+        {
+            LevelSpec spec = entry.ToSpec();
+            SandBoard board = spec.CreateBoard();
+            int flips = spec.Flips;
+            var moves = entry.SolutionMoves();
+
+            Assert.That(moves.Count, Is.EqualTo(entry.MinMoves), $"{entry.Id}: stored solution length.");
+            foreach (Move move in moves)
+            {
+                Assert.That(board.CanApply(move), Is.True, $"{entry.Id}: illegal stored move {move.Kind} {move.From}->{move.To}.");
+                if (move.Kind == MoveKind.Flip)
+                {
+                    Assert.That(flips, Is.GreaterThan(0), $"{entry.Id}: stored solution flips too often.");
+                    flips--;
+                }
+
+                board.Apply(move);
+            }
+
+            Assert.That(board.IsSolved(), Is.True, $"{entry.Id}: stored solution does not solve the level.");
+        }
+
         [Test]
         public void Levels_EveryColorFillsWholeGlasses()
         {

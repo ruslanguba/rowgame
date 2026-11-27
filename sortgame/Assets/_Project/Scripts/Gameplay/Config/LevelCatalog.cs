@@ -19,6 +19,8 @@ namespace Hourglass.Gameplay.Config
         [SerializeField] private int _seed;
         [SerializeField, Tooltip("Tutorial hint shown on this level, empty for none.")]
         private string _tutorial = "";
+        [SerializeField, Tooltip("A shortest solution from the start (LevelCodec moves). Hints on this path are instant.")]
+        private string _solution = "";
 
         public string Id => _id;
         public int Capacity => _capacity;
@@ -28,6 +30,7 @@ namespace Hourglass.Gameplay.Config
         public int MinMoves => _minMoves;
         public int Seed => _seed;
         public string Tutorial => _tutorial;
+        public string Solution => _solution;
 
         public LevelEntry(string id, int capacity, string layout, int flips, int moveLimit, int minMoves, int seed, string tutorial)
         {
@@ -42,6 +45,12 @@ namespace Hourglass.Gameplay.Config
         }
 
         public LevelSpec ToSpec() => LevelCodec.Decode(_capacity, _layout, _flips, _moveLimit, _minMoves);
+
+        public List<Hourglass.Core.Board.Move> SolutionMoves() => LevelCodec.DecodeMoves(_solution);
+
+#if UNITY_EDITOR
+        public void EditorSetSolution(string solution) => _solution = solution;
+#endif
     }
 
     /// <summary>The ordered list of levels the map shows.</summary>

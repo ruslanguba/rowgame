@@ -212,6 +212,7 @@ namespace Hourglass.UI.Flow
             _ui.Hud.ResetCounters();
             _ui.Hud.SetLevel(level + 1);
             _presenter.Bind(_session);
+            _presenter.SetSolution(entry.SolutionMoves());
             RefreshHud();
             _ui.Hud.Show(true);
             SyncInput();

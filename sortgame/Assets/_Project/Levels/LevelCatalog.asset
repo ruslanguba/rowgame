@@ -21,6 +21,7 @@ MonoBehaviour:
     _minMoves: 3
     _seed: 1000
     _tutorial: 
+    _solution: 0>2 1>2 0>1
   - _id: L02
     _capacity: 4
     _layout: 2112|2112|
@@ -29,6 +30,7 @@ MonoBehaviour:
     _minMoves: 6
     _seed: 8919
     _tutorial: 
+    _solution: 0>2 ~0 0>2 1>2 1>0 1>2
   - _id: L03
     _capacity: 4
     _layout: 1223|3313|1122||
@@ -37,6 +39,7 @@ MonoBehaviour:
     _minMoves: 7
     _seed: 16838
     _tutorial: 
+    _solution: 0>3 0>4 1>3 0>1 2>4 1>2 1>3
   - _id: L04
     _capacity: 4
     _layout: 1211|3123|2233||
@@ -45,6 +48,7 @@ MonoBehaviour:
     _minMoves: 7
     _seed: 24757
     _tutorial: 
+    _solution: 1>3 2>3 1>2 0>1 0>2 1>0 1>3
   - _id: L05
     _capacity: 4
     _layout: 1123|3221|2331|
@@ -53,6 +57,7 @@ MonoBehaviour:
     _minMoves: 8
     _seed: 32676
     _tutorial: 
+    _solution: 0>3 ~1 1>3 0>1 2>0 2>3 1>2 0>1
   - _id: L06
     _capacity: 4
     _layout: 1333|2442|1213|2441||
@@ -61,6 +66,7 @@ MonoBehaviour:
     _minMoves: 10
     _seed: 40595
     _tutorial: 
+    _solution: 0>4 2>4 2>0 1>2 1>5 1>2 3>0 3>5 2>3 0>2
   - _id: L07
     _capacity: 4
     _layout: 4413|3443|1232|1221|
@@ -69,6 +75,7 @@ MonoBehaviour:
     _minMoves: 11
     _seed: 48514
     _tutorial: 
+    _solution: 2>4 0>2 ~2 3>0 3>4 0>3 2>3 2>4 1>2 1>0 1>2
   - _id: L08
     _capacity: 4
     _layout: 2223|3113|3211||
@@ -77,6 +84,7 @@ MonoBehaviour:
     _minMoves: 7
     _seed: 56433
     _tutorial: 
+    _solution: 0>3 1>3 1>4 1>3 2>4 2>0 2>3
   - _id: L09
     _capacity: 4
     _layout: 2321|4324|3411|1234|
@@ -85,6 +93,7 @@ MonoBehaviour:
     _minMoves: 12
     _seed: 64352
     _tutorial: 
+    _solution: 0>4 2>4 1>2 0>1 3>2 3>0 1>3 1>0 2>1 0>2 3>0 3>4
   - _id: L10
     _capacity: 4
     _layout: 1153|4224|5245|1453|3123||
@@ -93,6 +102,7 @@ MonoBehaviour:
     _minMoves: 15
     _seed: 72271
     _tutorial: 
+    _solution: 0>5 2>0 1>2 1>6 2>1 2>6 0>2 3>5 3>2 3>1 0>3 4>5 4>6 4>3 4>5
   - _id: L11
     _capacity: 4
     _layout: '#1323|2141|1434|4322||'
@@ -101,6 +111,7 @@ MonoBehaviour:
     _minMoves: 13
     _seed: 80190
     _tutorial: 
+    _solution: 0>4 0>5 0>4 1>0 2>1 2>4 1>2 0>1 3>5 3>4 2>3 1>2 1>5
   - _id: L12
     _capacity: 4
     _layout: 3351|1352|2413|4514|4252||
@@ -109,6 +120,7 @@ MonoBehaviour:
     _minMoves: 16
     _seed: 88109
     _tutorial: 
+    _solution: 0>5 0>6 2>0 2>5 3>2 3>5 3>6 2>3 1>2 1>6 1>0 1>5 4>2 4>6 4>2 3>4
   - _id: L13
     _capacity: 4
     _layout: 2452|1551|1533|4421|3432|
@@ -117,6 +129,7 @@ MonoBehaviour:
     _minMoves: 16
     _seed: 96028
     _tutorial: 
+    _solution: 2>5 ~2 1>2 3>2 0>3 0>1 ~4 4>5 0>4 3>0 4>3 4>5 0>4 1>0 2>1 0>2
   - _id: L14
     _capacity: 4
     _layout: 4334|1344|2212|3121||
@@ -125,6 +138,7 @@ MonoBehaviour:
     _minMoves: 10
     _seed: 103947
     _tutorial: 
+    _solution: 0>4 1>4 1>0 3>1 2>3 2>1 3>2 3>1 0>3 0>4
   - _id: L15
     _capacity: 4
     _layout: 2134|4432|5214|5331|5125|
@@ -133,6 +147,7 @@ MonoBehaviour:
     _minMoves: 16
     _seed: 111866
     _tutorial: 
+    _solution: 0>5 2>5 ~2 4>2 1>4 0>1 ~1 1>5 3>0 3>1 2>3 4>2 0>4 2>0 4>2 3>4
   - _id: L16
     _capacity: 4
     _layout: 5622|6133|1156|4314|2542|3546||
@@ -141,6 +156,7 @@ MonoBehaviour:
     _minMoves: 17
     _seed: 119785
     _tutorial: 
+    _solution: 0>6 1>7 2>0 4>6 3>4 1>3 0>1 2>0 3>2 3>7 4>3 4>0 4>6 5>1 5>3 5>0 5>7
   - _id: L17
     _capacity: 4
     _layout: 3154|#4522|#3145|1232|3514||
@@ -149,6 +165,7 @@ MonoBehaviour:
     _minMoves: 16
     _seed: 127704
     _tutorial: 
+    _solution: 1>5 1>6 0>1 0>6 2>6 2>1 0>2 3>5 0>3 4>1 4>2 4>6 3>4 3>5 2>3 2>4
   - _id: L18
     _capacity: 4
     _layout: 1521|6536|6463|1144|2232|4553|
@@ -157,6 +174,7 @@ MonoBehaviour:
     _minMoves: 16
     _seed: 135623
     _tutorial: 
+    _solution: 2>6 1>2 1>6 ~1 2>1 3>2 0>3 4>0 4>6 0>4 5>6 5>0 2>5 1>2 0>1 0>3
   - _id: L19
     _capacity: 4
     _layout: 4434|2532|5532|4351|1121||
@@ -165,6 +183,7 @@ MonoBehaviour:
     _minMoves: 14
     _seed: 143542
     _tutorial: 
+    _solution: 3>5 4>5 1>4 1>6 1>3 2>1 2>6 3>2 3>6 0>3 0>6 0>3 4>1 4>5
   - _id: L20
     _capacity: 4
     _layout: 6553|#6232|5122|4135|4416|6314||
@@ -173,6 +192,8 @@ MonoBehaviour:
     _minMoves: 18
     _seed: 151461
     _tutorial: 
+    _solution: 0>6 1>7 1>6 1>7 2>7 3>0 3>6 2>3 0>2 0>1 3>0 4>1 4>0 3>4 5>4 5>0 5>6
+      1>5
   - _id: L21
     _capacity: 4
     _layout: 2363|6541|2545|2341|2115|6364|
@@ -181,6 +202,8 @@ MonoBehaviour:
     _minMoves: 21
     _seed: 159380
     _tutorial: 
+    _solution: ~0 1>6 ~2 3>6 1>3 4>1 4>6 0>4 2>4 2>1 3>2 3>0 3>4 2>3 1>2 5>3 5>1
+      0>5 0>1 5>0 1>5
   - _id: L22
     _capacity: 4
     _layout: 7376|4254|5713|6262|7432|1141|5635||
@@ -189,6 +212,8 @@ MonoBehaviour:
     _minMoves: 22
     _seed: 167299
     _tutorial: 
+    _solution: 2>7 3>8 0>3 4>8 4>7 1>4 5>2 5>4 2>5 0>2 0>7 0>2 6>1 6>7 3>6 3>8 6>3
+      1>6 1>8 4>1 2>4 2>6
   - _id: L23
     _capacity: 4
     _layout: '#3223|6314|5156|1425|5623|1446|'
@@ -197,6 +222,8 @@ MonoBehaviour:
     _minMoves: 19
     _seed: 175218
     _tutorial: 
+    _solution: 0>6 4>6 4>0 2>4 3>2 ~3 5>4 1>5 1>3 6>1 5>6 3>5 3>6 0>3 1>0 4>1 2>4
+      2>5 2>4
   - _id: L24
     _capacity: 4
     _layout: 5314|3524|2112|2354|5413||
@@ -205,6 +232,7 @@ MonoBehaviour:
     _minMoves: 16
     _seed: 183137
     _tutorial: 
+    _solution: 0>5 0>6 1>5 2>1 2>6 1>2 3>5 1>3 0>1 3>0 3>1 2>3 4>1 4>6 4>5 0>4
   - _id: L25
     _capacity: 4
     _layout: 7511|2714|2574|3552|3366|4466|1327||
@@ -213,6 +241,8 @@ MonoBehaviour:
     _minMoves: 18
     _seed: 191056
     _tutorial: 
+    _solution: 0>7 0>8 ~4 6>0 3>6 3>8 4>3 5>4 1>5 1>7 1>0 2>5 2>0 2>8 1>2 6>2 6>3
+      6>7
   - _id: L26
     _capacity: 4
     _layout: 1177|6467|2553|2255|1216|#4733|#4634||
@@ -221,6 +251,8 @@ MonoBehaviour:
     _minMoves: 18
     _seed: 198975
     _tutorial: 
+    _solution: 0>7 1>7 2>8 ~2 4>1 4>0 2>4 3>2 4>3 0>4 5>8 5>7 6>5 6>8 1>6 1>5 6>1
+      5>6
   - _id: L27
     _capacity: 4
     _layout: 7651|1247|3657|4763|2132|5456|3412|
@@ -229,6 +261,8 @@ MonoBehaviour:
     _minMoves: 25
     _seed: 206894
     _tutorial: 
+    _solution: 0>7 ~0 ~1 1>7 2>0 4>1 3>4 5>3 2>5 ~2 4>2 4>7 1>4 6>4 6>7 1>6 0>1 3>0
+      3>1 6>3 2>6 0>2 5>0 5>3 0>5
   - _id: L28
     _capacity: 4
     _layout: 1546|4411|3353|2531|6546|#2226||
@@ -237,6 +271,7 @@ MonoBehaviour:
     _minMoves: 15
     _seed: 214813
     _tutorial: 
+    _solution: 0>6 4>6 0>4 0>7 1>0 3>0 2>3 2>7 3>2 3>7 4>1 4>7 4>6 5>6 3>5
   - _id: L29
     _capacity: 4
     _layout: '#3523|7671|2413|#5551|4742|1662|3764|'
@@ -245,6 +280,8 @@ MonoBehaviour:
     _minMoves: 22
     _seed: 222732
     _tutorial: 
+    _solution: ~2 2>7 4>7 4>2 5>7 ~5 1>5 4>1 2>4 3>2 ~2 0>2 0>7 0>3 2>0 5>2 6>4 6>5
+      1>6 1>5 6>1 0>6
   - _id: L30
     _capacity: 4
     _layout: 3322|7761|7642|#6625|3444|1351|#1755||
@@ -253,3 +290,4 @@ MonoBehaviour:
     _minMoves: 17
     _seed: 230651
     _tutorial: 
+    _solution: 0>7 2>7 2>8 4>8 0>4 3>0 3>7 2>3 6>0 6>2 1>6 1>3 1>2 5>6 5>0 5>4 5>6

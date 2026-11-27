@@ -9,10 +9,9 @@ namespace Hourglass.Core.Solver
     {
         public bool IsSolvable { get; }
 
-        /// <summary>Minimum number of moves (pours + flips); -1 when unsolved.</summary>
+        /// <summary>Minimum number of moves (pours + flips) to solve; -1 when unsolvable or the budget ran out.</summary>
         public int MinMoves { get; }
 
-        /// <summary>One optimal move sequence; empty when unsolved or already solved.</summary>
         public IReadOnlyList<Move> Moves { get; }
 
         public int ExpandedNodes { get; }
@@ -31,13 +30,20 @@ namespace Hourglass.Core.Solver
     }
 
     /// <summary>
-    /// Breadth-first search over board states. Every move costs 1, so the first solved state reached gives the
-    /// minimum move count. States are deduplicated by a canonical key (glass codes sorted + flips left), which
-    /// folds away permutations of identical glasses.
+    /// Breadth-first search over board states, so the first solution found is a shortest one. States are glasses
+    /// packed into 32-bit codes (<see cref="SandBoard.EncodeGlass"/>); the search works on the codes directly,
+    /// with flat arrays and an exact open-addressing visited set, so expanding a state allocates nothing.
+    /// Two states are equal when they hold the same multiset of glasses and the same flips left: the order of
+    /// the glasses does not matter for solvability.
+    /// The rules here mirror <see cref="SandBoard"/> (CanPour, Pour, CanFlip, Flip, IsSolved); the shipped
+    /// levels' stored minimums and the replay tests keep the two in step.
     /// </summary>
     public sealed class SandSolver
     {
         public const int DefaultMaxNodes = 400_000;
+
+        private const uint CountMask = 0x7u << 24;
+        private const uint FlipBit = 1u << 27;
 
         private readonly int _maxNodes;
 
@@ -58,39 +64,57 @@ namespace Hourglass.Core.Solver
                 return new SolveResult(true, 0, Array.Empty<Move>(), 0, false);
             }
 
-            var nodes = new List<Node>(1024) { new Node(Encode(start), flipsAvailable, -1, default) };
-            var visited = new HashSet<StateKey> { StateKey.From(nodes[0].Codes, flipsAvailable) };
+            int glasses = start.GlassCount;
             int capacity = start.Capacity;
+            var search = new Search(glasses, capacity, Math.Min(_maxNodes, 1 << 20));
+            var codes = new uint[glasses];
+            for (int g = 0; g < glasses; g++)
+            {
+                codes[g] = start.EncodeGlass(g);
+            }
+
+            search.TryAdd(codes, flipsAvailable, -1, 0);
+            var current = new uint[glasses];
+            var next = new uint[glasses];
             int head = 0;
 
-            while (head < nodes.Count)
+            while (head < search.Count)
             {
-                if (nodes.Count >= _maxNodes)
+                if (search.Count >= _maxNodes)
                 {
                     return new SolveResult(false, -1, Array.Empty<Move>(), head, true);
                 }
 
-                Node node = nodes[head];
-                SandBoard board = Decode(capacity, node.Codes);
-                List<Move> moves = board.LegalMoves(node.FlipsLeft > 0);
+                search.CopyCodes(head, current);
+                int flipsLeft = search.FlipsLeft(head);
 
-                for (int i = 0; i < moves.Count; i++)
+                for (int from = 0; from < glasses; from++)
                 {
-                    Move move = moves[i];
-                    SandBoard next = board.Clone();
-                    next.Apply(move);
-                    int flipsLeft = move.Kind == MoveKind.Flip ? node.FlipsLeft - 1 : node.FlipsLeft;
-                    uint[] codes = Encode(next);
-                    if (!visited.Add(StateKey.From(codes, flipsLeft)))
+                    for (int to = 0; to < glasses; to++)
                     {
-                        continue;
+                        if (!CanPour(current, from, to, capacity))
+                        {
+                            continue;
+                        }
+
+                        Array.Copy(current, next, glasses);
+                        Pour(next, from, to, capacity);
+                        int added = search.TryAdd(next, flipsLeft, head, PackMove(MoveKind.Pour, from, to));
+                        if (added >= 0 && IsSolved(next, capacity))
+                        {
+                            return Solved(search, added, head);
+                        }
                     }
 
-                    nodes.Add(new Node(codes, flipsLeft, head, move));
-                    if (next.IsSolved())
+                    if (flipsLeft > 0 && CanFlip(current[from]))
                     {
-                        List<Move> path = BuildPath(nodes, nodes.Count - 1);
-                        return new SolveResult(true, path.Count, path, head + 1, false);
+                        Array.Copy(current, next, glasses);
+                        next[from] = Flip(next[from]);
+                        int added = search.TryAdd(next, flipsLeft - 1, head, PackMove(MoveKind.Flip, from, from));
+                        if (added >= 0 && IsSolved(next, capacity))
+                        {
+                            return Solved(search, added, head);
+                        }
                     }
                 }
 
@@ -100,104 +124,234 @@ namespace Hourglass.Core.Solver
             return new SolveResult(false, -1, Array.Empty<Move>(), head, false);
         }
 
-        private static List<Move> BuildPath(List<Node> nodes, int index)
+        private static SolveResult Solved(Search search, int node, int head)
         {
             var path = new List<Move>();
-            while (nodes[index].Parent >= 0)
+            for (int i = node; search.Parent(i) >= 0; i = search.Parent(i))
             {
-                path.Add(nodes[index].Move);
-                index = nodes[index].Parent;
+                path.Add(UnpackMove(search.Move(i)));
             }
 
             path.Reverse();
-            return path;
+            return new SolveResult(true, path.Count, path, head + 1, false);
         }
 
-        private static uint[] Encode(SandBoard board)
+        // ------------------------------------------------------------------ rules on packed glasses
+
+        private static int Count(uint code) => (int)((code >> 24) & 0x7);
+
+        private static int ColorAt(uint code, int level) => (int)((code >> (4 * level)) & 0xF);
+
+        private static int Top(uint code)
         {
-            var codes = new uint[board.GlassCount];
-            for (int g = 0; g < codes.Length; g++)
+            int count = Count(code);
+            return count == 0 ? SandBoard.NoColor : ColorAt(code, count - 1);
+        }
+
+        private static int TopRun(uint code)
+        {
+            int count = Count(code);
+            if (count == 0)
             {
-                codes[g] = board.EncodeGlass(g);
+                return 0;
             }
 
-            return codes;
+            int top = ColorAt(code, count - 1);
+            int run = 1;
+            for (int i = count - 2; i >= 0 && ColorAt(code, i) == top; i--)
+            {
+                run++;
+            }
+
+            return run;
         }
 
-        private static SandBoard Decode(int capacity, uint[] codes)
+        private static bool IsComplete(uint code, int capacity) => Count(code) == capacity && TopRun(code) == capacity;
+
+        private static bool IsSolved(uint[] codes, int capacity)
         {
-            var board = new SandBoard(capacity);
-            var colors = new List<int>(capacity);
             foreach (uint code in codes)
             {
-                colors.Clear();
-                int count = (int)((code >> 24) & 0x7);
-                for (int i = 0; i < count; i++)
+                if (Count(code) != 0 && !IsComplete(code, capacity))
                 {
-                    colors.Add((int)((code >> (4 * i)) & 0xF));
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool CanPour(uint[] codes, int from, int to, int capacity)
+        {
+            if (from == to)
+            {
+                return false;
+            }
+
+            uint source = codes[from];
+            uint target = codes[to];
+            int targetCount = Count(target);
+            if (Count(source) == 0 || targetCount == capacity || IsComplete(source, capacity))
+            {
+                return false;
+            }
+
+            return targetCount == 0 || Top(target) == Top(source);
+        }
+
+        private static void Pour(uint[] codes, int from, int to, int capacity)
+        {
+            uint source = codes[from];
+            uint target = codes[to];
+            int sourceCount = Count(source);
+            int targetCount = Count(target);
+            int amount = Math.Min(TopRun(source), capacity - targetCount);
+            uint color = (uint)Top(source);
+
+            for (int i = 0; i < amount; i++)
+            {
+                source &= ~(0xFu << (4 * (sourceCount - 1 - i)));
+                target |= color << (4 * (targetCount + i));
+            }
+
+            codes[from] = (source & ~CountMask) | ((uint)(sourceCount - amount) << 24);
+            codes[to] = (target & ~CountMask) | ((uint)(targetCount + amount) << 24);
+        }
+
+        private static bool CanFlip(uint code)
+        {
+            int count = Count(code);
+            if ((code & FlipBit) == 0 || count < 2)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < count / 2; i++)
+            {
+                if (ColorAt(code, i) != ColorAt(code, count - 1 - i))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static uint Flip(uint code)
+        {
+            int count = Count(code);
+            uint flipped = code & ~0xFFFFFFu;
+            for (int i = 0; i < count; i++)
+            {
+                flipped |= (uint)ColorAt(code, i) << (4 * (count - 1 - i));
+            }
+
+            return flipped;
+        }
+
+        private static int PackMove(MoveKind kind, int from, int to) => ((int)kind << 16) | (from << 8) | to;
+
+        private static Move UnpackMove(int packed)
+        {
+            var kind = (MoveKind)(packed >> 16);
+            int from = (packed >> 8) & 0xFF;
+            int to = packed & 0xFF;
+            return kind == MoveKind.Pour ? Move.Pour(from, to) : Move.Flip(from);
+        }
+
+        // ------------------------------------------------------------------ node storage + visited set
+
+        /// <summary>
+        /// Every discovered state, in BFS order: its glasses, flips left, parent and the move that led to it. The
+        /// visited set is an open-addressing table of node indices, compared on the sorted glasses (exact).
+        /// </summary>
+        private sealed class Search
+        {
+            private readonly int _glasses;
+            private uint[] _codes;
+            private uint[] _sorted;
+            private int[] _parent;
+            private int[] _move;
+            private byte[] _flips;
+            private int[] _table;
+            private int _tableMask;
+            private readonly uint[] _scratch;
+
+            public int Count { get; private set; }
+
+            public Search(int glasses, int capacity, int expectedNodes)
+            {
+                _glasses = glasses;
+                int initial = Math.Max(1024, Math.Min(expectedNodes, 65_536));
+                _codes = new uint[initial * glasses];
+                _sorted = new uint[initial * glasses];
+                _parent = new int[initial];
+                _move = new int[initial];
+                _flips = new byte[initial];
+                int tableSize = 1;
+                while (tableSize < initial * 2)
+                {
+                    tableSize <<= 1;
                 }
 
-                board.AddGlass(colors, (code & (1u << 27)) != 0);
+                _table = new int[tableSize];
+                Fill(_table, -1);
+                _tableMask = tableSize - 1;
+                _scratch = new uint[glasses];
             }
 
-            return board;
-        }
+            public int FlipsLeft(int node) => _flips[node];
 
-        private readonly struct Node
-        {
-            public uint[] Codes { get; }
-            public int FlipsLeft { get; }
-            public int Parent { get; }
-            public Move Move { get; }
+            public int Parent(int node) => _parent[node];
 
-            public Node(uint[] codes, int flipsLeft, int parent, Move move)
+            public int Move(int node) => _move[node];
+
+            public void CopyCodes(int node, uint[] destination) => Array.Copy(_codes, node * _glasses, destination, 0, _glasses);
+
+            /// <summary>Adds the state unless it was seen before; returns its node index, or -1 for a repeat.</summary>
+            public int TryAdd(uint[] codes, int flipsLeft, int parent, int move)
             {
-                Codes = codes;
-                FlipsLeft = flipsLeft;
-                Parent = parent;
-                Move = move;
-            }
-        }
-
-        private readonly struct StateKey : IEquatable<StateKey>
-        {
-            private readonly uint[] _sorted;
-            private readonly int _flipsLeft;
-            private readonly int _hash;
-
-            private StateKey(uint[] sorted, int flipsLeft)
-            {
-                _sorted = sorted;
-                _flipsLeft = flipsLeft;
-                int hash = flipsLeft * 7919;
-                unchecked
+                Array.Copy(codes, _scratch, _glasses);
+                Array.Sort(_scratch);
+                int hash = Hash(_scratch, flipsLeft);
+                int slot = hash & _tableMask;
+                while (_table[slot] >= 0)
                 {
-                    foreach (uint code in sorted)
+                    if (SameState(_table[slot], flipsLeft))
                     {
-                        hash = (hash * 31) ^ (int)code;
+                        return -1;
                     }
+
+                    slot = (slot + 1) & _tableMask;
                 }
 
-                _hash = hash;
+                if (Count == _parent.Length)
+                {
+                    Grow();
+                    return TryAdd(codes, flipsLeft, parent, move); // the table was rebuilt, find the slot again
+                }
+
+                int node = Count++;
+                Array.Copy(codes, 0, _codes, node * _glasses, _glasses);
+                Array.Copy(_scratch, 0, _sorted, node * _glasses, _glasses);
+                _parent[node] = parent;
+                _move[node] = move;
+                _flips[node] = (byte)flipsLeft;
+                _table[slot] = node;
+                return node;
             }
 
-            public static StateKey From(uint[] codes, int flipsLeft)
+            private bool SameState(int node, int flipsLeft)
             {
-                var sorted = (uint[])codes.Clone();
-                Array.Sort(sorted);
-                return new StateKey(sorted, flipsLeft);
-            }
-
-            public bool Equals(StateKey other)
-            {
-                if (_hash != other._hash || _flipsLeft != other._flipsLeft || _sorted.Length != other._sorted.Length)
+                if (_flips[node] != flipsLeft)
                 {
                     return false;
                 }
 
-                for (int i = 0; i < _sorted.Length; i++)
+                int offset = node * _glasses;
+                for (int i = 0; i < _glasses; i++)
                 {
-                    if (_sorted[i] != other._sorted[i])
+                    if (_sorted[offset + i] != _scratch[i])
                     {
                         return false;
                     }
@@ -206,9 +360,62 @@ namespace Hourglass.Core.Solver
                 return true;
             }
 
-            public override bool Equals(object obj) => obj is StateKey other && Equals(other);
+            private static int Hash(uint[] sorted, int flipsLeft)
+            {
+                unchecked
+                {
+                    uint h = 2166136261u ^ (uint)flipsLeft;
+                    foreach (uint code in sorted)
+                    {
+                        h = (h ^ code) * 16777619u;
+                        h ^= h >> 15;
+                    }
 
-            public override int GetHashCode() => _hash;
+                    h *= 0x2C1B3C6Du;
+                    h ^= h >> 12;
+                    return (int)(h & 0x7FFFFFFF);
+                }
+            }
+
+            private void Grow()
+            {
+                int capacity = _parent.Length * 2;
+                Array.Resize(ref _codes, capacity * _glasses);
+                Array.Resize(ref _sorted, capacity * _glasses);
+                Array.Resize(ref _parent, capacity);
+                Array.Resize(ref _move, capacity);
+                Array.Resize(ref _flips, capacity);
+
+                int tableSize = _table.Length;
+                while (tableSize < capacity * 2)
+                {
+                    tableSize <<= 1; // stays a power of two, so the mask works
+                }
+
+                _table = new int[tableSize];
+                Fill(_table, -1);
+                _tableMask = _table.Length - 1;
+                var key = new uint[_glasses];
+                for (int node = 0; node < Count; node++)
+                {
+                    Array.Copy(_sorted, node * _glasses, key, 0, _glasses);
+                    int slot = Hash(key, _flips[node]) & _tableMask;
+                    while (_table[slot] >= 0)
+                    {
+                        slot = (slot + 1) & _tableMask;
+                    }
+
+                    _table[slot] = node;
+                }
+            }
+
+            private static void Fill(int[] array, int value)
+            {
+                for (int i = 0; i < array.Length; i++)
+                {
+                    array[i] = value;
+                }
+            }
         }
     }
 }
