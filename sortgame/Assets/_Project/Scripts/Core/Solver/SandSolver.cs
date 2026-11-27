@@ -82,6 +82,7 @@ namespace Hourglass.Core.Solver
             search.TryAdd(codes, flipsAvailable, -1, 0);
             var current = new uint[glasses];
             var next = new uint[glasses];
+            var cells = new byte[SandBoard.MaxCapacity]; // scratch for settling, owned by this search
             int head = 0;
 
             while (head < search.Count)
@@ -104,7 +105,7 @@ namespace Hourglass.Core.Solver
                         }
 
                         Array.Copy(current, next, glasses);
-                        Pour(next, from, to, capacity);
+                        Pour(next, from, to, capacity, cells);
                         int added = search.TryAdd(next, flipsLeft, head, PackMove(MoveKind.Pour, from, to));
                         if (added >= 0 && IsSolved(next, capacity))
                         {
@@ -112,10 +113,10 @@ namespace Hourglass.Core.Solver
                         }
                     }
 
-                    if (flipsLeft > 0 && CanFlip(current[from]))
+                    if (flipsLeft > 0 && CanFlip(current[from], cells))
                     {
                         Array.Copy(current, next, glasses);
-                        next[from] = Flip(next[from]);
+                        next[from] = Flip(next[from], cells);
                         int added = search.TryAdd(next, flipsLeft - 1, head, PackMove(MoveKind.Flip, from, from));
                         if (added >= 0 && IsSolved(next, capacity))
                         {
@@ -187,7 +188,7 @@ namespace Hourglass.Core.Solver
             return true;
         }
 
-        private static bool CanPour(uint[] codes, int from, int to, int capacity, bool slideUnder)
+        internal static bool CanPour(uint[] codes, int from, int to, int capacity, bool slideUnder)
         {
             if (from == to)
             {
@@ -233,10 +234,8 @@ namespace Hourglass.Core.Solver
             return false;
         }
 
-        [ThreadStatic] private static byte[] s_cells;
-
         /// <summary>Settles a packed glass by density (see <see cref="Materials.Settle"/>); sand-only glasses are untouched.</summary>
-        private static uint Settle(uint code)
+        private static uint Settle(uint code, byte[] cells)
         {
             if (!HasLiquid(code))
             {
@@ -244,7 +243,6 @@ namespace Hourglass.Core.Solver
             }
 
             int count = Count(code);
-            byte[] cells = s_cells ??= new byte[SandBoard.MaxCapacity];
             for (int i = 0; i < count; i++)
             {
                 cells[i] = (byte)ColorAt(code, i);
@@ -260,7 +258,7 @@ namespace Hourglass.Core.Solver
             return settled;
         }
 
-        private static void Pour(uint[] codes, int from, int to, int capacity)
+        internal static void Pour(uint[] codes, int from, int to, int capacity, byte[] cells)
         {
             uint source = codes[from];
             uint target = codes[to];
@@ -276,12 +274,12 @@ namespace Hourglass.Core.Solver
             }
 
             codes[from] = (source & ~CountMask) | ((uint)(sourceCount - amount) << 24);
-            codes[to] = Settle((target & ~CountMask) | ((uint)(targetCount + amount) << 24));
+            codes[to] = Settle((target & ~CountMask) | ((uint)(targetCount + amount) << 24), cells);
         }
 
-        private static bool CanFlip(uint code) => (code & FlipBit) != 0 && Count(code) >= 2 && Flip(code) != code;
+        internal static bool CanFlip(uint code, byte[] cells) => (code & FlipBit) != 0 && Count(code) >= 2 && Flip(code, cells) != code;
 
-        private static uint Flip(uint code)
+        internal static uint Flip(uint code, byte[] cells)
         {
             int count = Count(code);
             uint flipped = code & ~0xFFFFFFu;
@@ -290,7 +288,7 @@ namespace Hourglass.Core.Solver
                 flipped |= (uint)ColorAt(code, i) << (4 * (count - 1 - i));
             }
 
-            return Settle(flipped); // liquids float back up
+            return Settle(flipped, cells); // liquids float back up
         }
 
         private static int PackMove(MoveKind kind, int from, int to) => ((int)kind << 16) | (from << 8) | to;
@@ -326,7 +324,9 @@ namespace Hourglass.Core.Solver
             public Search(int glasses, int capacity, int expectedNodes)
             {
                 _glasses = glasses;
-                int initial = Math.Max(1024, Math.Min(expectedNodes, 65_536));
+                // Small start, doubling on demand: tutorial hands and hints solve tiny boards every turn, and the
+                // WebGL heap never shrinks.
+                int initial = Math.Max(1024, Math.Min(expectedNodes, 4096));
                 _codes = new uint[initial * glasses];
                 _sorted = new uint[initial * glasses];
                 _parent = new int[initial];

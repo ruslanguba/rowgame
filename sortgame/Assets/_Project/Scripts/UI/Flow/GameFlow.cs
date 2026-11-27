@@ -168,8 +168,8 @@ namespace Hourglass.UI.Flow
         // ------------------------------------------------------------------ map
 
         /// <summary>
-        /// Plays a Density spike level (spec 08) outside the progression: no lives, stars, rewards or ads; boosters
-        /// work as usual. Reached from the DEV panel.
+        /// Plays a Density spike level (spec 08) outside the progression: no lives, stars, rewards, coins or ads;
+        /// boosters are free (D20). Reached from the DEV panel.
         /// </summary>
         private void StartLabLevel(int index)
         {
@@ -187,6 +187,10 @@ namespace Hourglass.UI.Flow
             _session = new GameSession(entry.ToSpec());
             _level = -1;
             _lab = wrapped;
+            _boostersUsed = 0;
+            _continues = 0;
+            _paidContinues = 0;
+            _extraGlasses = 0;
             _ui.Map.Show(false);
             _ui.Hud.ResetCounters();
             _ui.Hud.SetTitle($"Lab {wrapped + 1}: density");
@@ -697,10 +701,14 @@ namespace Hourglass.UI.Flow
                 return;
             }
 
-            if (_profile.Boosters.Count(kind) > 0)
+            if (_profile.Boosters.Count(kind) > 0 || _lab >= 0)
             {
-                _profile.Boosters.TryConsume(kind);
-                UseBooster(kind, "inventory");
+                if (_lab < 0)
+                {
+                    _profile.Boosters.TryConsume(kind);
+                }
+
+                UseBooster(kind, _lab >= 0 ? "lab" : "inventory"); // lab boosters are free and touch no economy (D20)
                 return;
             }
 
@@ -1298,6 +1306,14 @@ namespace Hourglass.UI.Flow
 
         public void Dispose()
         {
+            foreach (SpriteRenderer light in _bokeh)
+            {
+                if (light != null)
+                {
+                    Tween.StopAll(onTarget: light.transform);
+                }
+            }
+
             if (_winDelay.isAlive)
             {
                 _winDelay.Stop();

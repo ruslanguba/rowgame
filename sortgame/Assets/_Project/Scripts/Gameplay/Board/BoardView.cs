@@ -661,6 +661,8 @@ namespace Hourglass.Gameplay.Board
                 _pourSequence.Stop(); // before the glasses' own OnDestroy touches tweens nested in it
             }
 
+            Tween.StopAll(onTarget: _cues); // a plain object: PrimeTween cannot see that the board is gone
+
             if (_flipButton != null)
             {
                 Tween.StopAll(onTarget: _flipButton);

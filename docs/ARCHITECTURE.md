@@ -8,10 +8,10 @@ One asmdef per folder under `sortgame/Assets/_Project/Scripts/`. An arrow means 
 ```mermaid
 flowchart TB
     subgraph EngineFree["engine-free (noEngineReferences)"]
-        Core["Core<br/>SandBoard · GameSession · SandSolver<br/>LevelGenerator · LevelCodec"]
+        Core["Core<br/>SandBoard · Materials · GameSession · SandSolver<br/>LevelGenerator · LevelCodec"]
         Meta["Meta<br/>Wallet · Boosters · Lives · Progress<br/>InterstitialPolicy · PlayerProfile · SaveData"]
     end
-    Services["Services<br/>IAds/FakeAds · IIap/FakeIap · IAnalytics<br/>ISoundService (procedural) · IHaptics · Save/Clock"]
+    Services["Services<br/>IAds/FakeAds · IIap/FakeIap · IAnalytics<br/>ISoundService (procedural + SoundBank) · IHaptics · Save/Clock"]
     Gameplay["Gameplay<br/>BoardView · GlassView · BoardPresenter<br/>PointerInput · SpriteFactory · GameConfig/LevelCatalog/HourglassArt"]
     UI["UI<br/>GameFlow (state machine) · UiRoot · UiKit<br/>Map · HUD · Popups · Ad overlay · Debug panel"]
     Bootstrap["Bootstrap<br/>GameCompositionRoot (VContainer LifetimeScope)"]
@@ -29,7 +29,7 @@ flowchart TB
 
 | Module | Responsibility | Unity? |
 |---|---|---|
-| **Core** | Board rules (pour, flip, win), session (move/flip budgets, undo, continue, extra glass), BFS solver, seeded generator, text codec for layouts | no |
+| **Core** | Board rules (pour, flip, win; sand and liquids settle by density), session (move/flip budgets, undo, continue, extra glass), BFS solver on packed glasses, seeded generator, text codec for layouts and move lists | no |
 | **Meta** | Coins, boosters, lives on a lazy timer, stars and unlocks, interstitial frequency rules, the save DTO | no |
 | **Services** | Facades for SDKs a real launch needs, each with a fake: ads, IAP (plus a fulfiller), analytics, sound, haptics, save storage, a debuggable clock | yes |
 | **Gameplay** | World-space board: glass views, layout, pour/flip animations, particles, pointer input; config ScriptableObjects | yes |
@@ -77,8 +77,9 @@ Full records are in `ai/plan/DECISIONS.md`.
 - **VContainer**, with factory lambdas for engine-free classes. Their constructors are called directly, so IL2CPP stripping cannot break injection. `link.xml` keeps our assemblies whole.
 - **2.5D on a 2D pipeline (D15, D17).** Static parts are pre-rendered, moving sand is a shader; gameplay, animation and the solver never touch 3D.
 - **UI is built in code.** `UiKit` builds every screen, and `SpriteFactory` draws signed-distance sprites (icons, rounded panels, the fallback hourglass) at startup. The scene contains only the camera, the board, input and the composition root, and an editor menu creates it. No prefab or scene file is ever edited by hand, and every change to the UI is a reviewable C# diff.
-- **Procedural audio.** `ProceduralSoundService` synthesises short clips at startup, so there are zero audio files in the WebGL download.
-- **The solver is a product feature, not just a test.** It sets each level's move limit (minimum + slack), drives the tutorial hand (it always points at the next optimal move) and powers the Hint booster at runtime.
+- **Audio: synthesised, with three authored clips.** `ProceduralSoundService` synthesises every sound at startup; a `SoundBank` swaps in three short CC0 clips (lids, landing sand). The board raises cues when its animation reaches a moment (`LidMoved`, `StreamStarted`, `StreamLanded`, `NeckFlowStarted`) and the presenter plays sounds from them, so sound follows what the player sees (D18).
+- **The solver is a product feature, not just a test.** It sets each level's move limit (minimum + slack), drives the tutorial hand (it always points at the next optimal move) and powers the Hint booster. It searches packed glass codes (~150k states/s in the editor), and the catalog stores one shortest solution per level, so a hint on that path is a lookup (D19).
+- **Density (spike, D20, spec 08).** Colour ids 11–14 are liquids: sand rests in landing order, water under oil. A pour must land on the floor or on its own colour, so water can slide under oil to reach water; flips reverse the sand and let liquids float back. The five lab levels live in their own catalog, behind the DEV panel, outside progression and economy.
 - **WebGL-safe by construction:** no VFX Graph or compute; particles use Shuriken; a TMP dynamic font asset is built from LiberationSans (Latin and Cyrillic); the Canvas Scaler is 1080×1920 with match = width; Gzip with decompression fallback for GitHub Pages.
 
 ## Testing

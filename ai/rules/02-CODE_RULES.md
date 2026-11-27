@@ -17,7 +17,7 @@ Gameplay    → Core, Meta, Services, UnityEngine, Input System, tween package
 UI          → Core, Meta, Services, Gameplay (public events/interfaces only), UGUI, TMP, tween package
               screens, HUD, popups, debug panel
 Bootstrap   → everything + VContainer   (LifetimeScopes only)
-Editor      → Core, Meta, Gameplay, Bootstrap, VContainer, UnityEditor
+Editor      → Core, Meta, Services, Gameplay, Bootstrap, VContainer, UnityEditor
               (setup tool wires the composition root into the scene; level tools write LevelCatalog; editor-only)
 Tests.EditMode → Core, Meta, Services, Gameplay (content gate reads LevelCatalog; editor-only)
 ```

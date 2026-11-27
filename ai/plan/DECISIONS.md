@@ -153,6 +153,7 @@ One entry per decision that someone could reasonably question later. Newest last
 
 ## D18 — Sound: authored clips through a bank, cues from the animation (2026-11-27)
 - **Decision:** a `SoundBank` (Services) replaces chosen procedural sounds with CC0 clips (lid open, lid close, landing sand); everything else stays synthesised. `BoardView` raises cues when the animation reaches them; `BoardPresenter` plays from the cues.
+- **Layering:** the editor-only `Editor` assembly now references `Services`, because Setup creates the `SoundBank` asset (02-CODE_RULES §1 updated).
 
 ## D19 — Hints: a faster solver plus stored solutions (2026-11-27)
 - **Context:** at the start of L17 and L26 a hint searched 7–10 s and then gave up.
@@ -160,5 +161,5 @@ One entry per decision that someone could reasonably question later. Newest last
 - **Why:** a booster that freezes the browser and then fails is worse than no booster. Storing solutions costs a few hundred bytes per level; the bounded search remains for players who leave the path.
 
 ## D20 — The Density spike lives outside the progression (2026-11-27)
-- **Decision:** lab levels have their own catalog and a DEV-panel entry; they never touch lives, stars, rewards or ads, and end in their own popup.
+- **Decision:** lab levels have their own catalog and a DEV-panel entry; they never touch lives, stars, rewards, coins or ads, and end in their own popup. Boosters are free in the lab (no offer popup).
 - **Why:** the spike has a kill criterion (spec 08); if it fails, removing it must not touch the main flow, saves or the 30-level content gate.

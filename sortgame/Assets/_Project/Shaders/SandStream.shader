@@ -64,15 +64,12 @@ Shader "Hourglass/SandStream"
                 float scroll = along - fmod(_Time.y, 64.0) * FALL_SPEED; // small numbers keep the hash precise
 
                 // Frayed edges: the sheet's half-width wavers along its length and over time.
-                float fray = ValueNoise(scroll * 9.0) * 0.35 + ValueNoise(scroll * 23.0 + 7.0) * 0.15;
+                float fray = (ValueNoise(scroll * 9.0) * 0.35 + ValueNoise(scroll * 23.0 + 7.0) * 0.15) * (1.0 - 0.75 * _Liquid);
                 float edge = 1.0 - fray;
                 float aa = max(fwidth(across), 1e-4);
                 float alpha = saturate((edge - abs(across)) / aa);
 
                 // Loose grains just outside the edge.
-                fray *= 1.0 - 0.75 * _Liquid;
-                edge = 1.0 - fray;
-                alpha = saturate((edge - abs(across)) / aa);
                 float grain = Hash(floor(float2(across * 8.0, scroll * GRAIN_SCALE)));
                 if (_Liquid < 0.5 && abs(across) > edge && abs(across) < 1.0 && grain > 0.86)
                 {

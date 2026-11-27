@@ -17,6 +17,7 @@ A hybrid-casual sort puzzle prototype built in Unity 6 with an AI-agent pipeline
 - **Onboarding without text walls:** levels 1–2 show a hand pointing at the solver's next optimal move; level 3 shows one line about the move limit.
 - **Boosters:** Undo, Extra Glass, and Hint (the solver's best next move from the current state).
 - **Meta:** coins, 3 stars per level, 5 lives refilling every 20 minutes, a level map, progress saved to PlayerPrefs.
+- **Experimental: Density.** Five lab levels (DEV panel → "Lab: density levels") add water and oil that settle by density: water slides under oil. None of them can be solved with classic rules; see [ai/specs/08-density.md](ai/specs/08-density.md).
 - **Controls:** mouse or touch (Input System). Portrait 1080×1920; desktop browsers get a centred 9:16 frame.
 - **Look and feel (2.5D):** Blender-rendered glass, brass and wood over sand drawn by a shader. The sand has volume, piles into a heap as it lands, slumps when a glass tilts, pours over the lower lip in a falling sheet that reaches the sand in the other glass, and runs through the neck after a flip. Lids hinge open for a pour.
 
@@ -41,7 +42,7 @@ The orchestrator was Claude Code (desktop), driving Unity through **Unity MCP**.
 
 - **The agent wrote** all the C# (about 7,700 lines and 770 lines of tests), two shaders, the Blender render script, the editor tools, the level generator and validator, and the docs. The designer subagent found three economy problems in the implemented numbers, and they were fixed.
 - **Where it failed:** an oversized agent team at first, repo-layout churn, Unity blocked by modal dialogs, VContainer overwriting a new file, an MCP retry loop on a long synchronous editor command, an infeasible first difficulty curve, a mirrored pour animation. Each one, how it was caught and how it was fixed is in **[docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md)**.
-- **Time:** M0–M3 (setup through a playable game with 30 validated levels, meta, stubs and docs) took about 3.5 hours of wall-clock time; the feel pass and the 2.5D art about 7.5 hours more, in the same day.
+- **Time:** M0–M3 (setup through a playable game with 30 validated levels, meta, stubs and docs) took about 3.5 hours of wall-clock time; the feel pass and the 2.5D art about 7.5 hours more; sound, UI style, a 9x faster solver, the late-curve re-tune and the Density spike about 3 hours, run autonomously overnight.
 
 ## Architecture
 A pure C# core plus thin views; services behind interfaces; one VContainer composition root. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -56,7 +57,7 @@ A pure C# core plus thin views; services behind interfaces; one VContainer compo
 | `Bootstrap` | `GameCompositionRoot` (VContainer) |
 | `Editor` | setup, level generation and validation, art import, WebGL build |
 
-82 EditMode tests cover the core, the meta, and a content gate that re-solves every shipped level.
+138 EditMode tests cover the core (including the density rules), the meta, and content gates: every shipped level is re-solved and its stored solution replayed; every lab level must need the slide-under move.
 
 ## Open and build
 1. Unity **6000.5.10f1**, with the WebGL Build Support module for builds. Open the `sortgame/` folder.

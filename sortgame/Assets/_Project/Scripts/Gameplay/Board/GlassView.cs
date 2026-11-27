@@ -572,7 +572,7 @@ namespace Hourglass.Gameplay.Board
             // Landing sand piles into a cone, then settles; nothing piles up before the stream arrives. Liquids
             // never heap.
             _heapFrom = Time.time + startDelay;
-            _heapUntil = liquid ? _heapFrom : _heapFrom + duration * 1.6f;
+            _heapUntil = liquid || at < filled ? _heapFrom : _heapFrom + duration * 1.6f;
         }
 
         /// <summary>Seconds a stream entering the mouth needs to fall to the current sand surface.</summary>

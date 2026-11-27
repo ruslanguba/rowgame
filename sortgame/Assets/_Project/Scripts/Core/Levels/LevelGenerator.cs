@@ -54,6 +54,9 @@ namespace Hourglass.Core.Levels
         public int MinMovesWithoutFlips { get; internal set; } = -1;
         public int RejectedSlideNotNeeded { get; internal set; }
 
+        /// <summary>The classic-rules search ran out of budget, so whether the slide is needed is unknown.</summary>
+        public int RejectedClassicUnknown { get; internal set; }
+
         /// <summary>Shortest solution under classic rules (no slide-under); -1 = impossible or not checked.</summary>
         public int MinMovesClassic { get; internal set; } = -1;
 
@@ -119,6 +122,12 @@ namespace Hourglass.Core.Levels
                 {
                     SolveResult classic = new SandSolver(p.SolverNodes, allowSlideUnder: false).Solve(board, p.Flips);
                     report.SolverNodes += classic.ExpandedNodes;
+                    if (classic.HitNodeLimit)
+                    {
+                        report.RejectedClassicUnknown++;
+                        continue;
+                    }
+
                     bool slideNeeded = (!classic.IsSolvable && !classic.HitNodeLimit) ||
                                        (classic.IsSolvable && classic.MinMoves >= result.MinMoves + 3);
                     if (!slideNeeded)
@@ -155,20 +164,10 @@ namespace Hourglass.Core.Levels
             int slides = 0;
             foreach (Move move in moves)
             {
-                if (move.Kind == MoveKind.Pour && board.CanPour(move.From, move.To))
+                if (move.Kind == MoveKind.Pour && board.CanPour(move.From, move.To) &&
+                    board.LandingIndex(move.To, board.TopColor(move.From)) < board.CountAt(move.To))
                 {
-                    int color = board.TopColor(move.From);
-                    int[] target = board.GetColors(move.To);
-                    var cells = new byte[target.Length];
-                    for (int i = 0; i < target.Length; i++)
-                    {
-                        cells[i] = (byte)target[i];
-                    }
-
-                    if (Materials.LandingIndex(cells, cells.Length, color) < cells.Length)
-                    {
-                        slides++;
-                    }
+                    slides++;
                 }
 
                 board.Apply(move);
@@ -267,6 +266,11 @@ namespace Hourglass.Core.Levels
             if (p.Liquids < 0 || p.Liquids > LiquidOrder.Length || p.Liquids > p.Colors)
             {
                 throw new ArgumentOutOfRangeException(nameof(p.Liquids));
+            }
+
+            if (p.Colors - p.Liquids > Materials.FirstOil - 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(p.Colors), "Sand colour ids must stay below the liquid ids.");
             }
 
             if (p.EmptyGlasses < 0 || p.Slack < 0 || p.Flips < 0)

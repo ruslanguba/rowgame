@@ -112,7 +112,6 @@ namespace Hourglass.Gameplay.Board
             _view.Clear();
         }
 
-        /// <summary>Asks the solver for the next optimal move from the current state and highlights it.</summary>
         /// <summary>
         /// Remembers the states along the level's stored shortest solution, each with its next move, so a hint on
         /// that path is a lookup instead of a search (the hard levels need seconds of search from the start).
@@ -153,6 +152,10 @@ namespace Hourglass.Gameplay.Board
             return key.ToString();
         }
 
+        /// <summary>
+        /// Highlights the next move of a shortest solution: looked up on the stored path, otherwise searched within
+        /// a node budget.
+        /// </summary>
         public HintResult ShowHint()
         {
             if (_session == null || _session.IsOver || _busy)
@@ -314,25 +317,13 @@ namespace Hourglass.Gameplay.Board
             }
         }
 
-        private static int LandingIndex(SandBoard board, int glass, int color)
-        {
-            int[] colors = board.GetColors(glass);
-            var cells = new byte[colors.Length];
-            for (int i = 0; i < colors.Length; i++)
-            {
-                cells[i] = (byte)colors[i];
-            }
-
-            return Materials.LandingIndex(cells, cells.Length, color);
-        }
-
         private void ApplyPour(Move pour)
         {
             int sourceBefore = _session.Board.CountAt(pour.From);
             int targetBefore = _session.Board.CountAt(pour.To);
             int color = _session.Board.TopColor(pour.From);
             // Where the run comes to rest: the top, or under lighter liquids (spec 08); the view inserts it there.
-            int landing = LandingIndex(_session.Board, pour.To, color);
+            int landing = _session.Board.LandingIndex(pour.To, color);
             if (!_session.TryApply(pour))
             {
                 return;

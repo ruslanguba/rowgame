@@ -51,6 +51,9 @@ An honest account of building this prototype with coding agents. The process art
 | A tap buffered during a pour was replayed inside the pour sequence and stopped its nested tweens | A Play Mode check through MCP that tapped twice in one frame | Pour and flip completion fire on the next frame |
 | A scripted find-and-replace also patched the body of the method it introduced, making it call itself | The agent's read-back before compiling | Patches go through files and are read back |
 | Review of M7: the last units of a multi-unit pour snapped to full height; the heap formed before the stream landed; an unused texture shipped in the build | **The `reviewer` subagent** | Pour timing extracted to `PourTiming` with tests; heap waits for the stream; mask dropped from the build |
+| Hints froze for 7–10 s at the start of the hardest levels and then gave up | The agent measured hint cost while paying a planned debt | Solver rewrite (~9x) and stored shortest solutions (D19) |
+| Two generator runs blocked the editor for about an hour inside one tick (a too-strict finale floor; too-tight lab rows), and the first error message blamed the wrong cause | The editor log; the rejection counts | Rows loosened to shapes that generate at once; the message now separates "did not need the slide" from "unsolvable / out of range"; RUNBOOK §4 warns |
+| A sliding pour would have shown water growing on top of the oil, then snapping under it | A frozen frame of the first lab pour | The view inserts the new units at their landing index; the oil visibly floats up |
 | **Every layer drew in the bottom layer's colour in WebGL only** (fine in the editor): the shader indexed a uniform array with a loop-computed index | Playing level 1 of the WebGL build in the browser: two-colour glasses looked one colour | Colours are read inside the unrolled loops with constant indices |
 | While one Unity project reloaded, MCP silently routed calls to the other open project | The editor state reported a different Unity version and scene | Pinned the instance again; mutating snippets now check `Application.dataPath` first |
 | **Seven state-transition bugs the agent's own smoke tests missed:** input left disabled after a rewarded continue; a soft-lock when resizing mid-animation; a won level that could cost a life; popups that lost the continue offer; Undo erasing paid moves and glasses; glow tween errors; layering-rule breaks | **The independent `reviewer` subagent** (read-only; it checked PrimeTween behaviour against the package source) | Fixed in one commit with regression tests; the rule exceptions documented (D12, D13) |
@@ -66,6 +69,8 @@ Wall-clock, one session on 2026-11-26. The detail is in `ai/plan/LOG.md`.
 | M3 meta, stubs, UI, flow | 1 day | ~1 h | written in parallel with the designer docs |
 | M4 juice, polish, WebGL, README, review | 1 day | ~2 h 50 m | including the review round and the size work (16.1 → 10.75 MB) |
 | M6 feel pass | — | ~40 min | pace, tap buffer, swipe, grains, reward juice |
+| M9–M11 sound, UI style, debts | — | ~2 h | run autonomously; includes ~1 h of a generator tick that found nothing |
+| M8 Density spike | 1–2 sessions | ~1 h 10 m | rules, generator, 5 lab levels, visuals, tests |
 
 ## What I would change next time
 - **Ask the layout question once**, with its portfolio trade-offs, before touching git.

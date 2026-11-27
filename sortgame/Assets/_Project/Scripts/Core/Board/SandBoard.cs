@@ -115,6 +115,9 @@ namespace Hourglass.Core.Board
             return true;
         }
 
+        /// <summary>Where a unit of <paramref name="color"/> would come to rest in <paramref name="glass"/> (spec 08).</summary>
+        public int LandingIndex(int glass, int color) => Materials.LandingIndex(_layers[glass], _counts[glass], color);
+
         public bool CanPour(int from, int to)
         {
             if (from == to || from < 0 || to < 0 || from >= GlassCount || to >= GlassCount)
