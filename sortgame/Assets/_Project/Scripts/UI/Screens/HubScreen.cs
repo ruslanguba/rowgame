@@ -391,7 +391,20 @@ namespace Hourglass.UI.Screens
             Sprite art = _kit.Art(card.Art);
             if (art != null)
             {
-                // The illustration stands on its own: no tinted disc behind it.
+                // A medallion in the card's colour (soft glow, tinted disc with depth) under a slightly larger
+                // illustration, so every card reads as a set and the picture never floats on the paper.
+                Image glow = UiKit.Rect("ArtGlow", rect).gameObject.AddComponent<Image>();
+                glow.sprite = _kit.Sprites.SoftCircle(128);
+                glow.color = new Color(card.Tint.r, card.Tint.g, card.Tint.b, 0.8f);
+                glow.raycastTarget = false;
+                UiKit.Place(glow.rectTransform, new Vector2(0f, 1f), new Vector2(95f, -100f), new Vector2(210f, 210f));
+                Image rim = _kit.Panel(rect, UiStyle.Gold, 70, "ArtRim");
+                rim.raycastTarget = false;
+                UiKit.Place(rim.rectTransform, new Vector2(0f, 1f), new Vector2(95f, -100f), new Vector2(140f, 140f));
+                _kit.AddDepth(rim, 70);
+                Image plate = _kit.Panel(rect, Color.Lerp(card.Tint, Color.white, 0.3f), 62, "ArtPlate");
+                plate.raycastTarget = false;
+                UiKit.Place(plate.rectTransform, new Vector2(0f, 1f), new Vector2(95f, -100f), new Vector2(124f, 124f));
                 var picture = UiKit.Rect("Art", rect).gameObject.AddComponent<Image>();
                 picture.sprite = art;
                 picture.preserveAspect = true;
@@ -601,6 +614,13 @@ namespace Hourglass.UI.Screens
             if (_kit.TryArt(image, art))
             {
                 UiKit.Place(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 24f), new Vector2(118f, 118f));
+                // A warm glow behind the illustration lifts it off the dark button.
+                Image glow = UiKit.Rect("ArtGlow", back.transform).gameObject.AddComponent<Image>();
+                glow.sprite = _kit.Sprites.SoftCircle(128);
+                glow.color = new Color(tint.r, tint.g, tint.b, 0.75f);
+                glow.raycastTarget = false;
+                UiKit.Place(glow.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 24f), new Vector2(150f, 150f));
+                glow.transform.SetSiblingIndex(image.transform.GetSiblingIndex());
             }
 
             picture = image;

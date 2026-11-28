@@ -21,6 +21,7 @@ git -C C:\Belka\rowgame config user.email   # must be 122637366+ruslanguba@users
 1. Load the `unity-mcp-skill` skill (Claude Code).
 2. Read the resource `mcpforunity://instances`. The instance path must be `C:/Belka/rowgame/sortgame`. If several instances are connected, call `set_active_instance` with the exact `Name@hash`.
 3. Read the `editor_state` resource; wait while `isCompiling` is true.
+4. **Before every mutating call** (refresh, compile, menu item, play, asset change): if `set_active_instance` failed or a domain reload just happened, read `mcpforunity://instances` again, pin `sortgame@826506fd`, and confirm `Application.dataPath == "C:/Belka/rowgame/sortgame/Assets"` with a read-only snippet. With only another project connected, stop: the server routes un-pinned calls to whatever instance it has (2026-11-28: a refresh reached the other project this way).
 
 ## 3. Compile → console → tests (after every script change)
 1. `refresh_unity` (force compile).
