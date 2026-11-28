@@ -2,6 +2,7 @@
 
 **Deliver to:** `sortgame/Assets/_Project/Art/UI/`, exactly the file names below. Missing files are fine: the game keeps its own flat icons for anything not delivered.
 **Version 2 (2026-11-28):** matched to the finished hub; every item names the place in the game it replaces.
+**ChatGPT version:** `ai/art/ORDER-01-chatgpt.md` is the same order as one self-contained instruction to paste into a ChatGPT chat (24 requests: the 256-px icons come as 2×2 sheets the agent slices). Downloads go to `ai/tmp/art_inbox/` under any names; the agent identifies, keys, slices, renames and imports them.
 
 ## How to run it
 1. **Style sheet first.** Generate item 0 (one image with six sample objects). Pick the best one and use it as the style reference (image prompt / style reference / same seed) for everything else. Send the chosen sheet back with the batch.
