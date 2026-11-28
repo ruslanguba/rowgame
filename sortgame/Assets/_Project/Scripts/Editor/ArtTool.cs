@@ -19,6 +19,28 @@ namespace Hourglass.EditorTools
         private const string UiArtPath = UiFolder + "/UiArt.asset";
         private const int UiIconMaxSize = 256;   // icons show at 150 canvas px at most on a 1080-wide canvas
         private const int UiBackgroundMaxSize = 2048;
+        private const int UiFrameMaxSize = 1024;
+
+        /// <summary>
+        /// 9-slice borders of the painted frames as fractions of the texture (left, bottom, right, top), measured on
+        /// the delivered art: the brass caps and rims stay, the wood between them stretches.
+        /// </summary>
+        private static readonly Dictionary<string, Vector4> FrameBorders = new Dictionary<string, Vector4>
+        {
+            { "ui_pill", new Vector4(0.12f, 0.06f, 0.12f, 0.06f) },
+            { "ui_tab_bar", new Vector4(0.035f, 0.10f, 0.035f, 0.20f) },
+            { "ui_tab_active", new Vector4(0.10f, 0.12f, 0.10f, 0.12f) },
+            { "ui_tile", new Vector4(0.10f, 0.10f, 0.10f, 0.10f) },
+            { "ui_card", new Vector4(0.06f, 0.12f, 0.06f, 0.12f) },
+            { "ui_panel", new Vector4(0.10f, 0.08f, 0.10f, 0.08f) },
+            { "ui_button_green", new Vector4(0.10f, 0.30f, 0.10f, 0.30f) },
+            { "ui_button_blue", new Vector4(0.10f, 0.30f, 0.10f, 0.30f) },
+            { "ui_button_red", new Vector4(0.10f, 0.30f, 0.10f, 0.30f) },
+            { "ui_button_grey", new Vector4(0.10f, 0.30f, 0.10f, 0.30f) },
+            { "ui_bar_track", new Vector4(0.06f, 0.40f, 0.06f, 0.40f) },
+            { "ui_bar_fill", new Vector4(0.04f, 0.40f, 0.04f, 0.40f) },
+            { "ui_day_tile", new Vector4(0.18f, 0.15f, 0.18f, 0.15f) }
+        };
 
         /// <summary>
         /// Imports every PNG in Art/UI as a UI sprite (no mipmaps, clamp, size-capped), collects them into the UiArt
@@ -43,7 +65,9 @@ namespace Hourglass.EditorTools
                     continue;
                 }
 
-                bool background = Path.GetFileNameWithoutExtension(path) == "hub_background";
+                string id = Path.GetFileNameWithoutExtension(path);
+                bool background = id == "hub_background";
+                bool isFrame = FrameBorders.TryGetValue(id, out Vector4 border);
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
                 importer.alphaIsTransparency = true;
@@ -51,10 +75,25 @@ namespace Hourglass.EditorTools
                 importer.wrapMode = TextureWrapMode.Clamp;
                 importer.filterMode = FilterMode.Bilinear;
                 importer.isReadable = false;
-                importer.maxTextureSize = background ? UiBackgroundMaxSize : UiIconMaxSize;
+                importer.maxTextureSize = background ? UiBackgroundMaxSize : isFrame ? UiFrameMaxSize : UiIconMaxSize;
+                if (AssetDatabase.LoadAssetAtPath<Texture2D>(path) == null)
+                {
+                    // A file that just arrived is not imported yet, and its source size cannot be read before that.
+                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                }
+
+                importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                settings.spriteMeshType = SpriteMeshType.FullRect; // sliced sprites need a full-rect mesh
+                settings.spriteBorder = isFrame
+                    ? new Vector4(Mathf.Round(border.x * width), Mathf.Round(border.y * height), Mathf.Round(border.z * width), Mathf.Round(border.w * height))
+                    : Vector4.zero;
+                importer.SetTextureSettings(settings);
                 importer.textureCompression = TextureImporterCompression.Compressed;
-                importer.crunchedCompression = true; // smaller WebGL download; sides are multiples of 4 (process_ui_art.py)
-                importer.compressionQuality = 60;
+                // Plain block compression, no crunch: crunching ~50 textures in one pass ran the editor out of memory
+                // (crnlib "out of memory" crash, 2026-11-28). Sides are multiples of 4 (process_ui_art.py).
+                importer.crunchedCompression = false;
                 importer.SaveAndReimport();
                 if (background)
                 {

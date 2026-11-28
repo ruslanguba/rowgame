@@ -44,6 +44,7 @@ namespace Hourglass.UI.Screens
         private readonly RectTransform _header;
         private readonly RectTransform _buttons;
         private readonly List<GameObject> _spawned = new List<GameObject>();
+        private readonly float _buttonWidth;
 
         public bool IsOpen { get; private set; }
 
@@ -52,13 +53,16 @@ namespace Hourglass.UI.Screens
             _kit = kit;
             RectTransform root = UiKit.Stretch(UiKit.Rect("Popup", canvas));
             _group = UiKit.Group(root);
-            kit.Fill(root, UiStyle.Dim, "Backdrop");
+            kit.Fill(root, kit.Art(ArtIds.Panel) != null ? new Color(UiStyle.ShadeWarm.r, UiStyle.ShadeWarm.g, UiStyle.ShadeWarm.b, 0.72f) : UiStyle.Dim, "Backdrop");
 
             Image card = kit.Panel(root, UiStyle.Paper, 48, "Card");
+            bool framed = kit.TryFrame(card, ArtIds.Panel, 900f);
+            _buttonWidth = framed ? CardWidth - 200f : CardWidth - 160f;
             _card = card.rectTransform;
             UiKit.Place(_card, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(CardWidth, 900f));
             var layout = card.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(56, 56, 56, 56);
+            // The painted window's walnut frame is about 75 canvas px wide: content starts inside it.
+            layout.padding = framed ? new RectOffset(92, 92, 104, 96) : new RectOffset(56, 56, 56, 56);
             layout.spacing = 28f;
             layout.childAlignment = TextAnchor.UpperCenter;
             layout.childControlWidth = true;
@@ -92,6 +96,22 @@ namespace Hourglass.UI.Screens
             UiKit.Show(_group, false, 0f);
         }
 
+        /// <summary>The painted picture for a header icon, when there is one.</summary>
+        private static string HeaderArt(IconKind kind)
+        {
+            switch (kind)
+            {
+                case IconKind.Star: return ArtIds.Star;
+                case IconKind.Coin: return ArtIds.Coin;
+                case IconKind.Heart: return ArtIds.Heart;
+                case IconKind.Gear: return ArtIds.SettingsGear;
+                case IconKind.Bulb: return ArtIds.BoosterHint;
+                case IconKind.Undo: return ArtIds.BoosterUndo;
+                case IconKind.Plus: return ArtIds.BoosterGlass;
+                default: return null;
+            }
+        }
+
         /// <param name="headerIcons">Icons in the header row (e.g. stars); null hides the row.</param>
         /// <param name="litIcons">How many header icons are lit; the rest are dimmed.</param>
         public void Open(string title, string body, IReadOnlyList<PopupAction> actions,
@@ -109,6 +129,11 @@ namespace Hourglass.UI.Screens
                     bool lit = i < litIcons;
                     Color color = lit ? headerColor ?? UiStyle.Gold : new Color(0.8f, 0.76f, 0.7f);
                     Image icon = _kit.Icon(_header, headerIcons[i], color, i == 1 && headerIcons.Count == 3 ? 150f : 120f);
+                    if (_kit.TryArt(icon, HeaderArt(headerIcons[i])) && !lit)
+                    {
+                        icon.color = new Color(0.45f, 0.42f, 0.4f, 0.8f); // an unearned star: the same picture, dimmed
+                    }
+
                     _spawned.Add(icon.gameObject);
                     if (lit)
                     {
@@ -121,7 +146,7 @@ namespace Hourglass.UI.Screens
 
             foreach (PopupAction action in actions)
             {
-                Button button = _kit.Button(_buttons, action.Label, action.Color, new Vector2(CardWidth - 160f, 132f),
+                Button button = _kit.Button(_buttons, action.Label, action.Color, new Vector2(_buttonWidth, 132f),
                     () => action.OnClick?.Invoke(), action.Icon);
                 button.interactable = action.Interactable;
                 _spawned.Add(button.gameObject);

@@ -125,6 +125,124 @@ namespace Hourglass.UI.Kit
             return true;
         }
 
+        private const string BevelName = "Bevel";
+
+        /// <summary>
+        /// Dresses a panel or button background in a painted 9-sliced frame (<see cref="ArtIds"/>) when it was delivered:
+        /// untinted, the procedural shadow and bevel removed (the art has its own shading). The frame's borders scale
+        /// with <paramref name="height"/>, so brass caps keep their proportions from a 64-px pill to a 210-px bar.
+        /// Returns false and leaves the procedural panel alone otherwise.
+        /// </summary>
+        public bool TryFrame(Image image, string id, float height)
+        {
+            Sprite sprite = Art(id);
+            if (image == null || sprite == null)
+            {
+                return false;
+            }
+
+            image.sprite = sprite;
+            image.type = Image.Type.Sliced;
+            image.color = Color.white;
+            image.pixelsPerUnitMultiplier = sprite.rect.height / Mathf.Max(1f, height);
+            StripDepth(image);
+            if (sprite.border.x > 0f)
+            {
+                FitRow(image, Mathf.RoundToInt(sprite.border.x / image.pixelsPerUnitMultiplier) + 6);
+            }
+
+            return true;
+        }
+
+        /// <summary>Makes a panel or button background invisible (its content stays): counters standing on a plank.</summary>
+        public void Bare(Image image)
+        {
+            image.color = new Color(1f, 1f, 1f, 0f);
+            StripDepth(image);
+            FitRow(image, 10);
+        }
+
+        /// <summary>A dark-brown outline that keeps light text readable on painted wood, enamel and busy art.</summary>
+        public void Outline(TextMeshProUGUI text)
+        {
+            if (text.GetComponent<TextOutline>() == null)
+            {
+                text.gameObject.AddComponent<TextOutline>(); // applied when the label is live (see TextOutline)
+            }
+        }
+
+        private static void StripDepth(Image image)
+        {
+            UnityEngine.Object.Destroy(image.GetComponent<Shadow>());
+            foreach (Transform child in image.transform)
+            {
+                if (child.name == BevelName)
+                {
+                    UnityEngine.Object.Destroy(child.gameObject);
+                }
+            }
+        }
+
+        /// <summary>
+        /// A button's row (icon + label) sits between the given side margins (a painted frame's scaled caps, or a small
+        /// margin for a bare counter); the label gets the room that is left and shrinks its text to fit.
+        /// </summary>
+        private static void FitRow(Image image, int side)
+        {
+            var row = image.GetComponent<HorizontalLayoutGroup>();
+            if (row == null)
+            {
+                return;
+            }
+
+            row.padding = new RectOffset(side, side, row.padding.top, row.padding.bottom);
+
+            TextMeshProUGUI label = image.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (label == null || label.transform.parent != image.transform)
+            {
+                return;
+            }
+
+            float used = 0f;
+            int others = 0;
+            foreach (RectTransform child in image.transform)
+            {
+                var element = child.GetComponent<LayoutElement>();
+                if (child == label.rectTransform || (element != null && element.ignoreLayout))
+                {
+                    continue;
+                }
+
+                used += child.sizeDelta.x;
+                others++;
+            }
+
+            float room = image.rectTransform.sizeDelta.x - row.padding.left - row.padding.right - used - row.spacing * others;
+            if (room > 20f)
+            {
+                label.rectTransform.sizeDelta = new Vector2(room, label.rectTransform.sizeDelta.y);
+                label.enableAutoSizing = true;
+                label.fontSizeMax = label.fontSize;
+                label.fontSizeMin = Mathf.Round(label.fontSize * 0.6f);
+            }
+        }
+
+        /// <summary>The painted frame for a button colour: one role, one look, in every screen.</summary>
+        private static string FrameFor(Color color)
+        {
+            if (color == UiStyle.Primary) return ArtIds.FrameBrass;
+            if (color == UiStyle.Secondary) return ArtIds.ButtonGreen;
+            if (color == UiStyle.AdBlue) return ArtIds.ButtonBlue;
+            if (color == UiStyle.Accent) return ArtIds.ButtonRed;
+            if (color == UiStyle.Muted || color == UiStyle.MutedWarm) return ArtIds.ButtonGrey;
+            if (color == UiStyle.Paper) return ArtIds.FrameTile;
+            if (color == UiStyle.PanelDark || color == UiStyle.PanelWarm) return ArtIds.FramePill;
+            return null;
+        }
+
+        /// <summary>The background image of a button made by <see cref="Button"/>.</summary>
+        public static Image BackOf(Button button) => (Image)button.targetGraphic;
+
         /// <summary>Colour that continues the hub backdrop below the picture; alpha 0 without one.</summary>
         public Color BackdropTail => _art != null ? _art.BackdropTail : Color.clear;
 
@@ -162,13 +280,16 @@ namespace Hourglass.UI.Kit
             Image background = Panel(parent, color, 34, "Button " + label);
             background.rectTransform.sizeDelta = size;
             AddDepth(background, 34);
+            string frame = FrameFor(color);
+            bool painted = TryFrame(background, frame, size.y); // the painted button of the same role, when delivered
+            bool enamel = painted && (frame == ArtIds.ButtonGreen || frame == ArtIds.ButtonBlue || frame == ArtIds.ButtonRed);
             var button = background.gameObject.AddComponent<Button>();
             button.targetGraphic = background;
             ColorBlock colors = button.colors;
             colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
             colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.6f);
             button.colors = colors;
-            Color ink = textColor ?? UiStyle.Ink;
+            Color ink = textColor ?? (enamel ? UiStyle.Paper : UiStyle.Ink); // light text on coloured enamel
 
             var row = background.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.childAlignment = TextAnchor.MiddleCenter;
@@ -188,6 +309,10 @@ namespace Hourglass.UI.Kit
             {
                 TextMeshProUGUI text = Text(background.transform, label, fontSize, ink);
                 text.textWrappingMode = TextWrappingModes.NoWrap;
+                if (enamel)
+                {
+                    Outline(text);
+                }
                 text.rectTransform.sizeDelta = new Vector2(size.x - (icon.HasValue ? size.y : 0f) - 40f, size.y);
             }
 
@@ -216,7 +341,7 @@ namespace Hourglass.UI.Kit
             shadow.effectColor = new Color(0.08f, 0.03f, 0.10f, 0.35f);
             shadow.effectDistance = new Vector2(0f, -7f);
 
-            RectTransform rect = Stretch(Rect("Bevel", shape.transform));
+            RectTransform rect = Stretch(Rect(BevelName, shape.transform));
             rect.SetAsFirstSibling();
             rect.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             var bevel = rect.gameObject.AddComponent<Image>();

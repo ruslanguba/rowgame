@@ -24,6 +24,7 @@ namespace Hourglass.UI.Screens
         private readonly TextMeshProUGUI[] _boosterCounts = new TextMeshProUGUI[3];
         private readonly Image[] _boosterBadges = new Image[3];
         private readonly Button[] _boosterButtons = new Button[3];
+        private readonly bool _movesFramed;
         private int _lastMoves = -1;
 
         public event Action HomeClicked;
@@ -36,9 +37,12 @@ namespace Hourglass.UI.Screens
             RectTransform root = UiKit.Stretch(UiKit.Rect("Hud", canvas));
             _group = UiKit.Group(root);
 
-            Button home = kit.Button(root, "", UiStyle.Paper, new Vector2(120f, 120f), () => HomeClicked?.Invoke(), IconKind.Close);
+            Color? tileInk = kit.Art(ArtIds.FrameTile) != null ? UiStyle.Paper : (Color?)null; // light icons on the walnut tile
+            Button home = kit.Button(root, "", UiStyle.Paper, new Vector2(120f, 120f), () => HomeClicked?.Invoke(), IconKind.Close, textColor: tileInk);
+            kit.TryFrame(UiKit.BackOf(home), ArtIds.FrameTile, 120f);
             UiKit.Place(home.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(100f, -110f), new Vector2(120f, 120f));
-            Button restart = kit.Button(root, "", UiStyle.Paper, new Vector2(120f, 120f), () => RestartClicked?.Invoke(), IconKind.Retry);
+            Button restart = kit.Button(root, "", UiStyle.Paper, new Vector2(120f, 120f), () => RestartClicked?.Invoke(), IconKind.Retry, textColor: tileInk);
+            kit.TryFrame(UiKit.BackOf(restart), ArtIds.FrameTile, 120f);
             UiKit.Place(restart.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-100f, -110f), new Vector2(120f, 120f));
 
             _level = kit.Text(root, "Level 1", UiStyle.Heading, UiStyle.Paper);
@@ -46,11 +50,13 @@ namespace Hourglass.UI.Screens
             UiKit.Place(_level.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(600f, 80f));
 
             _movesPill = kit.Panel(root, UiStyle.PanelDark, 40, "MovesPill");
+            _movesFramed = kit.TryFrame(_movesPill, ArtIds.FramePill, 96f);
             UiKit.Place(_movesPill.rectTransform, new Vector2(0.5f, 1f), new Vector2(-150f, -190f), new Vector2(330f, 96f));
             _moves = kit.Text(_movesPill.transform, "Moves 0", UiStyle.Body, UiStyle.Paper);
             UiKit.Stretch(_moves.rectTransform);
 
             Image flips = kit.Panel(root, UiStyle.PanelDark, 40, "FlipsPill");
+            kit.TryFrame(flips, ArtIds.FramePill, 96f);
             _flipsPill = flips.rectTransform;
             UiKit.Place(_flipsPill, new Vector2(0.5f, 1f), new Vector2(150f, -190f), new Vector2(250f, 96f));
             Image flipIcon = kit.Icon(_flipsPill, IconKind.Flip, UiStyle.Primary, 64f);
@@ -59,6 +65,7 @@ namespace Hourglass.UI.Screens
             UiKit.Place(_flips.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(30f, 0f), new Vector2(160f, 80f));
 
             Button coins = kit.Button(root, "0", UiStyle.PanelDark, new Vector2(260f, 90f), () => CoinsClicked?.Invoke(), IconKind.Coin, UiStyle.Body, UiStyle.Gold, ArtIds.Coin);
+            kit.TryFrame(UiKit.BackOf(coins), ArtIds.FramePill, 90f);
             UiKit.Place(coins.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-170f, -300f), new Vector2(260f, 90f));
             _coins = UiKit.LabelOf(coins);
 
@@ -69,6 +76,7 @@ namespace Hourglass.UI.Screens
             {
                 var kind = (BoosterKind)i;
                 Button button = kit.Button(root, "", UiStyle.Paper, new Vector2(230f, 200f), () => BoosterClicked?.Invoke(kind));
+                bool framed = kit.TryFrame(UiKit.BackOf(button), ArtIds.FrameTile, 200f);
                 var rect = button.GetComponent<RectTransform>();
                 UiKit.Place(rect, new Vector2(0.5f, 0f), new Vector2((i - 1) * 270f, 170f), new Vector2(230f, 200f));
                 Destroy<HorizontalLayoutGroup>(button.gameObject);
@@ -79,7 +87,7 @@ namespace Hourglass.UI.Screens
                     UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), new Vector2(124f, 124f));
                 }
 
-                TextMeshProUGUI label = kit.Text(rect, names[i], UiStyle.Small, UiStyle.Ink);
+                TextMeshProUGUI label = kit.Text(rect, names[i], UiStyle.Small, framed ? UiStyle.Paper : UiStyle.Ink);
                 UiKit.Place(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(220f, 50f));
                 Image badge = kit.Panel(rect, UiStyle.Accent, 28, "Badge");
                 UiKit.Place(badge.rectTransform, new Vector2(1f, 1f), new Vector2(-20f, -16f), new Vector2(84f, 64f));
@@ -103,7 +111,7 @@ namespace Hourglass.UI.Screens
         {
             _moves.text = $"Moves {left}";
             bool low = left <= LowMovesWarning;
-            _movesPill.color = low ? UiStyle.Accent : UiStyle.PanelDark;
+            _movesPill.color = low ? UiStyle.Accent : _movesFramed ? Color.white : UiStyle.PanelDark;
             if (_lastMoves >= 0 && left != _lastMoves && _movesPill.gameObject.activeInHierarchy)
             {
                 Transform t = _movesPill.transform;

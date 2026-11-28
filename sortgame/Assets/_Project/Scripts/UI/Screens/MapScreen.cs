@@ -38,13 +38,14 @@ namespace Hourglass.UI.Screens
             _kit = kit;
             RectTransform root = UiKit.Stretch(UiKit.Rect("Map", canvas));
             _group = UiKit.Group(root);
-            kit.Fill(root, new Color(UiStyle.ShadeWarm.r, UiStyle.ShadeWarm.g, UiStyle.ShadeWarm.b, 0.9f), "Shade"); // over the hub behind
+            kit.Fill(root, new Color(UiStyle.ShadeWarm.r, UiStyle.ShadeWarm.g, UiStyle.ShadeWarm.b, 0.97f), "Shade"); // over the hub behind
 
             TextMeshProUGUI title = kit.Text(root, "Levels", UiStyle.Title, UiStyle.Paper);
             title.fontStyle = FontStyles.Bold;
             UiKit.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(700f, 110f));
 
-            Button back = kit.Button(root, "", UiStyle.Paper, new Vector2(110f, 100f), () => BackClicked?.Invoke(), IconKind.Close);
+            Button back = kit.Button(root, "", UiStyle.Paper, new Vector2(110f, 100f), () => BackClicked?.Invoke(), IconKind.Close,
+                textColor: kit.Art(ArtIds.FrameTile) != null ? UiStyle.Paper : (Color?)null);
             UiKit.Place(back.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(110f, -130f), new Vector2(110f, 100f));
 
             _stars = kit.Text(root, "", UiStyle.Body, UiStyle.Gold);
@@ -117,9 +118,14 @@ namespace Hourglass.UI.Screens
                 Node node = _nodes[i];
                 bool unlocked = progress.IsUnlocked(i);
                 node.Button.interactable = unlocked;
-                node.Disc.color = i == current ? UiStyle.Primary : unlocked ? UiStyle.Paper : new Color(0.45f, 0.40f, 0.55f);
+                bool painted = _kit.TryArt(node.Disc, unlocked ? ArtIds.Node : ArtIds.NodeLocked);
+                if (!painted)
+                {
+                    node.Disc.color = i == current ? UiStyle.Primary : unlocked ? UiStyle.Paper : new Color(0.45f, 0.40f, 0.55f);
+                }
+
                 node.Label.gameObject.SetActive(unlocked);
-                node.Lock.gameObject.SetActive(!unlocked);
+                node.Lock.gameObject.SetActive(!unlocked && !painted); // the painted locked token has its own padlock
                 int stars = progress.BestStars(i);
                 for (int s = 0; s < node.Stars.Length; s++)
                 {
@@ -170,13 +176,16 @@ namespace Hourglass.UI.Screens
                 new Vector2(0f, -NodeSize * 0.5f), new Vector2(NodeSize, NodeSize));
             Image disc = discRect.gameObject.AddComponent<Image>();
             disc.sprite = _kit.Sprites.Circle(128);
-            _kit.AddDepth(disc, 64); // a circle is a rounded rect whose radius is half its size
+            if (!_kit.TryArt(disc, ArtIds.Node))
+            {
+                _kit.AddDepth(disc, 64); // a circle is a rounded rect whose radius is half its size
+            }
             var button = discRect.gameObject.AddComponent<Button>();
             button.targetGraphic = disc;
             int captured = index;
             button.onClick.AddListener(() => LevelClicked?.Invoke(captured));
 
-            TextMeshProUGUI label = _kit.Text(discRect, (index + 1).ToString(), UiStyle.Heading, UiStyle.Ink);
+            TextMeshProUGUI label = _kit.Text(discRect, (index + 1).ToString(), UiStyle.Heading, _kit.Art(ArtIds.Node) != null ? UiStyle.Paper : UiStyle.Ink);
             label.fontStyle = FontStyles.Bold;
             UiKit.Stretch(label.rectTransform);
             Image lockIcon = _kit.Icon(discRect, IconKind.Lock, UiStyle.Paper, 64f);

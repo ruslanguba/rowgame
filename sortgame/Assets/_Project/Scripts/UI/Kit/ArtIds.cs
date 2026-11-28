@@ -12,6 +12,27 @@ namespace Hourglass.UI.Kit
         public const string SettingsGear = "settings_gear";
         public const string LevelsMap = "levels_map";
         public const string HubBackground = "hub_background";
+        public const string BottleGlass = "sand_bottle_glass";
+
+        // Painted, 9-sliced frames (ai/art/ORDER-02-chatgpt.md).
+        public const string FramePill = "ui_pill";
+        public const string FrameTile = "ui_tile";
+        public const string FrameTabBar = "ui_tab_bar";
+        public const string FrameBrass = "ui_tab_active";
+
+        // The rest of the painted kit (ai/art/ORDER-03-chatgpt.md).
+        public const string Card = "ui_card";
+        public const string Panel = "ui_panel";
+        public const string ButtonGreen = "ui_button_green";
+        public const string ButtonBlue = "ui_button_blue";
+        public const string ButtonRed = "ui_button_red";
+        public const string ButtonGrey = "ui_button_grey";
+        public const string BarTrack = "ui_bar_track";
+        public const string BarFill = "ui_bar_fill";
+        public const string Badge = "ui_badge";
+        public const string Node = "ui_node";
+        public const string NodeLocked = "ui_node_locked";
+        public const string DayTile = "ui_day_tile";
 
         public const string CoinsPile = "coins_pile";
         public const string CoinsPouch = "coins_pouch";

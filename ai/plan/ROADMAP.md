@@ -74,6 +74,9 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M12.5** Own Level of the Day pool: 14 levels from mid-curve rows (`DailyCurve`, seeds from 900 000), min 12–20 moves, generated in 78 s, stored solutions, assigned to the config; content tests (D22).
 - [x] **M12.6** UI illustrations: 24 images generated in ChatGPT from `ai/art/ORDER-01-chatgpt.md`; the agent checked them (alpha, margins, no text, readable at 96 px), cut the icon sheets, and wired 32 sprites through `UiArt` (`Hourglass > Art > Import UI Art`) with the procedural icons as fallback; app icon and key art in `docs/media/`.
 
+## M12.7 — Painted UI kit
+- [x] **M12.7** Frames (order 02) and the rest of the kit (order 03 v2) generated from reference images, 9-sliced; the hub, HUD, popups and the level map redesigned around them; buttons take their painted frame by role.
+
 ## Next
 - [x] **M8 (spike)** Density (D16, D20, spec 08): rules in Core with tests, the generator's "needs the slide" constraint, 5 lab levels (all unsolvable with classic rules), liquid visuals, lab mode behind the DEV panel. Kill criterion 1 not met; criterion 2 waits for a playtest.
 - [ ] **M5 (proposed)** Android port: safe area, back button, save on pause, real vibration, icon, AAB settings, hint cost on low-end phones. iOS only with a Mac or cloud build.
