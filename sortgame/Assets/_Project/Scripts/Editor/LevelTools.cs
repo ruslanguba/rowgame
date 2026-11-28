@@ -18,6 +18,7 @@ namespace Hourglass.EditorTools
     {
         public const string CatalogPath = "Assets/_Project/Levels/LevelCatalog.asset";
         public const string LabCatalogPath = "Assets/_Project/Levels/LabCatalog.asset";
+        public const string DailyCatalogPath = "Assets/_Project/Levels/DailyCatalog.asset";
         private const int SolverNodes = 300_000;
         private const int MaxAttempts = 120;
         private const int SeedStride = 7919;
@@ -230,6 +231,108 @@ namespace Hourglass.EditorTools
             {
                 config.EditorAssignLabLevels(catalog);
                 EditorUtility.SetDirty(config);
+            }
+        }
+
+        private static DailyJob _dailyJob;
+
+        /// <summary>
+        /// Generates the Level of the Day pool (DailyCurve) into its own catalog, one level per editor tick, stores
+        /// each shortest solution and assigns the catalog to the game config (D22).
+        /// </summary>
+        [MenuItem("Hourglass/Levels/Generate Daily Levels")]
+        public static void GenerateDaily()
+        {
+            if (_dailyJob != null)
+            {
+                Debug.LogWarning("[LevelTools] Daily generation already running.");
+                return;
+            }
+
+            var catalog = AssetDatabase.LoadAssetAtPath<LevelCatalog>(DailyCatalogPath);
+            if (catalog == null)
+            {
+                SetupTool.EnsureFolder("Assets/_Project/Levels");
+                catalog = ScriptableObject.CreateInstance<LevelCatalog>();
+                AssetDatabase.CreateAsset(catalog, DailyCatalogPath);
+            }
+
+            _dailyJob = new DailyJob(catalog);
+            EditorApplication.update += StepDaily;
+            Debug.Log("[LevelTools] Daily generation started.");
+        }
+
+        public static bool IsGeneratingDaily => _dailyJob != null;
+
+        private static void StepDaily()
+        {
+            if (_dailyJob == null || _dailyJob.Next())
+            {
+                EditorApplication.update -= StepDaily;
+                _dailyJob = null;
+            }
+        }
+
+        private sealed class DailyJob
+        {
+            private readonly LevelCatalog _catalog;
+            private readonly LevelGenerator _generator = new LevelGenerator();
+            private readonly List<LevelEntry> _entries = new List<LevelEntry>();
+            private readonly StringBuilder _report = new StringBuilder("[LevelTools] Daily levels:\n");
+            private readonly Stopwatch _watch = Stopwatch.StartNew();
+            private int _index;
+
+            public DailyJob(LevelCatalog catalog)
+            {
+                _catalog = catalog;
+            }
+
+            /// <summary>Generates one level; returns true when the job is over (done or failed).</summary>
+            public bool Next()
+            {
+                int i = _index;
+                LevelSpec spec = null;
+                GenerationReport gen = null;
+                int seed = 0;
+                for (int retry = 0; retry < SeedRetries && spec == null; retry++)
+                {
+                    seed = DailyCurve.SeedBase + i * SeedStride + retry;
+                    spec = _generator.TryGenerate(DailyCurve.ParamsFor(i, SolverNodes, MaxAttempts), seed, out gen);
+                }
+
+                if (spec == null)
+                {
+                    Debug.LogError($"[LevelTools] Daily {i + 1}: no layout met the constraints. Loosen the DailyCurve row.");
+                    return true;
+                }
+
+                string layout = LevelCodec.EncodeLayout(spec.Glasses, spec.Flippable);
+                var entry = new LevelEntry($"D{i + 1:00}", spec.Capacity, layout, spec.Flips, spec.MoveLimit, spec.MinMoves, seed, "");
+                entry.EditorSetSolution(LevelCodec.EncodeMoves(new SandSolver(SolverNodes).Solve(spec.CreateBoard(), spec.Flips).Moves));
+                _entries.Add(entry);
+                string line = $"D{i + 1:00} min {spec.MinMoves,2} limit {spec.MoveLimit,2} flips {spec.Flips} colors {spec.ColorCount} " +
+                              $"glasses {spec.Glasses.Count} attempts {gen.Attempts,3} seed {seed} t {_watch.Elapsed.TotalSeconds:0}s | {layout}";
+                _report.AppendLine(line);
+                Debug.Log("[LevelTools] " + line);
+                _index++;
+                if (_index < DailyCurve.Count)
+                {
+                    return false;
+                }
+
+                _catalog.ReplaceAll(_entries);
+                EditorUtility.SetDirty(_catalog);
+                var config = AssetDatabase.LoadAssetAtPath<GameConfig>(SetupTool.ConfigPath);
+                if (config != null)
+                {
+                    config.EditorAssignDailyLevels(_catalog);
+                    EditorUtility.SetDirty(config);
+                }
+
+                AssetDatabase.SaveAssets();
+                _report.AppendLine($"Total {_entries.Count} levels in {_watch.Elapsed.TotalSeconds:0.0}s");
+                Debug.Log(_report.ToString());
+                return true;
             }
         }
 

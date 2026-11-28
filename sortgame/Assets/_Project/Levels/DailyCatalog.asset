@@ -1,0 +1,143 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 13777329cc389b8468ff43997cd08b93, type: 3}
+  m_Name: DailyCatalog
+  m_EditorClassIdentifier: Hourglass.Gameplay::Hourglass.Gameplay.Config.LevelCatalog
+  _levels:
+  - _id: D01
+    _capacity: 4
+    _layout: 2332|3413|1241|4142||
+    _flips: 1
+    _moveLimit: 16
+    _minMoves: 12
+    _seed: 900000
+    _tutorial: 
+    _solution: 0>4 1>0 2>1 3>4 2>3 2>4 1>2 3>1 3>2 1>3 0>1 0>4
+  - _id: D02
+    _capacity: 4
+    _layout: 5345|2224|5353|1241|3141||
+    _flips: 0
+    _moveLimit: 19
+    _minMoves: 15
+    _seed: 907919
+    _tutorial: 
+    _solution: 1>5 3>6 3>5 3>1 3>6 4>6 4>5 4>6 2>4 0>2 0>5 0>4 2>0 2>4 0>2
+  - _id: D03
+    _capacity: 4
+    _layout: 5141|4253|#1522|3421|4335||
+    _flips: 1
+    _moveLimit: 19
+    _minMoves: 15
+    _seed: 915838
+    _tutorial: 
+    _solution: 0>5 2>6 3>5 3>6 0>3 0>5 2>0 2>5 4>0 1>4 1>0 1>6 3>1 4>3 1>4
+  - _id: D04
+    _capacity: 4
+    _layout: 4332|2325|1445|1521|1345|
+    _flips: 2
+    _moveLimit: 20
+    _minMoves: 16
+    _seed: 923757
+    _tutorial: 
+    _solution: 0>5 ~1 1>5 1>0 1>5 2>1 4>1 4>2 ~4 3>4 3>5 3>1 4>3 0>4 2>0 2>3
+  - _id: D05
+    _capacity: 4
+    _layout: 1123|3325|1525|4446|4361|5626||
+    _flips: 0
+    _moveLimit: 20
+    _minMoves: 16
+    _seed: 931676
+    _tutorial: 
+    _solution: 3>6 5>6 5>7 5>6 1>5 1>7 0>1 0>7 2>5 2>7 2>5 0>2 4>2 4>6 4>1 3>4
+  - _id: D06
+    _capacity: 4
+    _layout: '#4532|#5313|5112|2244|5143||'
+    _flips: 2
+    _moveLimit: 18
+    _minMoves: 15
+    _seed: 939595
+    _tutorial: 
+    _solution: 0>5 0>6 1>6 2>5 1>2 1>6 0>1 ~2 2>1 3>0 3>5 4>6 4>0 4>2 1>4
+  - _id: D07
+    _capacity: 4
+    _layout: 2622|4311|3342|3415|#6566|5154||
+    _flips: 2
+    _moveLimit: 19
+    _minMoves: 16
+    _seed: 947514
+    _tutorial: 
+    _solution: 0>6 1>7 2>6 4>0 3>4 3>7 2>3 1>2 3>1 2>3 5>1 5>4 5>7 4>5 0>4 0>6
+  - _id: D08
+    _capacity: 4
+    _layout: '#1314|3434|3221|4122||'
+    _flips: 1
+    _moveLimit: 16
+    _minMoves: 12
+    _seed: 955433
+    _tutorial: 
+    _solution: 0>4 1>4 2>0 2>5 1>2 1>4 1>2 3>5 0>3 0>2 3>0 3>4
+  - _id: D09
+    _capacity: 4
+    _layout: 4323|1123|4524|1451|3525||
+    _flips: 1
+    _moveLimit: 19
+    _minMoves: 16
+    _seed: 963352
+    _tutorial: 
+    _solution: 4>5 4>6 4>5 0>4 0>6 0>4 1>4 1>6 2>0 2>6 2>5 0>2 3>1 3>5 3>2 1>3
+  - _id: D10
+    _capacity: 4
+    _layout: 4316|3625|2131|4254|1364|6255||
+    _flips: 1
+    _moveLimit: 23
+    _minMoves: 19
+    _seed: 971271
+    _tutorial: 
+    _solution: 0>6 1>7 2>0 5>7 1>5 1>6 2>1 0>2 0>1 3>0 3>7 3>5 0>3 4>3 4>6 4>1 2>4
+      5>2 5>6
+  - _id: D11
+    _capacity: 4
+    _layout: 1123|1454|2433|5512|#4325|
+    _flips: 2
+    _moveLimit: 17
+    _minMoves: 13
+    _seed: 979190
+    _tutorial: 
+    _solution: 0>5 2>5 1>2 4>1 4>0 4>5 2>4 0>2 3>2 3>0 1>3 1>4 0>1
+  - _id: D12
+    _capacity: 4
+    _layout: 2345|4135|2143|6122|5563|6614||
+    _flips: 2
+    _moveLimit: 20
+    _minMoves: 17
+    _seed: 987109
+    _tutorial: 
+    _solution: 2>6 4>6 5>2 5>7 4>5 0>4 1>4 1>6 1>7 0>1 0>6 2>1 2>7 0>2 3>2 3>7 3>5
+  - _id: D13
+    _capacity: 4
+    _layout: 2531|1645|3523|4142|6656|1234||
+    _flips: 0
+    _moveLimit: 24
+    _minMoves: 20
+    _seed: 995028
+    _tutorial: 
+    _solution: 0>6 0>7 1>0 2>7 3>2 3>1 3>6 1>3 4>1 4>0 1>4 1>6 0>1 2>0 2>1 2>7 5>3
+      5>7 5>0 5>6
+  - _id: D14
+    _capacity: 4
+    _layout: 7574|4423|2223|1733|6415|5756|1166||
+    _flips: 2
+    _moveLimit: 20
+    _minMoves: 17
+    _seed: 1002947
+    _tutorial: 
+    _solution: 1>7 2>7 1>2 0>1 0>8 3>7 3>8 4>0 4>3 4>1 5>4 5>0 5>8 0>5 0>8 6>4 3>6

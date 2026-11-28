@@ -32,6 +32,7 @@ git -C C:\Belka\rowgame config user.email   # must be 122637366+ruslanguba@users
 If any step can't run: `UNVERIFIED: <which step, why>`.
 
 ## 4. Levels and solver
+- **Level of the Day pool:** rows in `Editor/DailyCurve.cs`; `Hourglass > Levels > Generate Daily Levels` writes `Levels/DailyCatalog.asset`, stores solutions and assigns it to the config (about 80 s). `DailyLevelsTests` gates it.
 - **Curve:** one row per level in `Editor/LevelCurve.cs` (colours, empty glasses, flips, wet glasses, slack, min-move range, flip-required). Rationale in `docs/GDD.md` §4.
 - **Generate:** `Hourglass > Levels > Generate All (seeded)`. An editor-update job, one level per tick; seeds depend only on the level index, so unchanged rows reproduce the same levels. The whole catalog is written at the end, so a script reload during the job loses the run: **do not touch files under `sortgame/` while it runs.** A level with a strict row (a high min-move floor) can block the editor for many minutes inside its tick; progress goes to `sortgame/Logs/Editor.log` (`[LevelTools] Lxx ...`).
 - **Store solutions:** `Hourglass > Levels > Store Solutions` (also an update job) writes one shortest solution per level; hints on that path are instant. The generator writes solutions too; re-run this after editing levels by hand.

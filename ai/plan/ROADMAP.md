@@ -71,7 +71,7 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M12.2** Hub UI: one counter strip, Shop / Home / Events tabs with badges. Home is one hero object and one action (the chapter's sand-art bottle, "Level N"); the level path became an overlay (D21).
 - [x] **M12.3** Hooks: quests from pours, flips, filled glasses, boosters and wins; jar and sprint on wins, sprint reset on a lost life; starter offer after L10; IAP products for the jar and the starter pack; analytics events of spec 09.
 - [x] **M12.4** Level of the Day as a side mode next to the lab (D22): free, no lives or stars, boosters cost as usual; reward and streak on a win.
-- [ ] **M12.5** Own Level of the Day pool (~14 levels from mid-curve rows, seed base 900 000); until then L11–L30 stand in (D22).
+- [x] **M12.5** Own Level of the Day pool: 14 levels from mid-curve rows (`DailyCurve`, seeds from 900 000), min 12–20 moves, generated in 78 s, stored solutions, assigned to the config; content tests (D22).
 - [ ] **M12.6** UI illustrations: `ai/art/ORDER-01-ui.md` goes to an image generator; the agent checks the delivery (size, alpha, margins) and wires the sprites with the procedural icons as fallback.
 
 ## Next

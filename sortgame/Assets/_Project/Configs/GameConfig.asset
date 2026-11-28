@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hourglass.Gameplay::Hourglass.Gameplay.Config.GameConfig
   _levels: {fileID: 11400000, guid: e0c1ad31978bc8a4e998e96fea72160f, type: 2}
   _labLevels: {fileID: 11400000, guid: e55f6d1020006c244aa2e60d081f73b3, type: 2}
+  _dailyLevels: {fileID: 11400000, guid: 2a70a4fad283fa84b9a720322fed26ce, type: 2}
   _economy:
     _startCoins: 200
     _levelRewardBase: 10
