@@ -13,7 +13,8 @@ Every other sound (taps, the pour hiss, the neck trickle, chimes, coins, fanfare
 
 ## Art
 - The hourglass layers are rendered by `tools/blender/render_hourglass.py`, written for this project.
-- UI icons, panels and the fallback hourglass are drawn in code (`SpriteFactory`).
+- UI illustrations in `sortgame/Assets/_Project/Art/UI/` (shop items, rewards, boosters, tabs, quest icons, the hub backdrop), the app icon and the key art in `docs/media/` were generated with **ChatGPT image generation** (OpenAI) from the project's own order (`ai/art/ORDER-01-chatgpt.md`): original prompts, no reference images of other games. Cut, keyed and sized by `tools/art/process_ui_art.py`.
+- Panels, buttons, every icon not covered above and the fallback hourglass are drawn in code (`SpriteFactory`); they also stand in for any illustration that is missing.
 - Font: Liberation Sans (SIL Open Font License 1.1), shipped with TextMesh Pro.
 
 ## Packages

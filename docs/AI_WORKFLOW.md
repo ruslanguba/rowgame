@@ -11,7 +11,7 @@ An honest account of building this prototype with coding agents. The process art
 | Subagent **`reviewer`** (`.claude/agents/reviewer.md`) | Independent read-only review of the code diff |
 | Subagent **`unity-runner`** | Defined for long compile/test loops; the orchestrator ran MCP directly this time (see "What I would change") |
 | **Blender 5.2, headless** | The 2.5D hourglass: the agent wrote `tools/blender/render_hourglass.py`, ran it from the shell, and judged the renders from composites it built with Pillow |
-| Built-in browser pane | Playing the local WebGL build: input timing, load, size |
+| Built-in browser pane | Playing the local WebGL build: input timing, load, size; reading public store pages for the meta research |
 | Web search | Market scan (AppMagic-based reports) behind the concept choice |
 
 ## How tasks were given
@@ -43,6 +43,7 @@ An honest account of building this prototype with coding agents. The process art
 | The scene builder lost the config reference: an asset handle was invalidated by `NewScene` | Play Mode smoke: the composition root logged missing references | Reload the asset after creating the scene |
 | The pour tilted away from the target; nested-tween errors from PrimeTween | Screenshots in Play Mode, console | Corrected the tilt maths; added `SnapToRest` for use inside sequence callbacks |
 | The star icon looked like a flower | Screenshot review | Exact star-polygon distance function |
+| Gold section titles vanished on the new warm backdrop | Play Mode screenshots after wiring the art | Titles sit on dark pills |
 | The first WebGL build weighed 16.1 MB: the Unity splash texture, URP post-processing textures that were never used, and "build times" code optimisation | Build report in the editor log, read before publishing | Splash off, `postProcessData` removed from both renderers, `DiskSizeLTO`, set by the build tool itself (the setting lives in `Library`, not git) |
 | A build queued with `delayCall` never started: that editor session's `delayCall` queue had stalled | Editor log silent for 10 minutes; reflecting over the delegate list showed the queue | Queue builds on a one-shot `EditorApplication.update` hook (it always ticks, because the MCP bridge runs on it); the duplicate queued entries were removed first |
 | Lost taps, found only in the browser build:<br>1) `wasPressedThisFrame` misses a press released in the same frame;<br>2) `IsPointerOverGameObject()` answers from a stale hover, so the first board tap after a UI button was swallowed (every touch "teleports" the pointer);<br>3) a single pending-tap slot dropped taps when several arrived in one slow frame | Browser automation against the WebGL build. The hidden browser pane ran at a low frame rate, which reproduced the slow-phone case | InputAction press events, an explicit UI raycast at the press position, and a gesture queue. Verified: four rapid taps in a throttled tab all land |

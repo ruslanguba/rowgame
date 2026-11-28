@@ -263,6 +263,7 @@ namespace Hourglass.UI.Flow
                 cards.Add(new HubCard
                 {
                     Title = "Starter Pack",
+                    Art = ArtIds.StarterPack,
                     LiveBody = () => $"{StarterOffer.Contents}\nEnds in {UiKit.FormatTime(starter.Remaining)}",
                     Icon = IconKind.Cart,
                     Tint = UiStyle.Accent,
@@ -278,6 +279,7 @@ namespace Hourglass.UI.Flow
             cards.Add(new HubCard
             {
                 Title = "Free gift",
+                Art = ArtIds.GiftBox,
                 LiveBody = () => gifts.GiftReady ? $"{FreeGifts.GiftCoins} coins, ready!" : $"{FreeGifts.GiftCoins} coins in {UiKit.FormatTime(gifts.UntilGift)}",
                 Icon = IconKind.Star,
                 Tint = UiStyle.Secondary,
@@ -290,6 +292,7 @@ namespace Hourglass.UI.Flow
             cards.Add(new HubCard
             {
                 Title = "Coins for an ad",
+                Art = ArtIds.CoinsPile,
                 Body = gifts.AdCoinsReady ? $"{FreeGifts.AdCoins} coins, once a day" : "Come back tomorrow",
                 Icon = IconKind.Play,
                 Tint = UiStyle.AdBlue,
@@ -305,6 +308,7 @@ namespace Hourglass.UI.Flow
             cards.Add(new HubCard
             {
                 Title = "Sand Jar",
+                Art = jar.CanBreak ? ArtIds.SandJarFull : ArtIds.SandJar,
                 Body = jar.CanBreak ? $"{jar.Coins} coins inside. Break it!" : $"+{SandJar.PerWin} coins every win. Opens at {SandJar.BreakableAt}.",
                 Icon = IconKind.Coin,
                 Tint = UiStyle.Gold,
@@ -326,6 +330,7 @@ namespace Hourglass.UI.Flow
                 cards.Add(new HubCard
                 {
                     Title = BoosterName(kind),
+                    Art = BoosterArt(kind),
                     Body = $"{BoosterDescription(kind)} You have {_profile.Boosters.Count(kind)}.",
                     Icon = BoosterIcon(kind),
                     Tint = UiStyle.Primary,
@@ -339,6 +344,7 @@ namespace Hourglass.UI.Flow
             cards.Add(new HubCard
             {
                 Title = "Workshop kit",
+                Art = ArtIds.WorkshopKit,
                 Body = $"{ShopKitCount} of each booster, {Mathf.RoundToInt((1f - ShopKitPriceFactor) * 100f)}% off",
                 Icon = IconKind.Plus,
                 Tint = UiStyle.Secondary,
@@ -360,6 +366,7 @@ namespace Hourglass.UI.Flow
                 cards.Add(new HubCard
                 {
                     Title = product.Title,
+                    Art = ProductArt(product.Id),
                     Body = product.Description,
                     Icon = product.Id == IapProducts.NoAds ? IconKind.Close : product.Id == IapProducts.BoosterPack ? IconKind.Bulb : IconKind.Coin,
                     Tint = product.Id == IapProducts.NoAds ? UiStyle.Accent : UiStyle.Gold,
@@ -535,6 +542,7 @@ namespace Hourglass.UI.Flow
             cards.Add(new HubCard
             {
                 Title = $"Day {calendar.NextIndex + 1} of {days.Length}",
+                Art = calendar.NextIndex == days.Length - 1 ? ArtIds.ChestReward : ArtIds.TabEvents,
                 LiveBody = () => calendar.CanClaim ? "Today's reward is ready" : $"Next in {UiKit.FormatTime(_profile.Days.UntilTomorrow)}",
                 Icon = IconKind.Star,
                 Tint = UiStyle.Primary,
@@ -550,6 +558,7 @@ namespace Hourglass.UI.Flow
             cards.Add(new HubCard
             {
                 Title = "Level of the day",
+                Art = ArtIds.DailyLevel,
                 LiveBody = () => daily.SolvedToday
                     ? $"Solved! Streak {daily.Streak}. New level in {UiKit.FormatTime(_profile.Days.UntilTomorrow)}"
                     : $"+{DailyLevel.RewardFor(daily.StreakIfSolvedToday)} coins, streak {daily.StreakIfSolvedToday}. Free to play.",
@@ -573,6 +582,7 @@ namespace Hourglass.UI.Flow
                 cards.Add(new HubCard
                 {
                     Title = quest.Text,
+                    Art = QuestArt(quest.Kind),
                     Body = $"{quest.Coins} coins",
                     Icon = QuestIcon(quest.Kind),
                     Tint = claimed ? UiStyle.Muted : UiStyle.Secondary,
@@ -590,6 +600,7 @@ namespace Hourglass.UI.Flow
             cards.Add(new HubCard
             {
                 Title = "All three quests",
+                Art = ArtIds.QuestScroll,
                 Body = quests.BonusClaimed ? "Bonus taken. New quests tomorrow." : $"Bonus: {DailyQuests.AllDoneBonus} coins",
                 Icon = IconKind.Star,
                 Tint = UiStyle.Gold,
@@ -613,6 +624,7 @@ namespace Hourglass.UI.Flow
             cards.Add(new HubCard
             {
                 Title = $"{sprint.Wins} wins in a row",
+                Art = ArtIds.SprintFlame,
                 Body = $"Win without losing. A loss starts over. Best: {sprint.Best}",
                 Icon = IconKind.Flip,
                 Tint = UiStyle.Accent,
@@ -634,6 +646,34 @@ namespace Hourglass.UI.Flow
             }
 
             return reward.Undo > 0 ? "Undo" : reward.Hint > 0 ? "Hint" : "Glass";
+        }
+
+        private static string QuestArt(QuestKind kind)
+        {
+            switch (kind)
+            {
+                case QuestKind.Pours: return ArtIds.QuestPour;
+                case QuestKind.Flips: return ArtIds.QuestFlip;
+                case QuestKind.Wins: return ArtIds.QuestWin;
+                case QuestKind.ThreeStarWins: return ArtIds.QuestStars;
+                case QuestKind.CompletedGlasses: return ArtIds.QuestFill;
+                default: return ArtIds.QuestBooster;
+            }
+        }
+
+        private static string BoosterArt(BoosterKind kind) =>
+            kind == BoosterKind.Undo ? ArtIds.BoosterUndo : kind == BoosterKind.ExtraGlass ? ArtIds.BoosterGlass : ArtIds.BoosterHint;
+
+        private static string ProductArt(string productId)
+        {
+            switch (productId)
+            {
+                case IapProducts.NoAds: return ArtIds.NoAds;
+                case IapProducts.CoinsSmall: return ArtIds.CoinsPouch;
+                case IapProducts.CoinsLarge: return ArtIds.CoinsChest;
+                case IapProducts.BoosterPack: return ArtIds.BoosterPack;
+                default: return null;
+            }
         }
 
         private static IconKind QuestIcon(QuestKind kind)

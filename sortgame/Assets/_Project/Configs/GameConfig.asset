@@ -58,3 +58,4 @@ MonoBehaviour:
   _streamMaterial: {fileID: 2100000, guid: 062df2d8b647f854fa105d940f0e4812, type: 2}
   _sounds: {fileID: 11400000, guid: b6f0f5c8f2935904a92b9db9f3c4728f, type: 2}
   _hourglassArt: {fileID: 11400000, guid: 48e105a35768acf4c90e8cb98ca4ec2d, type: 2}
+  _uiArt: {fileID: 11400000, guid: 370c45b587d12714e82dfd3d8a7000d9, type: 2}

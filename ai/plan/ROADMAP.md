@@ -72,7 +72,7 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M12.3** Hooks: quests from pours, flips, filled glasses, boosters and wins; jar and sprint on wins, sprint reset on a lost life; starter offer after L10; IAP products for the jar and the starter pack; analytics events of spec 09.
 - [x] **M12.4** Level of the Day as a side mode next to the lab (D22): free, no lives or stars, boosters cost as usual; reward and streak on a win.
 - [x] **M12.5** Own Level of the Day pool: 14 levels from mid-curve rows (`DailyCurve`, seeds from 900 000), min 12–20 moves, generated in 78 s, stored solutions, assigned to the config; content tests (D22).
-- [ ] **M12.6** UI illustrations: `ai/art/ORDER-01-ui.md` goes to an image generator; the agent checks the delivery (size, alpha, margins) and wires the sprites with the procedural icons as fallback.
+- [x] **M12.6** UI illustrations: 24 images generated in ChatGPT from `ai/art/ORDER-01-chatgpt.md`; the agent checked them (alpha, margins, no text, readable at 96 px), cut the icon sheets, and wired 33 sprites through `UiArt` (`Hourglass > Art > Import UI Art`) with the procedural icons as fallback; app icon and key art in `docs/media/`.
 
 ## Next
 - [x] **M8 (spike)** Density (D16, D20, spec 08): rules in Core with tests, the generator's "needs the slide" constraint, 5 lab levels (all unsolvable with classic rules), liquid visuals, lab mode behind the DEV panel. Kill criterion 1 not met; criterion 2 waits for a playtest.

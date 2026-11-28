@@ -61,9 +61,11 @@ namespace Hourglass.UI.Screens
             Button coins = kit.Button(root, "0", UiStyle.PanelDark, new Vector2(260f, 90f), () => CoinsClicked?.Invoke(), IconKind.Coin, UiStyle.Body, UiStyle.Gold);
             UiKit.Place(coins.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-170f, -300f), new Vector2(260f, 90f));
             _coins = UiKit.LabelOf(coins);
+            kit.TryArt(UiKit.IconOf(coins, IconKind.Coin), ArtIds.Coin);
 
             string[] names = { "Undo", "Glass", "Hint" };
             IconKind[] icons = { IconKind.Undo, IconKind.Plus, IconKind.Bulb };
+            string[] art = { ArtIds.BoosterUndo, ArtIds.BoosterGlass, ArtIds.BoosterHint };
             for (int i = 0; i < 3; i++)
             {
                 var kind = (BoosterKind)i;
@@ -73,6 +75,11 @@ namespace Hourglass.UI.Screens
                 Destroy<HorizontalLayoutGroup>(button.gameObject);
                 Image icon = kit.Icon(rect, icons[i], UiStyle.Ink, 96f);
                 UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(96f, 96f));
+                if (kit.TryArt(icon, art[i]))
+                {
+                    UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), new Vector2(124f, 124f));
+                }
+
                 TextMeshProUGUI label = kit.Text(rect, names[i], UiStyle.Small, UiStyle.Ink);
                 UiKit.Place(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(220f, 50f));
                 Image badge = kit.Panel(rect, UiStyle.Accent, 28, "Badge");

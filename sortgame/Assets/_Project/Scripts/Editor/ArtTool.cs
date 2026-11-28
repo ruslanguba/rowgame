@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.IO;
 using Hourglass.Gameplay.Config;
 using UnityEditor;
 using UnityEngine;
@@ -13,6 +15,78 @@ namespace Hourglass.EditorTools
         private const string Folder = "Assets/_Project/Art/Hourglass";
         private const string ArtPath = Folder + "/HourglassArt.asset";
         private const float PixelsPerUnit = 200f;
+        private const string UiFolder = "Assets/_Project/Art/UI";
+        private const string UiArtPath = UiFolder + "/UiArt.asset";
+        private const int UiIconMaxSize = 512;
+        private const int UiBackgroundMaxSize = 2048;
+
+        /// <summary>
+        /// Imports every PNG in Art/UI as a UI sprite (no mipmaps, clamp, size-capped), collects them into the UiArt
+        /// asset and assigns it to the config. Re-run after adding or replacing files (tools/art/process_ui_art.py).
+        /// </summary>
+        [MenuItem("Hourglass/Art/Import UI Art")]
+        public static void ImportUiArt()
+        {
+            var sprites = new List<Sprite>();
+            foreach (string file in Directory.GetFiles(UiFolder, "*.png"))
+            {
+                string path = file.Replace('\\', '/');
+                if (AssetImporter.GetAtPath(path) is not TextureImporter importer)
+                {
+                    continue;
+                }
+
+                bool background = Path.GetFileNameWithoutExtension(path) == "hub_background";
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.isReadable = false;
+                importer.maxTextureSize = background ? UiBackgroundMaxSize : UiIconMaxSize;
+                importer.textureCompression = TextureImporterCompression.Compressed;
+                importer.SaveAndReimport();
+                Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (sprite != null)
+                {
+                    sprites.Add(sprite);
+                }
+            }
+
+            var art = AssetDatabase.LoadAssetAtPath<UiArt>(UiArtPath);
+            if (art == null)
+            {
+                art = ScriptableObject.CreateInstance<UiArt>();
+                AssetDatabase.CreateAsset(art, UiArtPath);
+            }
+
+            art.EditorAssign(sprites);
+            EditorUtility.SetDirty(art);
+            var config = AssetDatabase.LoadAssetAtPath<GameConfig>(SetupTool.ConfigPath);
+            if (config != null)
+            {
+                config.EditorAssignUiArt(art);
+                EditorUtility.SetDirty(config);
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[ArtTool] UI art: {sprites.Count} sprites imported and assigned.");
+        }
+
+        [MenuItem("Hourglass/Art/Use Procedural UI Icons")]
+        public static void UseProceduralUi()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<GameConfig>(SetupTool.ConfigPath);
+            if (config != null)
+            {
+                config.EditorAssignUiArt(null);
+                EditorUtility.SetDirty(config);
+                AssetDatabase.SaveAssets();
+            }
+
+            Debug.Log("[ArtTool] Procedural UI icons are on.");
+        }
 
         [MenuItem("Hourglass/Art/Use Rendered Hourglass")]
         public static void UseRendered()

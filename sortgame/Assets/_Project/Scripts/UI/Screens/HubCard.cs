@@ -20,6 +20,9 @@ namespace Hourglass.UI.Screens
         public Func<string> LiveBody { get; set; }
 
         public IconKind Icon { get; set; } = IconKind.Star;
+
+        /// <summary>Illustration name (<see cref="ArtIds"/>); when delivered it replaces the tinted icon disc.</summary>
+        public string Art { get; set; }
         public Color Tint { get; set; } = UiStyle.Primary;
         public string ActionLabel { get; set; }
         public IconKind? ActionIcon { get; set; }

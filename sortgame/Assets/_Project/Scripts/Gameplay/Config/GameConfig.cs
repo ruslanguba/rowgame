@@ -104,6 +104,8 @@ namespace Hourglass.Gameplay.Config
         private SoundBank _sounds;
         [SerializeField, Tooltip("Rendered hourglass layers; empty = procedural art.")]
         private HourglassArt _hourglassArt;
+        [SerializeField, Tooltip("Generated UI illustrations (Art/UI); empty = procedural icons everywhere.")]
+        private UiArt _uiArt;
 
         public LevelCatalog Levels => _levels;
         public LevelCatalog LabLevels => _labLevels;
@@ -120,6 +122,7 @@ namespace Hourglass.Gameplay.Config
 
         /// <summary>Rendered art when complete, otherwise null (procedural fallback).</summary>
         public HourglassArt HourglassArt => _hourglassArt != null && _hourglassArt.IsComplete ? _hourglassArt : null;
+        public UiArt UiArt => _uiArt;
 
         public int SandColorCount => _sandColors.Length;
 
@@ -141,6 +144,8 @@ namespace Hourglass.Gameplay.Config
 #if UNITY_EDITOR
         /// <summary>Editor-only wiring used by the setup tool.</summary>
         public void EditorAssignArt(HourglassArt art) => _hourglassArt = art;
+
+        public void EditorAssignUiArt(UiArt art) => _uiArt = art;
 
         public void EditorAssignSandMaterial(Material material) => _sandMaterial = material;
 

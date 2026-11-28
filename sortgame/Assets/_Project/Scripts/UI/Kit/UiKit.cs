@@ -36,6 +36,7 @@ namespace Hourglass.UI.Kit
     public sealed class UiKit
     {
         private readonly SpriteFactory _sprites;
+        private readonly UiArt _art;
 
         public TMP_FontAsset Font { get; }
         public SpriteFactory Sprites => _sprites;
@@ -43,6 +44,7 @@ namespace Hourglass.UI.Kit
         public UiKit(SpriteFactory sprites, GameConfig config)
         {
             _sprites = sprites;
+            _art = config.UiArt;
             Font = config.Font != null ? TMP_FontAsset.CreateFontAsset(config.Font) : TMP_Settings.defaultFontAsset;
         }
 
@@ -90,6 +92,35 @@ namespace Hourglass.UI.Kit
             image.sprite = _sprites.White;
             image.color = color;
             return image;
+        }
+
+        /// <summary>A generated illustration by name (<see cref="ArtIds"/>), or null when it was not delivered.</summary>
+        public Sprite Art(string id) => _art != null ? _art.Find(id) : null;
+
+        /// <summary>
+        /// Puts the illustration on an existing image (an icon) when it exists: untinted, aspect kept. Returns false
+        /// and leaves the procedural icon alone otherwise.
+        /// </summary>
+        public bool TryArt(Image image, string id)
+        {
+            Sprite sprite = Art(id);
+            if (image == null || sprite == null)
+            {
+                return false;
+            }
+
+            image.sprite = sprite;
+            image.type = Image.Type.Simple;
+            image.color = Color.white;
+            image.preserveAspect = true;
+            return true;
+        }
+
+        /// <summary>The icon image of a button made by <see cref="Button"/>.</summary>
+        public static Image IconOf(Button button, IconKind kind)
+        {
+            Transform icon = button.transform.Find("Icon" + kind);
+            return icon != null ? icon.GetComponent<Image>() : null;
         }
 
         public Image Icon(Transform parent, IconKind kind, Color color, float size)

@@ -36,6 +36,8 @@ namespace Hourglass.UI.Screens
         private readonly Image[] _tabIcons = new Image[3];
         private readonly TextMeshProUGUI[] _tabLabels = new TextMeshProUGUI[3];
         private readonly GameObject[] _tabBadges = new GameObject[3];
+        private readonly bool[] _tabArt = new bool[3];
+        private Image _jarIcon;
         private readonly RectTransform[] _lists = new RectTransform[2];
         private readonly List<Transform> _listButtons = new List<Transform>();
         private readonly List<(TextMeshProUGUI label, Func<string> text)> _live = new List<(TextMeshProUGUI, Func<string>)>();
@@ -76,6 +78,7 @@ namespace Hourglass.UI.Screens
             _kit = kit;
             RectTransform root = UiKit.Stretch(UiKit.Rect("Hub", canvas));
             _group = UiKit.Group(root);
+            BuildBackdrop(root);
 
             // Pages first, so the bars draw over a scrolled list.
             for (int i = 0; i < _pages.Length; i++)
@@ -91,12 +94,14 @@ namespace Hourglass.UI.Screens
             Button lives = kit.Button(root, "5", UiStyle.PanelDark, new Vector2(280f, 96f), () => LivesClicked?.Invoke(), IconKind.Heart, UiStyle.Body, UiStyle.Accent);
             UiKit.Place(lives.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(170f, -110f), new Vector2(280f, 96f));
             _lives = UiKit.LabelOf(lives);
+            kit.TryArt(UiKit.IconOf(lives, IconKind.Heart), ArtIds.Heart);
             _livesTimer = kit.Text(root, "", UiStyle.Small, UiStyle.Paper);
             UiKit.Place(_livesTimer.rectTransform, new Vector2(0f, 1f), new Vector2(170f, -185f), new Vector2(300f, 50f));
 
             Image starsPill = kit.Panel(root, UiStyle.PanelDark, 34, "Stars");
             UiKit.Place(starsPill.rectTransform, new Vector2(0.5f, 1f), new Vector2(-10f, -110f), new Vector2(220f, 96f));
             Image starIcon = kit.Icon(starsPill.transform, IconKind.Star, UiStyle.Gold, 56f);
+            kit.TryArt(starIcon, ArtIds.Star);
             UiKit.Place(starIcon.rectTransform, new Vector2(0f, 0.5f), new Vector2(50f, 0f), new Vector2(56f, 56f));
             _stars = kit.Text(starsPill.transform, "0", UiStyle.Body, UiStyle.Gold);
             UiKit.Place(_stars.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(30f, 0f), new Vector2(140f, 80f));
@@ -104,6 +109,7 @@ namespace Hourglass.UI.Screens
             Button coins = kit.Button(root, "0", UiStyle.PanelDark, new Vector2(270f, 96f), () => CoinsClicked?.Invoke(), IconKind.Coin, UiStyle.Body, UiStyle.Gold);
             UiKit.Place(coins.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-278f, -110f), new Vector2(270f, 96f));
             _coins = UiKit.LabelOf(coins);
+            kit.TryArt(UiKit.IconOf(coins, IconKind.Coin), ArtIds.Coin);
             Image plus = kit.Panel(coins.transform, UiStyle.Secondary, 22, "Plus");
             plus.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             UiKit.Place(plus.rectTransform, new Vector2(1f, 0.5f), new Vector2(-4f, 0f), new Vector2(44f, 44f));
@@ -114,13 +120,14 @@ namespace Hourglass.UI.Screens
             Button sound = kit.Button(root, "", UiStyle.Paper, new Vector2(92f, 92f), () => SettingsClicked?.Invoke(), IconKind.Gear);
             UiKit.Place(sound.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-62f, -110f), new Vector2(92f, 92f));
             _sound = sound.GetComponent<Image>();
+            kit.TryArt(UiKit.IconOf(sound, IconKind.Gear), ArtIds.SettingsGear);
 
             // ---- home page
             Transform home = _pages[(int)HubTab.Home].transform;
             _chapter = kit.Text(home, "Chapter 1", UiStyle.Heading, UiStyle.Paper);
             _chapter.fontStyle = FontStyles.Bold;
             UiKit.Place(_chapter.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(700f, 80f));
-            TextMeshProUGUI shelf = kit.Text(home, "Sand Art Shelf", UiStyle.Small, UiStyle.Gold);
+            TextMeshProUGUI shelf = kit.Text(home, "Sand Art Shelf", UiStyle.Small, UiStyle.Paper);
             UiKit.Place(shelf.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(700f, 50f));
 
             // The bottle and its bar live in one block that shrinks to the space between the title and the Play
@@ -145,13 +152,14 @@ namespace Hourglass.UI.Screens
             UiKit.Stretch(_chapterProgress.rectTransform);
 
             _chest = kit.Button(_heroContent, "Open the chest", UiStyle.Secondary, new Vector2(460f, 110f), () => ChestClicked?.Invoke(), IconKind.Star);
+            kit.TryArt(UiKit.IconOf(_chest, IconKind.Star), ArtIds.ChestReward);
             UiKit.Place(_chest.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0f, 55f), new Vector2(460f, 110f));
 
-            _dailyBadge = SideButton(home, "Daily", IconKind.Star, UiStyle.Primary, new Vector2(0f, 0.72f), 1f, () => DailyClicked?.Invoke(), out _, out _).badge;
-            SideButton(home, "Levels", IconKind.Play, UiStyle.Paper, new Vector2(0f, 0.46f), 1f, () => LevelsClicked?.Invoke(), out _, out _);
-            (GameObject jarBadge, _) = SideButton(home, "Jar", IconKind.Coin, UiStyle.Gold, new Vector2(1f, 0.72f), -1f, () => JarClicked?.Invoke(), out _jarLabel, out _jarFill);
+            _dailyBadge = SideButton(home, "Daily", IconKind.Star, ArtIds.TabEvents, UiStyle.Primary, new Vector2(0f, 0.72f), 1f, () => DailyClicked?.Invoke(), out _, out _, out _).badge;
+            SideButton(home, "Levels", IconKind.Play, ArtIds.LevelsMap, UiStyle.Paper, new Vector2(0f, 0.46f), 1f, () => LevelsClicked?.Invoke(), out _, out _, out _);
+            (GameObject jarBadge, _) = SideButton(home, "Jar", IconKind.Coin, ArtIds.SandJar, UiStyle.Gold, new Vector2(1f, 0.72f), -1f, () => JarClicked?.Invoke(), out _jarLabel, out _jarFill, out _jarIcon);
             _jarBadge = jarBadge;
-            (_, GameObject offer) = SideButton(home, "Offer", IconKind.Cart, UiStyle.Accent, new Vector2(1f, 0.46f), -1f, () => OfferClicked?.Invoke(), out _offerTimer, out _);
+            (_, GameObject offer) = SideButton(home, "Offer", IconKind.Cart, ArtIds.StarterPack, UiStyle.Accent, new Vector2(1f, 0.46f), -1f, () => OfferClicked?.Invoke(), out _offerTimer, out _, out _);
             _offer = offer;
 
             Button play = kit.Button(home, "Level 1", UiStyle.Primary, new Vector2(620f, 160f), () => PlayClicked?.Invoke(), IconKind.Play, UiStyle.Heading);
@@ -169,9 +177,10 @@ namespace Hourglass.UI.Screens
             tabRect.offsetMax = new Vector2(0f, TabBarHeight);
             string[] names = { "Shop", "Home", "Events" };
             IconKind[] icons = { IconKind.Cart, IconKind.Drop, IconKind.Star };
+            string[] art = { ArtIds.TabShop, ArtIds.TabHome, ArtIds.TabEvents };
             for (int i = 0; i < 3; i++)
             {
-                BuildTab(tabRect, i, names[i], icons[i]);
+                BuildTab(tabRect, i, names[i], icons[i], art[i]);
             }
 
             SelectTab(HubTab.Home);
@@ -206,7 +215,7 @@ namespace Hourglass.UI.Screens
                 bool on = i == (int)tab;
                 UiKit.Show(_pages[i], on, 0f);
                 _tabBacks[i].color = on ? UiStyle.Primary : new Color(1f, 1f, 1f, 0f);
-                _tabIcons[i].color = on ? UiStyle.Ink : UiStyle.Muted;
+                _tabIcons[i].color = _tabArt[i] ? (on ? Color.white : new Color(1f, 1f, 1f, 0.6f)) : on ? UiStyle.Ink : UiStyle.Muted;
                 _tabLabels[i].color = on ? UiStyle.Ink : UiStyle.Muted;
                 _tabBacks[i].transform.localScale = on ? Vector3.one * 1.06f : Vector3.one;
             }
@@ -261,6 +270,7 @@ namespace Hourglass.UI.Screens
             _dailyBadge.SetActive(model.DailyBadge);
             _jarLabel.text = $"Jar {model.JarCoins}";
             _jarFill.fillAmount = model.JarFill;
+            _kit.TryArt(_jarIcon, model.JarBadge ? ArtIds.SandJarFull : ArtIds.SandJar);
             _jarBadge.SetActive(model.JarBadge);
             _offer.SetActive(!string.IsNullOrEmpty(model.OfferTimer));
             _offerTimer.text = model.OfferTimer ?? "";
@@ -303,9 +313,7 @@ namespace Hourglass.UI.Screens
             {
                 if (card.Section != null)
                 {
-                    TextMeshProUGUI header = _kit.Text(list, card.Section, UiStyle.Body, UiStyle.Gold, TextAlignmentOptions.BottomLeft, "Section");
-                    header.fontStyle = FontStyles.Bold;
-                    header.gameObject.AddComponent<LayoutElement>().preferredHeight = 84f;
+                    BuildSectionHeader(list, card.Section);
                     continue;
                 }
 
@@ -380,11 +388,24 @@ namespace Hourglass.UI.Screens
                 outline.effectDistance = new Vector2(5f, -5f);
             }
 
-            Image disc = _kit.Panel(rect, card.Tint, 60, "IconDisc");
-            disc.raycastTarget = false;
-            UiKit.Place(disc.rectTransform, new Vector2(0f, 1f), new Vector2(95f, -100f), new Vector2(130f, 130f));
-            Image icon = _kit.Icon(disc.transform, card.Icon, UiStyle.Paper, 78f);
-            UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(78f, 78f));
+            Sprite art = _kit.Art(card.Art);
+            if (art != null)
+            {
+                // The illustration stands on its own: no tinted disc behind it.
+                var picture = UiKit.Rect("Art", rect).gameObject.AddComponent<Image>();
+                picture.sprite = art;
+                picture.preserveAspect = true;
+                picture.raycastTarget = false;
+                UiKit.Place(picture.rectTransform, new Vector2(0f, 1f), new Vector2(95f, -100f), new Vector2(150f, 150f));
+            }
+            else
+            {
+                Image disc = _kit.Panel(rect, card.Tint, 60, "IconDisc");
+                disc.raycastTarget = false;
+                UiKit.Place(disc.rectTransform, new Vector2(0f, 1f), new Vector2(95f, -100f), new Vector2(130f, 130f));
+                Image icon = _kit.Icon(disc.transform, card.Icon, UiStyle.Paper, 78f);
+                UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(78f, 78f));
+            }
 
             bool hasAction = !string.IsNullOrEmpty(card.ActionLabel);
             float textRight = hasAction ? 330f : 40f;
@@ -448,7 +469,31 @@ namespace Hourglass.UI.Screens
                 action.interactable = card.ActionEnabled;
                 UiKit.Place(action.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-170f, -100f), new Vector2(280f, 110f));
                 _listButtons.Add(action.transform);
+                if (card.ActionIcon == IconKind.Coin)
+                {
+                    _kit.TryArt(UiKit.IconOf(action, IconKind.Coin), ArtIds.Coin);
+                }
             }
+        }
+
+        /// <summary>A section title on a dark pill, so it reads over any backdrop.</summary>
+        private void BuildSectionHeader(RectTransform list, string text)
+        {
+            RectTransform row = UiKit.Rect("Section " + text, list);
+            row.gameObject.AddComponent<LayoutElement>().preferredHeight = 84f;
+            Image pill = _kit.Panel(row, UiStyle.PanelDark, 30, "Pill");
+            pill.raycastTarget = false;
+            TextMeshProUGUI label = _kit.Text(pill.transform, text, UiStyle.Body, UiStyle.Gold, TextAlignmentOptions.Center, "Label");
+            label.fontStyle = FontStyles.Bold;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            float width = label.GetPreferredValues(text).x + 56f;
+            RectTransform rect = pill.rectTransform;
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(0f, 0f);
+            rect.pivot = new Vector2(0f, 0f);
+            rect.anchoredPosition = new Vector2(0f, 6f);
+            rect.sizeDelta = new Vector2(width, 64f);
+            UiKit.Stretch(label.rectTransform);
         }
 
         private void BuildStrip(RectTransform card, IReadOnlyList<HubTile> tiles, float top)
@@ -488,7 +533,7 @@ namespace Hourglass.UI.Screens
             }
         }
 
-        private void BuildTab(RectTransform bar, int index, string label, IconKind icon)
+        private void BuildTab(RectTransform bar, int index, string label, IconKind icon, string art)
         {
             RectTransform cell = UiKit.Rect("Tab" + label, bar);
             cell.anchorMin = new Vector2(index / 3f, 0f);
@@ -503,6 +548,12 @@ namespace Hourglass.UI.Screens
             button.onClick.AddListener(() => TabClicked?.Invoke(tab));
             Image image = _kit.Icon(back.transform, icon, UiStyle.Ink, 80f);
             UiKit.Place(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(80f, 80f));
+            if (_kit.TryArt(image, art))
+            {
+                _tabArt[index] = true;
+                UiKit.Place(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 26f), new Vector2(104f, 104f));
+            }
+
             TextMeshProUGUI text = _kit.Text(back.transform, label, UiStyle.Small, UiStyle.Ink);
             text.fontStyle = FontStyles.Bold;
             UiKit.Place(text.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 32f), new Vector2(300f, 50f));
@@ -526,8 +577,8 @@ namespace Hourglass.UI.Screens
         }
 
         /// <summary>A square side button on the home screen; returns its badge and its root.</summary>
-        private (GameObject badge, GameObject root) SideButton(Transform page, string label, IconKind icon, Color tint, Vector2 anchor,
-            float side, Action onClick, out TextMeshProUGUI caption, out Image fill)
+        private (GameObject badge, GameObject root) SideButton(Transform page, string label, IconKind icon, string art, Color tint, Vector2 anchor,
+            float side, Action onClick, out TextMeshProUGUI caption, out Image fill, out Image picture)
         {
             Image back = _kit.Panel(page, UiStyle.PanelDark, 36, "Side " + label);
             UiKit.Place(back.rectTransform, anchor, new Vector2(side * 105f, 0f), new Vector2(160f, 170f));
@@ -547,12 +598,54 @@ namespace Hourglass.UI.Screens
 
             Image image = _kit.Icon(back.transform, icon, tint, 84f);
             UiKit.Place(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(84f, 84f));
+            if (_kit.TryArt(image, art))
+            {
+                UiKit.Place(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 24f), new Vector2(118f, 118f));
+            }
+
+            picture = image;
             caption = _kit.Text(back.transform, label, 30f, UiStyle.Paper);
             caption.fontStyle = FontStyles.Bold;
             caption.textWrappingMode = TextWrappingModes.NoWrap;
             UiKit.Place(caption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(160f, 44f));
             GameObject badge = Badge(back.transform, new Vector2(-6f, -6f));
             return (badge, back.gameObject);
+        }
+
+        /// <summary>
+        /// The workshop backdrop when it was delivered: the picture fills the width from the top, and its own bottom
+        /// row stretches down to the tab bar, so a 4:5 picture covers any phone without cropping its side shelves.
+        /// A light shade keeps white text readable on it.
+        /// </summary>
+        private void BuildBackdrop(RectTransform root)
+        {
+            Sprite sprite = _kit.Art(ArtIds.HubBackground);
+            if (sprite == null)
+            {
+                return;
+            }
+
+            Rect area = sprite.textureRect;
+            Texture texture = sprite.texture;
+            var tail = UiKit.Stretch(UiKit.Rect("BackdropTail", root)).gameObject.AddComponent<RawImage>();
+            tail.texture = texture;
+            tail.uvRect = new Rect(area.x / texture.width, area.y / texture.height, area.width / texture.width, 2f / texture.height);
+            tail.raycastTarget = false;
+
+            RectTransform top = UiKit.Rect("Backdrop", root);
+            top.anchorMin = new Vector2(0f, 1f);
+            top.anchorMax = new Vector2(1f, 1f);
+            top.pivot = new Vector2(0.5f, 1f);
+            top.sizeDelta = Vector2.zero;
+            var picture = top.gameObject.AddComponent<Image>();
+            picture.sprite = sprite;
+            picture.raycastTarget = false;
+            var fitter = top.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight;
+            fitter.aspectRatio = area.width / area.height;
+
+            Image shade = _kit.Fill(root, new Color(UiStyle.Ink.r, UiStyle.Ink.g, UiStyle.Ink.b, 0.3f), "BackdropShade");
+            shade.raycastTarget = false;
         }
 
         /// <summary>A decorative sand-art bottle: cork, neck, a rounded glass body that masks the sand layers; returns the sand container.</summary>
