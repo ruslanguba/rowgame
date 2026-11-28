@@ -12,7 +12,10 @@ Read this whole file before you start. Then generate the images exactly as descr
 4. **Original design.** Do not imitate any existing game, brand or character. No people, no animals, no faces.
 5. **Composition:** square image (1024×1024) unless the item says otherwise; the object centred with about 10 % empty margin on every side; nothing cut off by the frame.
 6. **Consistency:** after step 1, use the style sheet as the visual reference for every later image (same materials, outlines, lighting and level of detail).
-7. **Pacing:** make one image per reply, in the order below. Above each image write its number and file name, for example `5 — coins_pile.png`. If you can continue on your own, continue to the next item; otherwise wait until I write **next** and then make the next item. If I write **redo N**, regenerate item N.
+7. **Where the files go:** every image is saved as a PNG file with **exactly the file name given below** (for example `coins_pile.png`) into this folder:
+   `C:\Belka\rowgame\ai\tmp\art_inbox\`
+   Create the folder if it does not exist. If you can write files to my computer, save each image there yourself as soon as it is made. If you cannot, give each image a download link with that file name, and I will save them into the folder.
+8. **Pacing:** make one image per reply, in the order below. Above each image write its number and file name, for example `5 — coins_pile.png`. If you can continue on your own, continue to the next item; otherwise wait until I write **next** and then make the next item. If I write **redo N**, regenerate item N.
 
 ## Step 1 — style sheet
 **1 — style_sheet.png.** A neat row of six small objects, evenly spaced, same size, not touching: a small hourglass with golden sand, a gold coin, a leather coin pouch, a wooden gift box with a sand-coloured ribbon, a glass jar with a brass lid half full of golden sand, a glass light bulb with glowing yellow sand inside.
@@ -68,4 +71,4 @@ Each of these images is a **2×2 grid of four separate icons**: four equal squar
 - **24 — sand_bottle_glass.png** (tall portrait, transparent): an empty clear glass bottle seen from the front, with a rounded rectangular body, a short neck and a cork. Only rim highlights and reflections; the inside must be fully transparent so coloured sand drawn behind it shows through. The body takes about 84 % of the image width, the neck about one third of the width.
 
 ## When you finish
-Write **"All 24 images are done"** and list any item numbers you could not make or are unsure about.
+Check that the folder `C:\Belka\rowgame\ai\tmp\art_inbox\` holds 24 PNG files named as above (`style_sheet.png`, `sheet_a.png` … `sheet_d.png`, `coins_pile.png` … `sand_bottle_glass.png`). Then write **"All 24 images are done"** and list any item numbers you could not make, could not save, or are unsure about.
