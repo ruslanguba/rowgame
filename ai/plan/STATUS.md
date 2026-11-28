@@ -7,9 +7,9 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 | Field | Value |
 |---|---|
 | In progress | — |
-| Last closed steps | M12.6 UI art: 24 ChatGPT images checked, cut and wired (33 sprites, procedural fallback), 176/176 tests; before it M12.5 Level of the Day pool and the M12 meta hub (spec 09, D21–D22); 2026-11-28 |
+| Last closed steps | Warm hub palette and the M12.5–M12.6 review (183/183 tests); M12.6 UI art: 24 ChatGPT images checked, cut and wired (33 sprites, procedural fallback), 176/176 tests; before it M12.5 Level of the Day pool and the M12 meta hub (spec 09, D21–D22); 2026-11-28 |
 | Blockers | Push and Pages are the user's (AGENTS.md rule 4). M8.1 and M9.3 need a human. |
-| HEAD | `main` = `f1e6433` (UI art) + this status; `gh-pages` = `7bf734c` (build of `834a2f8`, no hub yet); both local, unpushed |
+| HEAD | `main` = 34c3c4b (warm hub, art review) + this status; `gh-pages` = `7bf734c` (build of `834a2f8`, no hub yet); both local, unpushed |
 | Left uncommitted | nothing |
 | Session | 2026-11-27/28, Claude Code (desktop), orchestrator, autonomous mode (D07) |
 
