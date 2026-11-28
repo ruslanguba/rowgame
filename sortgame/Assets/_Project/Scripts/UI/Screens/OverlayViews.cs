@@ -53,6 +53,8 @@ namespace Hourglass.UI.Screens
     /// <summary>Short message that floats up and fades.</summary>
     public sealed class ToastView
     {
+        private const float ShownY = 430f;
+
         private readonly CanvasGroup _group;
         private readonly RectTransform _rect;
         private readonly TextMeshProUGUI _text;
@@ -61,11 +63,17 @@ namespace Hourglass.UI.Screens
         {
             Image pill = kit.Panel(canvas, UiStyle.PanelDark, 44, "Toast");
             _rect = pill.rectTransform;
-            UiKit.Place(_rect, new Vector2(0.5f, 0.5f), new Vector2(0f, -420f), new Vector2(860f, 120f));
+            // Low on the screen, above the Play button and the booster bar, so it never covers a card's text.
+            UiKit.Place(_rect, new Vector2(0.5f, 0f), new Vector2(0f, ShownY), new Vector2(820f, 100f));
+            bool framed = kit.TryFrame(pill, ArtIds.FramePill, 100f);
             _group = UiKit.Group(_rect);
             _group.blocksRaycasts = false;
             _text = kit.Text(_rect, "", UiStyle.Body, UiStyle.Paper);
-            UiKit.Stretch(_text.rectTransform, 24f, 24f);
+            _text.enableAutoSizing = true;
+            _text.fontSizeMax = UiStyle.Body;
+            _text.fontSizeMin = 24f;
+            kit.Outline(_text);
+            UiKit.Stretch(_text.rectTransform, framed ? 70f : 24f, framed ? 70f : 24f);
             _group.alpha = 0f;
         }
 
@@ -75,8 +83,8 @@ namespace Hourglass.UI.Screens
             Tween.StopAll(onTarget: _group);
             Tween.StopAll(onTarget: _rect);
             _group.alpha = 1f;
-            _rect.anchoredPosition = new Vector2(0f, -460f);
-            Tween.UIAnchoredPosition(_rect, new Vector2(0f, -400f), 0.3f, Ease.OutQuad, useUnscaledTime: true);
+            _rect.anchoredPosition = new Vector2(0f, ShownY - 60f);
+            Tween.UIAnchoredPosition(_rect, new Vector2(0f, ShownY), 0.3f, Ease.OutQuad, useUnscaledTime: true);
             Tween.Alpha(_group, 0f, 0.4f, startDelay: 1.6f, useUnscaledTime: true);
         }
     }

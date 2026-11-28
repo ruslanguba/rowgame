@@ -25,6 +25,10 @@ namespace Hourglass.UI.Screens
         private const float MaxHeroScale = 1.15f;
         private const float BackdropFadeHeight = 260f;
         private const float SideTile = 176f;
+        private const float CounterY = -100f;
+        private const float CounterHeight = 84f;
+        private const float CounterIcon = 104f;
+        private const float PlayBottom = 190f; // the Level button's centre above the tab bar, with air below it
 
         // The painted bottle's hollow, measured on sand_bottle_glass.png (fractions of the picture, origin bottom left).
         private static readonly Vector2 BottleHollowMin = new Vector2(0.156f, 0.158f);
@@ -98,52 +102,31 @@ namespace Hourglass.UI.Screens
             BuildList(0, _pages[(int)HubTab.Shop].transform);
             BuildList(1, _pages[(int)HubTab.Events].transform);
 
-            // ---- top strip: one wooden plank with the counters standing on it (lives, stars, coins) and settings.
-            Image plank = kit.Panel(root, UiStyle.PanelWarm, 30, "TopPlank");
-            RectTransform plankRect = plank.rectTransform;
-            plankRect.anchorMin = new Vector2(0f, 1f);
-            plankRect.anchorMax = new Vector2(1f, 1f);
-            plankRect.pivot = new Vector2(0.5f, 0.5f);
-            plankRect.anchoredPosition = new Vector2(0f, -100f);
-            plankRect.sizeDelta = new Vector2(-16f, 150f);
-            if (kit.TryFrame(plank, ArtIds.FrameTabBar, 150f))
-            {
-                plankRect.localScale = new Vector3(1f, -1f, 1f); // the shelf's brass strip goes along the bottom edge
-            }
+            // ---- top strip: a framed counter per resource (a big picture sitting on the pill's left cap), settings.
+            // A dark gradient behind the strip separates it from the bright lamp corner of the backdrop.
+            Image topShade = UiKit.Rect("TopShade", root).gameObject.AddComponent<Image>();
+            topShade.sprite = kit.Sprites.Gradient(new Color(UiStyle.ShadeWarm.r, UiStyle.ShadeWarm.g, UiStyle.ShadeWarm.b, 0.8f),
+                new Color(UiStyle.ShadeWarm.r, UiStyle.ShadeWarm.g, UiStyle.ShadeWarm.b, 0f));
+            topShade.raycastTarget = false;
+            RectTransform shadeRect = topShade.rectTransform;
+            shadeRect.anchorMin = new Vector2(0f, 1f);
+            shadeRect.anchorMax = new Vector2(1f, 1f);
+            shadeRect.pivot = new Vector2(0.5f, 1f);
+            shadeRect.anchoredPosition = Vector2.zero;
+            shadeRect.sizeDelta = new Vector2(0f, TopBarHeight + 40f);
 
-            Button lives = kit.Button(root, "5", UiStyle.PanelWarm, new Vector2(250f, 96f), () => LivesClicked?.Invoke(), IconKind.Heart, UiStyle.Body, UiStyle.Paper, ArtIds.Heart);
-            kit.Bare(UiKit.BackOf(lives));
-            UiKit.Place(lives.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(160f, -94f), new Vector2(250f, 96f));
-            _lives = UiKit.LabelOf(lives);
-            _kit.Outline(_lives);
+            Counter(root, new Vector2(0f, 1f), new Vector2(165f, CounterY), 250f, ArtIds.Heart, IconKind.Heart, UiStyle.Paper,
+                () => LivesClicked?.Invoke(), false, out _lives);
             _livesTimer = kit.Text(root, "", UiStyle.Small * 0.8f, UiStyle.Paper);
             _kit.Outline(_livesTimer);
-            UiKit.Place(_livesTimer.rectTransform, new Vector2(0f, 1f), new Vector2(170f, -146f), new Vector2(260f, 36f));
-
-            Image starsPill = kit.Panel(root, UiStyle.PanelWarm, 34, "Stars");
-            kit.Bare(starsPill);
-            UiKit.Place(starsPill.rectTransform, new Vector2(0.5f, 1f), new Vector2(-30f, -94f), new Vector2(200f, 96f));
-            Image starIcon = kit.Icon(starsPill.transform, IconKind.Star, UiStyle.Gold, 64f);
-            kit.TryArt(starIcon, ArtIds.Star);
-            UiKit.Place(starIcon.rectTransform, new Vector2(0f, 0.5f), new Vector2(46f, 0f), new Vector2(64f, 64f));
-            _stars = kit.Text(starsPill.transform, "0", UiStyle.Body, UiStyle.Paper);
-            _kit.Outline(_stars);
-            UiKit.Place(_stars.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(30f, 0f), new Vector2(130f, 80f));
-
-            Button coins = kit.Button(root, "0", UiStyle.PanelWarm, new Vector2(260f, 96f), () => CoinsClicked?.Invoke(), IconKind.Coin, UiStyle.Body, UiStyle.Gold, ArtIds.Coin);
-            kit.Bare(UiKit.BackOf(coins));
-            UiKit.Place(coins.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-260f, -94f), new Vector2(260f, 96f));
-            _coins = UiKit.LabelOf(coins);
-            _kit.Outline(_coins);
-            Image plus = kit.Panel(coins.transform, UiStyle.Secondary, 22, "Plus");
-            plus.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            UiKit.Place(plus.rectTransform, new Vector2(1f, 0.5f), new Vector2(-6f, 0f), new Vector2(44f, 44f));
-            plus.raycastTarget = false;
-            Image plusIcon = kit.Icon(plus.transform, IconKind.Plus, UiStyle.Paper, 32f);
-            UiKit.Place(plusIcon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(32f, 32f));
+            UiKit.Place(_livesTimer.rectTransform, new Vector2(0f, 1f), new Vector2(190f, CounterY - 66f), new Vector2(240f, 36f));
+            Counter(root, new Vector2(0.5f, 1f), new Vector2(-30f, CounterY), 190f, ArtIds.Star, IconKind.Star, UiStyle.Paper,
+                null, false, out _stars);
+            Counter(root, new Vector2(1f, 1f), new Vector2(-265f, CounterY), 260f, ArtIds.Coin, IconKind.Coin, UiStyle.Gold,
+                () => CoinsClicked?.Invoke(), true, out _coins);
 
             Button sound = kit.Button(root, "", UiStyle.Paper, new Vector2(96f, 96f), () => SettingsClicked?.Invoke(), IconKind.Gear, art: ArtIds.SettingsGear);
-            UiKit.Place(sound.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-74f, -94f), new Vector2(96f, 96f));
+            UiKit.Place(sound.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-70f, CounterY), new Vector2(96f, 96f));
             _sound = sound.GetComponent<Image>();
 
             // ---- home page
@@ -158,7 +141,7 @@ namespace Hourglass.UI.Screens
 
             // The bottle and its bar live in one block that shrinks to the space between the title and the Play
             // button, so short (tablet) and tall phones both fit.
-            _hero = UiKit.Stretch(UiKit.Rect("Hero", home), 0f, 0f, 160f, 230f);
+            _hero = UiKit.Stretch(UiKit.Rect("Hero", home), 0f, 0f, 160f, PlayBottom + 110f);
             _heroContent = UiKit.Place(UiKit.Rect("HeroContent", _hero), new Vector2(0.5f, 0.5f), Vector2.zero,
                 new Vector2(BottleWidth + 60f, HeroHeight));
             RectTransform bottle = UiKit.Place(UiKit.Rect("Bottle", _heroContent), new Vector2(0.5f, 1f),
@@ -192,7 +175,7 @@ namespace Hourglass.UI.Screens
 
             Button play = kit.Button(home, "Level 1", UiStyle.Primary, new Vector2(620f, 160f), () => PlayClicked?.Invoke(), IconKind.Play, UiStyle.Heading);
             kit.TryFrame(UiKit.BackOf(play), ArtIds.FrameBrass, 160f);
-            UiKit.Place(play.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(620f, 160f));
+            UiKit.Place(play.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0f, PlayBottom), new Vector2(620f, 160f));
             _play = UiKit.LabelOf(play);
             _playButton = play.transform;
 
@@ -641,6 +624,48 @@ namespace Hourglass.UI.Screens
             UiKit.Stretch(mark.rectTransform);
             badge.gameObject.SetActive(false);
             return badge.gameObject;
+        }
+
+        /// <summary>
+        /// A resource counter: a painted pill with a large picture overlapping its left cap, the value on the pill and,
+        /// for coins, a small green "+" button on the right cap. Falls back to a plain dark pill and procedural icon.
+        /// </summary>
+        private void Counter(Transform root, Vector2 anchor, Vector2 position, float width, string art, IconKind fallback,
+            Color textColor, Action onClick, bool plus, out TextMeshProUGUI label)
+        {
+            Image pill = _kit.Panel(root, UiStyle.PanelWarm, 34, "Counter " + art);
+            UiKit.Place(pill.rectTransform, anchor, position, new Vector2(width, CounterHeight));
+            if (!_kit.TryFrame(pill, ArtIds.FramePill, CounterHeight))
+            {
+                _kit.AddDepth(pill, 34);
+            }
+
+            if (onClick != null)
+            {
+                var button = pill.gameObject.AddComponent<Button>();
+                button.targetGraphic = pill;
+                button.onClick.AddListener(() => onClick());
+            }
+
+            Image icon = _kit.Icon(pill.transform, fallback, textColor, CounterIcon);
+            _kit.TryArt(icon, art);
+            UiKit.Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(14f, 2f), new Vector2(CounterIcon, CounterIcon));
+
+            label = _kit.Text(pill.transform, "0", UiStyle.Body, textColor);
+            label.fontStyle = FontStyles.Bold;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.enableAutoSizing = true;
+            label.fontSizeMax = UiStyle.Body;
+            label.fontSizeMin = 24f;
+            _kit.Outline(label);
+            UiKit.Stretch(label.rectTransform, CounterIcon * 0.62f, plus ? 64f : 30f, 6f, 6f);
+
+            if (plus)
+            {
+                Button add = _kit.Button(pill.transform, "", UiStyle.Secondary, new Vector2(58f, 58f), () => onClick?.Invoke(), IconKind.Plus,
+                    textColor: UiStyle.Paper);
+                UiKit.Place(add.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(-10f, 0f), new Vector2(58f, 58f));
+            }
         }
 
         /// <summary>A square side button on the home screen; returns its badge and its root.</summary>
