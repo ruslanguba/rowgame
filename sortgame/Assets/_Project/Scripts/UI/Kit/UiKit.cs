@@ -19,6 +19,12 @@ namespace Hourglass.UI.Kit
         /// <summary>Dark walnut for panels over the hub's warm workshop backdrop (the purple belongs to the dusk board).</summary>
         public static readonly Color PanelWarm = new Color(0.30f, 0.18f, 0.11f, 0.94f);
 
+        /// <summary>Dark walnut-brown text for parchment, brass and other light painted surfaces.</summary>
+        public static readonly Color InkWarm = new Color(0.27f, 0.16f, 0.09f);
+
+        /// <summary>Secondary text on parchment: still warm and opaque, readable at small sizes.</summary>
+        public static readonly Color InkSoft = new Color(0.42f, 0.30f, 0.21f);
+
         /// <summary>Warm grey-beige for disabled buttons and unselected tabs over the warm hub (the lilac Muted suits the board).</summary>
         public static readonly Color MutedWarm = new Color(0.76f, 0.68f, 0.61f);
 
@@ -289,7 +295,8 @@ namespace Hourglass.UI.Kit
             colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
             colors.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.6f);
             button.colors = colors;
-            Color ink = textColor ?? (enamel ? UiStyle.Paper : UiStyle.Ink); // light text on coloured enamel
+            // Light text on coloured enamel, warm brown on brass and painted tiles, the old ink on procedural panels.
+            Color ink = textColor ?? (enamel ? UiStyle.Paper : painted ? UiStyle.InkWarm : UiStyle.Ink);
 
             var row = background.gameObject.AddComponent<HorizontalLayoutGroup>();
             row.childAlignment = TextAnchor.MiddleCenter;

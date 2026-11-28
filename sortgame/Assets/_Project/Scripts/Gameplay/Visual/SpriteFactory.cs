@@ -21,7 +21,8 @@ namespace Hourglass.Gameplay.Visual
         Retry = 11,
         Cart = 12,
         Drop = 13,
-        Hand = 14
+        Hand = 14,
+        Check = 15
     }
 
     /// <summary>
@@ -298,6 +299,9 @@ namespace Hourglass.Gameplay.Visual
                     };
                 case IconKind.Play:
                     return (x, y) => (x > 30f && x < 74f && Mathf.Abs(y - c.y) < (74f - x) * 0.62f) ? 1f : 0f;
+                case IconKind.Check:
+                    return (x, y) => Max(Segment(new Vector2(x, y), new Vector2(20, 50), new Vector2(40, 30), 8f),
+                        Segment(new Vector2(x, y), new Vector2(40, 30), new Vector2(76, 70), 8f));
                 case IconKind.Close:
                     return (x, y) => Max(Segment(new Vector2(x, y), new Vector2(24, 24), new Vector2(72, 72), 7f),
                         Segment(new Vector2(x, y), new Vector2(24, 72), new Vector2(72, 24), 7f));

@@ -135,7 +135,7 @@ namespace Hourglass.UI.Screens
             _chapter.fontStyle = FontStyles.Bold;
             _kit.Outline(_chapter);
             UiKit.Place(_chapter.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(700f, 80f));
-            TextMeshProUGUI shelf = kit.Text(home, "Sand Art Shelf", UiStyle.Small, UiStyle.Gold);
+            TextMeshProUGUI shelf = kit.Text(home, "Win levels to fill the bottle", UiStyle.Small, UiStyle.Gold);
             _kit.Outline(shelf);
             UiKit.Place(shelf.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(700f, 50f));
 
@@ -230,7 +230,7 @@ namespace Hourglass.UI.Screens
                 UiKit.Show(_pages[i], on, 0f);
                 _tabBacks[i].color = on ? (_tabFramed ? Color.white : UiStyle.Primary) : new Color(1f, 1f, 1f, 0f);
                 _tabIcons[i].color = _tabArt[i] ? (on ? Color.white : new Color(1f, 1f, 1f, 0.6f)) : on ? UiStyle.Ink : UiStyle.MutedWarm;
-                _tabLabels[i].color = on ? UiStyle.Ink : UiStyle.MutedWarm;
+                _tabLabels[i].color = on ? (_tabFramed ? UiStyle.InkWarm : UiStyle.Ink) : UiStyle.MutedWarm;
                 _tabBacks[i].transform.localScale = on ? Vector3.one * 1.06f : Vector3.one;
             }
         }
@@ -363,7 +363,8 @@ namespace Hourglass.UI.Screens
         private void BuildList(int index, Transform page)
         {
             RectTransform viewport = UiKit.Stretch(UiKit.Rect("Viewport", page), 30f, 30f, 10f, 10f);
-            viewport.gameObject.AddComponent<RectMask2D>();
+            // Soft top and bottom edges: cards fade out under the counters and the tab bar instead of being cut.
+            viewport.gameObject.AddComponent<RectMask2D>().softness = new Vector2Int(0, 40);
             Image hit = viewport.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);
             RectTransform content = UiKit.Rect("Content", viewport);
@@ -441,9 +442,9 @@ namespace Hourglass.UI.Screens
                 UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(78f, 78f));
             }
 
-            bool hasAction = !string.IsNullOrEmpty(card.ActionLabel);
+            bool hasAction = !string.IsNullOrEmpty(card.ActionLabel) || card.Completed;
             float textRight = hasAction ? 330f : 40f;
-            TextMeshProUGUI title = _kit.Text(rect, card.Title, UiStyle.Body, UiStyle.Ink, TextAlignmentOptions.TopLeft, "Title");
+            TextMeshProUGUI title = _kit.Text(rect, card.Title, UiStyle.Body, UiStyle.InkWarm, TextAlignmentOptions.TopLeft, "Title");
             title.fontStyle = FontStyles.Bold;
             RectTransform titleRect = title.rectTransform;
             titleRect.anchorMin = new Vector2(0f, 1f);
@@ -452,10 +453,12 @@ namespace Hourglass.UI.Screens
             titleRect.offsetMin = new Vector2(185f, -90f);
             titleRect.offsetMax = new Vector2(-textRight, -30f);
             title.textWrappingMode = TextWrappingModes.NoWrap;
-            title.overflowMode = TextOverflowModes.Ellipsis;
+            title.enableAutoSizing = true; // long quest names shrink rather than end in "..."
+            title.fontSizeMax = UiStyle.Body;
+            title.fontSizeMin = 28f;
 
             TextMeshProUGUI body = _kit.Text(rect, card.LiveBody != null ? card.LiveBody() : card.Body ?? "", UiStyle.Small,
-                new Color(UiStyle.Ink.r, UiStyle.Ink.g, UiStyle.Ink.b, 0.85f), TextAlignmentOptions.TopLeft, "Body");
+                UiStyle.InkSoft, TextAlignmentOptions.TopLeft, "Body");
             RectTransform bodyRect = body.rectTransform;
             bodyRect.anchorMin = new Vector2(0f, 1f);
             bodyRect.anchorMax = new Vector2(1f, 1f);
@@ -501,7 +504,20 @@ namespace Hourglass.UI.Screens
                 BuildStrip(rect, card.Tiles, hasBar ? 250f : 200f);
             }
 
-            if (hasAction)
+            if (card.Completed)
+            {
+                // A finished task is a quiet check mark, not a disabled button that reads as broken.
+                panel.color = new Color(0.93f, 0.9f, 0.85f);
+                Image stamp = _kit.Panel(rect, UiStyle.Secondary, 46, "DoneStamp");
+                stamp.raycastTarget = false;
+                UiKit.Place(stamp.rectTransform, new Vector2(1f, 1f), new Vector2(-110f, -92f), new Vector2(92f, 92f));
+                _kit.AddDepth(stamp, 46);
+                Image check = _kit.Icon(stamp.transform, IconKind.Check, UiStyle.Paper, 60f);
+                UiKit.Place(check.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(60f, 60f));
+                TextMeshProUGUI doneLabel = _kit.Text(rect, "Done", UiStyle.Small * 0.85f, UiStyle.InkSoft);
+                UiKit.Place(doneLabel.rectTransform, new Vector2(1f, 1f), new Vector2(-110f, -162f), new Vector2(160f, 36f));
+            }
+            else if (hasAction)
             {
                 Button action = _kit.Button(rect, card.ActionLabel, card.ActionEnabled ? card.ActionColor : UiStyle.MutedWarm,
                     new Vector2(280f, 110f), () => card.OnAction?.Invoke(), card.ActionIcon, UiStyle.Small,

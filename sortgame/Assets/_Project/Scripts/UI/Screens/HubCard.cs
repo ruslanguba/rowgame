@@ -36,6 +36,9 @@ namespace Hourglass.UI.Screens
         public string ProgressLabel { get; set; }
         public IReadOnlyList<HubTile> Tiles { get; set; }
 
+        /// <summary>Done for today: the card shows a check mark instead of a dead button and recedes.</summary>
+        public bool Completed { get; set; }
+
         /// <summary>Draws the card with a gold rim: something to claim.</summary>
         public bool Highlight { get; set; }
 

@@ -548,6 +548,7 @@ namespace Hourglass.UI.Flow
                 Tint = UiStyle.Primary,
                 Tiles = days,
                 ActionLabel = calendar.CanClaim ? "Claim" : "Claimed",
+                Completed = !calendar.CanClaim,
                 ActionEnabled = calendar.CanClaim,
                 OnAction = ClaimDaily,
                 Highlight = calendar.CanClaim
@@ -565,6 +566,7 @@ namespace Hourglass.UI.Flow
                 Icon = IconKind.Drop,
                 Tint = UiStyle.AdBlue,
                 ActionLabel = daily.SolvedToday ? "Done" : "Play",
+                Completed = daily.SolvedToday,
                 ActionIcon = daily.SolvedToday ? (IconKind?)null : IconKind.Play,
                 ActionEnabled = !daily.SolvedToday,
                 OnAction = StartDailyLevel,
@@ -589,6 +591,7 @@ namespace Hourglass.UI.Flow
                     Progress = quests.Progress(slot) / (float)quest.Target,
                     ProgressLabel = $"{quests.Progress(slot)} / {quest.Target}",
                     ActionLabel = claimed ? "Done" : "Claim",
+                    Completed = claimed,
                     ActionColor = UiStyle.Secondary,
                     ActionEnabled = done && !claimed,
                     OnAction = () => ClaimQuest(captured),
@@ -605,6 +608,7 @@ namespace Hourglass.UI.Flow
                 Icon = IconKind.Star,
                 Tint = UiStyle.Gold,
                 ActionLabel = quests.BonusClaimed ? "Done" : "Claim",
+                Completed = quests.BonusClaimed,
                 ActionEnabled = bonusReady,
                 OnAction = ClaimQuestBonus,
                 Highlight = bonusReady

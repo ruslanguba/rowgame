@@ -82,6 +82,11 @@ namespace Hourglass.UI.Screens
             headerLayout.childForceExpandWidth = false;
             _header.gameObject.AddComponent<LayoutElement>().preferredHeight = 150f;
             _body = kit.Text(card.transform, "", UiStyle.Body, UiStyle.Ink);
+            if (framed)
+            {
+                _title.color = UiStyle.InkWarm; // warm brown on parchment, not the board's purple ink
+                _body.color = UiStyle.InkSoft;
+            }
             _buttons = UiKit.Rect("Buttons", card.transform);
             var column = _buttons.gameObject.AddComponent<VerticalLayoutGroup>();
             column.spacing = 22f;
