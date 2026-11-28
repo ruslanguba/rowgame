@@ -17,7 +17,7 @@ namespace Hourglass.EditorTools
         private const float PixelsPerUnit = 200f;
         private const string UiFolder = "Assets/_Project/Art/UI";
         private const string UiArtPath = UiFolder + "/UiArt.asset";
-        private const int UiIconMaxSize = 512;
+        private const int UiIconMaxSize = 256;   // icons show at 150 canvas px at most on a 1080-wide canvas
         private const int UiBackgroundMaxSize = 2048;
 
         /// <summary>
@@ -27,7 +27,14 @@ namespace Hourglass.EditorTools
         [MenuItem("Hourglass/Art/Import UI Art")]
         public static void ImportUiArt()
         {
+            if (!Directory.Exists(UiFolder))
+            {
+                Debug.LogError($"[ArtTool] {UiFolder} is missing; run tools/art/process_ui_art.py first.");
+                return;
+            }
+
             var sprites = new List<Sprite>();
+            Color tail = Color.clear;
             foreach (string file in Directory.GetFiles(UiFolder, "*.png"))
             {
                 string path = file.Replace('\\', '/');
@@ -46,7 +53,14 @@ namespace Hourglass.EditorTools
                 importer.isReadable = false;
                 importer.maxTextureSize = background ? UiBackgroundMaxSize : UiIconMaxSize;
                 importer.textureCompression = TextureImporterCompression.Compressed;
+                importer.crunchedCompression = true; // smaller WebGL download; sides are multiples of 4 (process_ui_art.py)
+                importer.compressionQuality = 60;
                 importer.SaveAndReimport();
+                if (background)
+                {
+                    tail = BottomRowsColor(path);
+                }
+
                 Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
                 if (sprite != null)
                 {
@@ -61,7 +75,7 @@ namespace Hourglass.EditorTools
                 AssetDatabase.CreateAsset(art, UiArtPath);
             }
 
-            art.EditorAssign(sprites);
+            art.EditorAssign(sprites, tail);
             EditorUtility.SetDirty(art);
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(SetupTool.ConfigPath);
             if (config != null)
@@ -72,6 +86,30 @@ namespace Hourglass.EditorTools
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[ArtTool] UI art: {sprites.Count} sprites imported and assigned.");
+        }
+
+        /// <summary>Average colour of the bottom eight rows of a PNG, read from the file (the import is not readable).</summary>
+        private static Color BottomRowsColor(string path)
+        {
+            var texture = new Texture2D(2, 2);
+            if (!texture.LoadImage(File.ReadAllBytes(path)))
+            {
+                Object.DestroyImmediate(texture);
+                return Color.clear;
+            }
+
+            Color sum = Color.clear;
+            int rows = Mathf.Min(8, texture.height);
+            Color[] pixels = texture.GetPixels(0, 0, texture.width, rows); // row 0 is the bottom
+            foreach (Color pixel in pixels)
+            {
+                sum += pixel;
+            }
+
+            Object.DestroyImmediate(texture);
+            Color average = sum / pixels.Length;
+            average.a = 1f;
+            return average;
         }
 
         [MenuItem("Hourglass/Art/Use Procedural UI Icons")]

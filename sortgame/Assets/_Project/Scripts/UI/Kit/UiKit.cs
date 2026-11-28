@@ -15,6 +15,15 @@ namespace Hourglass.UI.Kit
         public static readonly Color Ink = new Color(0.17f, 0.12f, 0.24f);
         public static readonly Color Paper = new Color(1f, 0.97f, 0.91f);
         public static readonly Color PanelDark = new Color(0.14f, 0.11f, 0.24f, 0.92f);
+
+        /// <summary>Dark walnut for panels over the hub's warm workshop backdrop (the purple belongs to the dusk board).</summary>
+        public static readonly Color PanelWarm = new Color(0.30f, 0.18f, 0.11f, 0.94f);
+
+        /// <summary>Warm grey-beige for disabled buttons and unselected tabs over the warm hub (the lilac Muted suits the board).</summary>
+        public static readonly Color MutedWarm = new Color(0.76f, 0.68f, 0.61f);
+
+        /// <summary>Deep brown for shades and dimming over warm art, opaque; set the alpha where it is used.</summary>
+        public static readonly Color ShadeWarm = new Color(0.17f, 0.09f, 0.05f, 1f);
         public static readonly Color Dim = new Color(0.05f, 0.03f, 0.10f, 0.72f);
         public static readonly Color Primary = new Color(0.99f, 0.73f, 0.24f);
         public static readonly Color Secondary = new Color(0.39f, 0.78f, 0.62f);
@@ -116,12 +125,8 @@ namespace Hourglass.UI.Kit
             return true;
         }
 
-        /// <summary>The icon image of a button made by <see cref="Button"/>.</summary>
-        public static Image IconOf(Button button, IconKind kind)
-        {
-            Transform icon = button.transform.Find("Icon" + kind);
-            return icon != null ? icon.GetComponent<Image>() : null;
-        }
+        /// <summary>Colour that continues the hub backdrop below the picture; alpha 0 without one.</summary>
+        public Color BackdropTail => _art != null ? _art.BackdropTail : Color.clear;
 
         public Image Icon(Transform parent, IconKind kind, Color color, float size)
         {
@@ -152,7 +157,7 @@ namespace Hourglass.UI.Kit
 
         /// <summary>Rounded button with optional icon and label; bounces when pressed.</summary>
         public Button Button(Transform parent, string label, Color color, Vector2 size, UnityAction onClick,
-            IconKind? icon = null, float fontSize = UiStyle.Body, Color? textColor = null)
+            IconKind? icon = null, float fontSize = UiStyle.Body, Color? textColor = null, string art = null)
         {
             Image background = Panel(parent, color, 34, "Button " + label);
             background.rectTransform.sizeDelta = size;
@@ -176,7 +181,7 @@ namespace Hourglass.UI.Kit
 
             if (icon.HasValue)
             {
-                Icon(background.transform, icon.Value, ink, size.y * 0.55f);
+                TryArt(Icon(background.transform, icon.Value, ink, size.y * 0.55f), art); // the illustration when delivered
             }
 
             if (!string.IsNullOrEmpty(label))

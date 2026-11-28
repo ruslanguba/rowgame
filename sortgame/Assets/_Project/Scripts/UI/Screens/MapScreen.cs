@@ -38,7 +38,7 @@ namespace Hourglass.UI.Screens
             _kit = kit;
             RectTransform root = UiKit.Stretch(UiKit.Rect("Map", canvas));
             _group = UiKit.Group(root);
-            kit.Fill(root, new Color(UiStyle.Ink.r, UiStyle.Ink.g, UiStyle.Ink.b, 0.9f), "Shade"); // over the hub behind
+            kit.Fill(root, new Color(UiStyle.ShadeWarm.r, UiStyle.ShadeWarm.g, UiStyle.ShadeWarm.b, 0.9f), "Shade"); // over the hub behind
 
             TextMeshProUGUI title = kit.Text(root, "Levels", UiStyle.Title, UiStyle.Paper);
             title.fontStyle = FontStyles.Bold;

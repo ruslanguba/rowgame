@@ -8,7 +8,7 @@ The mapping lists, for every downloaded file, what it is:
   {"art.png":    {"name": "key_art", "opaque": true, "max": 1920}}          opaque picture, kept in its aspect
   {"glass.png":  {"name": "sand_bottle_glass", "fit": [512, 800]}}          transparent, non-square
 
-Icons are trimmed to their alpha, padded to a centred square with an even margin and scaled in premultiplied
+Every output has sides that are multiples of 4 (block compression). Icons are trimmed to their alpha, padded to a centred square with an even margin and scaled in premultiplied
 alpha (no dark fringes). A flat magenta (#FF00FF) background is keyed out when there is no alpha. Sheets are
 cut along the empty row and column nearest the middle, so an icon is never split. Prints one line per output.
 """
@@ -99,9 +99,11 @@ def main(mapping_path, inbox, output):
         if spec.get("opaque"):
             image = Image.open(path).convert("RGB")
             limit = spec.get("max", max(image.size))
-            if max(image.size) > limit:
-                ratio = limit / max(image.size)
-                image = image.resize((round(image.width * ratio), round(image.height * ratio)), Image.LANCZOS)
+            ratio = min(1.0, limit / max(image.size))
+            # Block compression (DXT/BC, ETC) needs both sides to be multiples of 4, or Unity ships the texture raw.
+            size = (int(image.width * ratio) // 4 * 4, int(image.height * ratio) // 4 * 4)
+            if size != image.size:
+                image = image.resize(size, Image.LANCZOS)
             outputs = [(spec["name"], image)]
         elif "sheet" in spec:
             outputs = [(name, square_icon(part, spec["size"])) for name, part in zip(spec["sheet"], cut_sheet(load_rgba(path)))]

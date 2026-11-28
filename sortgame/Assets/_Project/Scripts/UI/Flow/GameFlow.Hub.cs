@@ -585,7 +585,7 @@ namespace Hourglass.UI.Flow
                     Art = QuestArt(quest.Kind),
                     Body = $"{quest.Coins} coins",
                     Icon = QuestIcon(quest.Kind),
-                    Tint = claimed ? UiStyle.Muted : UiStyle.Secondary,
+                    Tint = claimed ? UiStyle.MutedWarm : UiStyle.Secondary,
                     Progress = quests.Progress(slot) / (float)quest.Target,
                     ProgressLabel = $"{quests.Progress(slot)} / {quest.Target}",
                     ActionLabel = claimed ? "Done" : "Claim",

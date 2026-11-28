@@ -35,7 +35,6 @@ MonoBehaviour:
   - {fileID: 21300000, guid: e4268716367eefe4aa95c230b68ccc95, type: 3}
   - {fileID: 21300000, guid: f6fc973071011c446bae16fd0ad386a7, type: 3}
   - {fileID: 21300000, guid: 6f2a1cc9461a59448bd8f92fa19ee780, type: 3}
-  - {fileID: 21300000, guid: 40b5312001242fe4eba091181d6e931b, type: 3}
   - {fileID: 21300000, guid: 1dfc87a59c91d3f46bbf9a007245b78d, type: 3}
   - {fileID: 21300000, guid: d2b0aa26942f9a849be421297f032f60, type: 3}
   - {fileID: 21300000, guid: d58d5a3d095732a48a48b109fee12049, type: 3}
@@ -46,3 +45,4 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 2e3eac7646c0b2641a80fee5679ea382, type: 3}
   - {fileID: 21300000, guid: 80573b7f04e4629478f78b3a6136aac0, type: 3}
   - {fileID: 21300000, guid: 270d395f870733443b21801b8fb19a89, type: 3}
+  _backdropTail: {r: 0.888249, g: 0.39014068, b: 0.2811155, a: 1}

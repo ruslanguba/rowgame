@@ -58,10 +58,9 @@ namespace Hourglass.UI.Screens
             _flips = kit.Text(_flipsPill, "0", UiStyle.Body, UiStyle.Paper);
             UiKit.Place(_flips.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(30f, 0f), new Vector2(160f, 80f));
 
-            Button coins = kit.Button(root, "0", UiStyle.PanelDark, new Vector2(260f, 90f), () => CoinsClicked?.Invoke(), IconKind.Coin, UiStyle.Body, UiStyle.Gold);
+            Button coins = kit.Button(root, "0", UiStyle.PanelDark, new Vector2(260f, 90f), () => CoinsClicked?.Invoke(), IconKind.Coin, UiStyle.Body, UiStyle.Gold, ArtIds.Coin);
             UiKit.Place(coins.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-170f, -300f), new Vector2(260f, 90f));
             _coins = UiKit.LabelOf(coins);
-            kit.TryArt(UiKit.IconOf(coins, IconKind.Coin), ArtIds.Coin);
 
             string[] names = { "Undo", "Glass", "Hint" };
             IconKind[] icons = { IconKind.Undo, IconKind.Plus, IconKind.Bulb };
