@@ -9,7 +9,7 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 | In progress | — |
 | Last closed steps | M12.5 Level of the Day pool (14 levels, 176/176 tests); before it M12 meta hub (spec 09, D21–D22): Shop / Home / Events tabs, sand-art shelf, daily calendar, quests, Level of the Day, Sand Sprint, Sand Jar, gifts, starter offer; review fixed (popup lock after the daily level); 160/160 tests; aspects 9:16, 3:4, 9:20 checked in the editor; 2026-11-28 |
 | Blockers | Push and Pages are the user's (AGENTS.md rule 4). M8.1, M9.3 and the art order need a human. |
-| HEAD | `main` = `caaf997` (M12 hub) + this status; `gh-pages` = `7bf734c` (build of `834a2f8`, no hub yet); both local, unpushed |
+| HEAD | `main` = `c51021b` (daily pool) + this status; `gh-pages` = `7bf734c` (build of `834a2f8`, no hub yet); both local, unpushed |
 | Left uncommitted | nothing |
 | Session | 2026-11-27/28, Claude Code (desktop), orchestrator, autonomous mode (D07) |
 
