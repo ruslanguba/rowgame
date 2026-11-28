@@ -66,7 +66,7 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M11.2** Late curve re-tuned (L25–26 floor 19, L28 breather, finale 25 moves).
 - [x] **M11.3** Aspect ratios checked in the editor: tablet 3:4, tall phone 9:20, portrait 9:16 (`docs/media/aspect-ratios.jpg`); the board's top inset raised so the coins pill never overlaps a glass on tablets.
 
-## M12 — Meta hub (spec 09)
+## M12 — Meta hub (spec 09) — closed 2026-11-28
 - [x] **M12.1** Meta services, engine-free and tested with a fake clock: local day, 7-day calendar, daily quests, Sand Jar, Sand Sprint, Level of the Day, free gifts, starter offer; save v2.
 - [x] **M12.2** Hub UI: one counter strip, Shop / Home / Events tabs with badges. Home is one hero object and one action (the chapter's sand-art bottle, "Level N"); the level path became an overlay (D21).
 - [x] **M12.3** Hooks: quests from pours, flips, filled glasses, boosters and wins; jar and sprint on wins, sprint reset on a lost life; starter offer after L10; IAP products for the jar and the starter pack; analytics events of spec 09.
@@ -75,7 +75,8 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M12.6** UI illustrations: 24 images generated in ChatGPT from `ai/art/ORDER-01-chatgpt.md`; the agent checked them (alpha, margins, no text, readable at 96 px), cut the icon sheets, and wired 32 sprites through `UiArt` (`Hourglass > Art > Import UI Art`) with the procedural icons as fallback; app icon and key art in `docs/media/`.
 
 ## M12.7 — Painted UI kit
-- [x] **M12.7** Frames (order 02) and the rest of the kit (order 03 v2) generated from reference images, 9-sliced; the hub, HUD, popups and the level map redesigned around them; buttons take their painted frame by role.
+- [x] **M12.7** Frames (order 02) and the rest of the kit (order 03 v2) generated from reference images, 9-sliced; the hub, HUD, popups and the level map redesigned around them; buttons take their painted frame by role. Then a readability pass (counters, centred labels, green main buttons) and the order 04 glyphs, so no procedural icon is left.
+- [x] **M12.8** Close: independent review of M12.5–M12.7 (REQUEST_CHANGES, 1 blocking + 5 SHOULD fixed, `ArtIdsTests` added), EditMode 186/186, WebGL rebuilt (13 MB: wasm 7.7 MB, data 5.1 MB) and checked locally, `gh-pages` updated.
 
 ## Next
 - [x] **M8 (spike)** Density (D16, D20, spec 08): rules in Core with tests, the generator's "needs the slide" constraint, 5 lab levels (all unsolvable with classic rules), liquid visuals, lab mode behind the DEV panel. Kill criterion 1 not met; criterion 2 waits for a playtest.
