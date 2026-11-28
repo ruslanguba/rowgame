@@ -15,7 +15,7 @@ Read this whole file before you start. Then generate the images exactly as descr
 7. **Where the files go:** every image is saved as a PNG file with **exactly the file name given below** (for example `coins_pile.png`) into this folder:
    `C:\Belka\rowgame\ai\tmp\art_inbox\`
    Create the folder if it does not exist. If you can write files to my computer, save each image there yourself as soon as it is made. If you cannot, give each image a download link with that file name, and I will save them into the folder.
-8. **Pacing:** make one image per reply, in the order below. Above each image write its number and file name, for example `5 — coins_pile.png`. If you can continue on your own, continue to the next item; otherwise wait until I write **next** and then make the next item. If I write **redo N**, regenerate item N.
+8. **Do all items in one go:** generate every image in the list, in order, without stopping and without asking me to confirm or to write anything between images. Make several images per reply if you can; if a reply runs out, continue in the next reply on your own until the last item is done. Above each image write its number and file name. Only after the last image, write the summary from "When you finish". If I later write **redo N**, regenerate item N.
 
 ## Step 1 — style sheet
 **1 — style_sheet.png.** A neat row of six small objects, evenly spaced, same size, not touching: a small hourglass with golden sand, a gold coin, a leather coin pouch, a wooden gift box with a sand-coloured ribbon, a glass jar with a brass lid half full of golden sand, a glass light bulb with glowing yellow sand inside.
