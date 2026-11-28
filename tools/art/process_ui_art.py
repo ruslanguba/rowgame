@@ -7,6 +7,7 @@ The mapping lists, for every downloaded file, what it is:
   {"sheet.png":  {"sheet": ["a", "b", "c", "d"], "size": 256}}              2x2 icon sheet (TL, TR, BL, BR)
   {"art.png":    {"name": "key_art", "opaque": true, "max": 1920}}          opaque picture, kept in its aspect
   {"glass.png":  {"name": "sand_bottle_glass", "fit": [512, 800]}}          transparent, non-square
+  {"pill.png":   {"name": "ui_pill", "height": 160}}                         9-slice frame, trimmed and scaled to a height
 
 Every output has sides that are multiples of 4 (block compression). Icons are trimmed to their alpha, padded to a centred square with an even margin and scaled in premultiplied
 alpha (no dark fringes). A flat magenta (#FF00FF) background is keyed out when there is no alpha. Sheets are
@@ -67,6 +68,14 @@ def fit_icon(image, box):
     return canvas
 
 
+def frame(image, height):
+    """A stretchable frame: trimmed to its alpha, scaled to a height, both sides rounded to multiples of 4."""
+    image = trim(image)
+    ratio = height / image.height
+    size = (max(4, round(image.width * ratio) // 4 * 4), max(4, height // 4 * 4))
+    return scale(image, size)
+
+
 def empty_line(alpha, horizontal):
     """The empty column (or row) nearest the middle, or None when the icons touch."""
     width, height = alpha.size
@@ -107,6 +116,8 @@ def main(mapping_path, inbox, output):
             outputs = [(spec["name"], image)]
         elif "sheet" in spec:
             outputs = [(name, square_icon(part, spec["size"])) for name, part in zip(spec["sheet"], cut_sheet(load_rgba(path)))]
+        elif "height" in spec:
+            outputs = [(spec["name"], frame(load_rgba(path), spec["height"]))]
         elif "fit" in spec:
             outputs = [(spec["name"], fit_icon(load_rgba(path), spec["fit"]))]
         else:
