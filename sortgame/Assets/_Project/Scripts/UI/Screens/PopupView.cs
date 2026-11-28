@@ -18,13 +18,17 @@ namespace Hourglass.UI.Screens
         public IconKind? Icon { get; }
         public bool Interactable { get; }
 
-        public PopupAction(string label, Color color, Action onClick, IconKind? icon = null, bool interactable = true)
+        /// <summary>A painted picture for the icon (a product's own art); null uses the icon kind's picture.</summary>
+        public string Art { get; }
+
+        public PopupAction(string label, Color color, Action onClick, IconKind? icon = null, bool interactable = true, string art = null)
         {
             Label = label;
             Color = color;
             OnClick = onClick;
             Icon = icon;
             Interactable = interactable;
+            Art = art;
         }
     }
 
@@ -152,7 +156,7 @@ namespace Hourglass.UI.Screens
             foreach (PopupAction action in actions)
             {
                 Button button = _kit.Button(_buttons, action.Label, action.Color, new Vector2(_buttonWidth, 132f),
-                    () => action.OnClick?.Invoke(), action.Icon);
+                    () => action.OnClick?.Invoke(), action.Icon, art: action.Art);
                 button.interactable = action.Interactable;
                 _spawned.Add(button.gameObject);
             }

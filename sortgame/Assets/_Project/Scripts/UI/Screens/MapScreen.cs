@@ -38,7 +38,7 @@ namespace Hourglass.UI.Screens
             _kit = kit;
             RectTransform root = UiKit.Stretch(UiKit.Rect("Map", canvas));
             _group = UiKit.Group(root);
-            kit.Fill(root, new Color(UiStyle.ShadeWarm.r, UiStyle.ShadeWarm.g, UiStyle.ShadeWarm.b, 0.97f), "Shade"); // over the hub behind
+            kit.Fill(root, UiStyle.ShadeWarm, "Shade"); // opaque: in linear space even 3 % of the hub shows through the dark
 
             TextMeshProUGUI title = kit.Text(root, "Levels", UiStyle.Title, UiStyle.Paper);
             title.fontStyle = FontStyles.Bold;
@@ -130,7 +130,8 @@ namespace Hourglass.UI.Screens
                 for (int s = 0; s < node.Stars.Length; s++)
                 {
                     node.Stars[s].gameObject.SetActive(unlocked && i != current || stars > 0);
-                    node.Stars[s].color = s < stars ? UiStyle.Gold : new Color(1f, 1f, 1f, 0.25f);
+                    bool paintedStar = _kit.Art(ArtIds.Star) != null;
+                    node.Stars[s].color = s < stars ? (paintedStar ? Color.white : UiStyle.Gold) : new Color(1f, 1f, 1f, paintedStar ? 0.3f : 0.25f);
                 }
 
                 Tween.StopAll(onTarget: node.Disc.transform);

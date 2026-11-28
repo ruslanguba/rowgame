@@ -931,7 +931,7 @@ namespace Hourglass.UI.Flow
                 bool owned = product.Id == IapProducts.NoAds && _profile.NoAds;
                 string label = owned ? $"{product.Title}  owned" : $"{product.Title}  {product.Price}";
                 actions.Add(new PopupAction(label, owned ? UiStyle.Muted : UiStyle.Primary, () => Buy(product, source),
-                    IconKind.Cart, !owned));
+                    IconKind.Cart, !owned, ProductArt(product.Id))); // each product shows its own picture
             }
 
             actions.Add(new PopupAction("Close", UiStyle.Muted, () =>

@@ -76,3 +76,8 @@ Add to the end of every prompt: **"transparent background"** (or **"on a flat pu
 - One consistent style across the batch (the chosen style sheet).
 - Object centred with margin; readable at 96 px for 256-px items and at 160 px for 512-px items.
 - The agent keys out magenta, trims or pads to the target size, imports the sprites (`Hourglass > Art`), and the game falls back to its procedural icon for any file that is missing or rejected.
+
+## Later orders
+- `ORDER-02-chatgpt.md`: painted frames (tile, pill, tab bar, active tab).
+- `ORDER-03-chatgpt.md`: the rest of the kit (cards, popup window, buttons, bars, badge, level tokens, calendar tag).
+- `ORDER-04-chatgpt.md`: small button glyphs (play, close, retry, plus, check, watch-an-ad). `UiKit.ArtFor` maps each procedural icon kind to its picture, so a delivered glyph replaces its placeholder everywhere at once.

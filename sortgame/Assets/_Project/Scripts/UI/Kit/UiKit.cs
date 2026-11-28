@@ -209,41 +209,96 @@ namespace Hourglass.UI.Kit
                 return;
             }
 
-            float used = 0f;
-            int others = 0;
-            foreach (RectTransform child in image.transform)
+            // The row sets the label's width (its words, at most the room left); a long label shrinks its text.
+            if (!label.enableAutoSizing)
             {
-                var element = child.GetComponent<LayoutElement>();
-                if (child == label.rectTransform || (element != null && element.ignoreLayout))
-                {
-                    continue;
-                }
-
-                used += child.sizeDelta.x;
-                others++;
-            }
-
-            float room = image.rectTransform.sizeDelta.x - row.padding.left - row.padding.right - used - row.spacing * others;
-            if (room > 20f)
-            {
-                label.rectTransform.sizeDelta = new Vector2(room, label.rectTransform.sizeDelta.y);
                 label.enableAutoSizing = true;
                 label.fontSizeMax = label.fontSize;
                 label.fontSizeMin = Mathf.Round(label.fontSize * 0.6f);
             }
         }
 
+        /// <summary>The painted picture that stands for a procedural icon kind; null keeps the procedural shape.</summary>
+        public static string ArtFor(IconKind kind)
+        {
+            switch (kind)
+            {
+                case IconKind.Undo: return ArtIds.BoosterUndo;
+                case IconKind.Plus: return ArtIds.IconPlus;
+                case IconKind.Bulb: return ArtIds.BoosterHint;
+                case IconKind.Flip: return ArtIds.QuestFlip;
+                case IconKind.Heart: return ArtIds.Heart;
+                case IconKind.Coin: return ArtIds.Coin;
+                case IconKind.Star: return ArtIds.Star;
+                case IconKind.Gear: return ArtIds.SettingsGear;
+                case IconKind.Play: return ArtIds.IconPlay;
+                case IconKind.Close: return ArtIds.IconClose;
+                case IconKind.Retry: return ArtIds.IconRetry;
+                case IconKind.Cart: return ArtIds.TabShop;
+                case IconKind.Drop: return ArtIds.TabHome;
+                case IconKind.Check: return ArtIds.IconCheck;
+                default: return null; // Lock (the painted token carries its own), Hand (the tutorial pointer)
+            }
+        }
+
         /// <summary>The painted frame for a button colour: one role, one look, in every screen.</summary>
         private static string FrameFor(Color color)
         {
-            if (color == UiStyle.Primary) return ArtIds.FrameBrass;
-            if (color == UiStyle.Secondary) return ArtIds.ButtonGreen;
+            // The main action and "claim" are both green enamel: a pale brass plate with brown text read as disabled.
+            if (color == UiStyle.Primary || color == UiStyle.Secondary) return ArtIds.ButtonGreen;
             if (color == UiStyle.AdBlue) return ArtIds.ButtonBlue;
             if (color == UiStyle.Accent) return ArtIds.ButtonRed;
             if (color == UiStyle.Muted || color == UiStyle.MutedWarm) return ArtIds.ButtonGrey;
             if (color == UiStyle.Paper) return ArtIds.FrameTile;
             if (color == UiStyle.PanelDark || color == UiStyle.PanelWarm) return ArtIds.FramePill;
             return null;
+        }
+
+        /// <summary>
+        /// A resource counter: a painted pill, the picture in a round wooden socket centred on its left end (a gold star
+        /// or coin never lands on the gold cap or a bright backdrop) and the value centred on the dark wood between the
+        /// socket and the right cap, or <paramref name="rightRoom"/> when something sits there. Without the painted
+        /// kit: a plain dark pill and the procedural icon.
+        /// </summary>
+        public Image Counter(Transform parent, Vector2 size, string art, IconKind fallback, Color textColor, float rightRoom,
+            out TextMeshProUGUI label)
+        {
+            Image pill = Panel(parent, UiStyle.PanelWarm, 34, "Counter " + art);
+            pill.rectTransform.sizeDelta = size;
+            if (!TryFrame(pill, ArtIds.FramePill, size.y))
+            {
+                AddDepth(pill, 34);
+            }
+
+            float socketSize = size.y + 24f;
+            Sprite node = Art(ArtIds.Node);
+            if (node != null)
+            {
+                Image socket = Rect("Socket", pill.transform).gameObject.AddComponent<Image>();
+                socket.sprite = node;
+                socket.preserveAspect = true;
+                socket.raycastTarget = false;
+                Place(socket.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(socketSize, socketSize));
+                var shadow = socket.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0.1f, 0.05f, 0.02f, 0.45f);
+                shadow.effectDistance = new Vector2(0f, -5f);
+            }
+
+            float iconSize = node != null ? socketSize * 0.92f : size.y * 1.4f;
+            Image icon = Icon(pill.transform, fallback, textColor, iconSize);
+            TryArt(icon, art);
+            Place(icon.rectTransform, new Vector2(0f, 0.5f), node != null ? new Vector2(0f, 2f) : new Vector2(14f, 2f), new Vector2(iconSize, iconSize));
+
+            label = Text(pill.transform, "0", UiStyle.Body, textColor);
+            label.fontStyle = FontStyles.Bold;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.enableAutoSizing = true;
+            label.fontSizeMax = UiStyle.Body;
+            label.fontSizeMin = 24f;
+            Outline(label);
+            float cap = size.y * 0.5f + 8f; // the pill's brass cap is about half its height wide, plus air
+            Stretch(label.rectTransform, node != null ? socketSize * 0.5f + 8f : iconSize * 0.62f, rightRoom > 0f ? rightRoom : cap, 6f, 6f);
+            return pill;
         }
 
         /// <summary>The background image of a button made by <see cref="Button"/>.</summary>
@@ -260,6 +315,7 @@ namespace Hourglass.UI.Kit
             image.sprite = _sprites.Icon(kind);
             image.color = color;
             image.raycastTarget = false;
+            TryArt(image, ArtFor(kind)); // one painted picture per icon kind, everywhere, when it was delivered
             return image;
         }
 
@@ -302,14 +358,29 @@ namespace Hourglass.UI.Kit
             row.childAlignment = TextAnchor.MiddleCenter;
             row.spacing = 14f;
             row.padding = new RectOffset(20, 20, 8, 8);
-            row.childControlWidth = false;
+            row.childControlWidth = true; // icons carry a fixed LayoutElement width, the label its preferred width
             row.childControlHeight = false;
             row.childForceExpandWidth = false;
             row.childForceExpandHeight = false;
 
             if (icon.HasValue)
             {
-                TryArt(Icon(background.transform, icon.Value, ink, size.y * 0.55f), art); // the illustration when delivered
+                // An explicit picture wins; an ad button's "play" is the watch-an-ad glyph; otherwise the kind's own art.
+                string iconArt = art ?? (color == UiStyle.AdBlue && icon.Value == IconKind.Play ? ArtIds.IconAd : null);
+                Image iconImage = Icon(background.transform, icon.Value, ink, size.y * 0.55f);
+                TryArt(iconImage, iconArt);
+                if (iconImage.sprite != _sprites.Icon(icon.Value))
+                {
+                    // A painted illustration keeps wide margins inside its square: give it more room than a bare shape.
+                    // A painted glyph (order 04) fills its square: next to a label it stays about the text's height.
+                    bool glyph = iconImage.sprite.name.StartsWith("icon_", System.StringComparison.Ordinal);
+                    float share = !glyph ? 0.8f : string.IsNullOrEmpty(label) ? 0.62f : 0.55f;
+                    iconImage.rectTransform.sizeDelta = Vector2.one * size.y * share;
+                }
+
+                var fixedWidth = iconImage.gameObject.AddComponent<LayoutElement>();
+                fixedWidth.minWidth = iconImage.rectTransform.sizeDelta.x;
+                fixedWidth.preferredWidth = iconImage.rectTransform.sizeDelta.x;
             }
 
             if (!string.IsNullOrEmpty(label))
@@ -320,6 +391,8 @@ namespace Hourglass.UI.Kit
                 {
                     Outline(text);
                 }
+                // The row drives the label's width from its words, so the icon and the label centre as one group
+                // (not a lone icon on the left and the text centred in the rest), also after the text changes.
                 text.rectTransform.sizeDelta = new Vector2(size.x - (icon.HasValue ? size.y : 0f) - 40f, size.y);
             }
 

@@ -14,6 +14,14 @@ namespace Hourglass.UI.Kit
         public const string HubBackground = "hub_background";
         public const string BottleGlass = "sand_bottle_glass";
 
+        // Painted glyphs for buttons (ai/art/ORDER-04-chatgpt.md); until they arrive the procedural icon stays.
+        public const string IconPlay = "icon_play";
+        public const string IconClose = "icon_close";
+        public const string IconRetry = "icon_retry";
+        public const string IconPlus = "icon_plus";
+        public const string IconCheck = "icon_check";
+        public const string IconAd = "icon_ad";
+
         // Painted, 9-sliced frames (ai/art/ORDER-02-chatgpt.md).
         public const string FramePill = "ui_pill";
         public const string FrameTile = "ui_tile";
