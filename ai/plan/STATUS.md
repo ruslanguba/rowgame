@@ -7,11 +7,11 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 | Field | Value |
 |---|---|
 | In progress | — |
-| Last closed steps | Order 04 glyphs wired in (play, close, retry, plus, check, ad; glyph sizing in buttons, the painted check as its own badge); 183/183 tests; 2026-11-28. Hub readability pass (counters with the picture in a wooden socket, icon + label centred in buttons, green main buttons, card text centred, opaque Levels overlay, painted HUD badges, product pictures in the shop popup); 2026-11-28. M12.7 painted UI kit; 2026-11-28 |
+| Last closed steps | Review of M12.5–M12.7: blocking fix (framed buttons now keep their row off the caps and shrink long labels), outline material freed, `ArtIds` in Gameplay with `ArtIdsTests`, fit-mode fix in `process_ui_art.py`; 186/186 tests; 2026-11-28. Order 04 glyphs wired in; readability pass; M12.7 painted UI kit; 2026-11-28 |
 | Blockers | Push and Pages are the user's (AGENTS.md rule 4). M8.1 and M9.3 need a human. |
 | HEAD | `main` = `0c0c5e8` (painted glyphs, readable counters, centred labels); `gh-pages` = `7bf734c` (build of `834a2f8`, no hub yet); local, unpushed. |
-| Left uncommitted | Nothing tracked; glyph sources and receipts stay in ignored `ai/tmp/`. |
-| Session | 2026-11-28, Claude Code; readability pass over every panel, order 04 glyphs wired in. |
+| Left uncommitted | The review fixes and the tab bar bleed: `UiKit.cs`, `TextOutline.cs`, `ArtIds.cs` (moved to `Gameplay/Config`), `HubScreen.cs`, `HudView.cs`, `MapScreen.cs`, `OverlayViews.cs`, `PopupView.cs`, `Editor/ArtTool.cs`, new `Tests/EditMode/Content/ArtIdsTests.cs`, `tools/art/process_ui_art.py`, `ai/` docs. No commit requested. |
+| Session | 2026-11-28, Claude Code; readability pass, order 04 glyphs, review of M12.5–M12.7 and its fixes. |
 
 ## How to continue
 - **Order 04 (imported 2026-11-28):** the six files from `ai/art/ORDER-04-chatgpt.md` came to `ai/tmp/art_inbox/`: `icon_play`, `icon_close`, `icon_retry`, `icon_plus`, `icon_check`, `icon_ad` (PNG). Each is 1024x1024 RGBA with transparency and the symbol centred at about 70 percent of canvas. Exact prompt recipe: `ai/tmp/order04-prompts.json`; selected sources/full prompts: `ai/tmp/order04-selected.json`; verification: `ai/tmp/order04-verification.json`; inspected readability sheet: `ai/tmp/order04-readability.png`. Retry has its transparent opening; green check and blue video face are intact. During framing the close icon was cropped around its main connected symbol to exclude a tiny stray corner fragment. They are processed to 256 px in `Art/UI/` and imported.

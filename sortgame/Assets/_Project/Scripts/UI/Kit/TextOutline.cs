@@ -16,6 +16,7 @@ namespace Hourglass.UI.Kit
         private static readonly Color32 Colour = new Color32(58, 32, 18, 255);
 
         private bool _applied;
+        private Material _instance;
 
         private void OnEnable()
         {
@@ -27,7 +28,20 @@ namespace Hourglass.UI.Kit
             var label = GetComponent<TextMeshProUGUI>();
             label.outlineWidth = Width;
             label.outlineColor = Colour;
+            _instance = label.fontSharedMaterial; // the per-label instance TMP made for the outline
             _applied = true;
+        }
+
+        private void OnDestroy()
+        {
+            // TMP does not free that instance when the label goes; popups and hub cards are rebuilt often.
+            var label = GetComponent<TextMeshProUGUI>();
+            // Never the font asset's own material: destroying an asset would fail (and break every other label).
+            bool own = _instance != null && label != null && label.font != null && _instance != label.font.material;
+            if (own)
+            {
+                Destroy(_instance);
+            }
         }
     }
 }

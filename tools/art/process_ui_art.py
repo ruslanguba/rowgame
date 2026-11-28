@@ -64,7 +64,9 @@ def fit_icon(image, box):
     ratio = min(box[0] * (1 - 2 * MARGIN) / image.width, box[1] * (1 - 2 * MARGIN) / image.height)
     resized = scale(image, (max(1, round(image.width * ratio)), max(1, round(image.height * ratio))))
     canvas = Image.new("RGBA", tuple(box), (0, 0, 0, 0))
-    canvas.paste(resized, ((box[0] - resized.width) // 2, (box[1] - resized.height) // 2), resized)
+    # A plain paste onto the empty canvas: pasting with the image as its own mask would square the alpha and
+    # darken soft edges (the very fringe the premultiplied scaling avoids).
+    canvas.paste(resized, ((box[0] - resized.width) // 2, (box[1] - resized.height) // 2))
     return canvas
 
 
@@ -124,6 +126,8 @@ def main(mapping_path, inbox, output):
             outputs = [(spec["name"], square_icon(load_rgba(path), spec["size"]))]
 
         for name, image in outputs:
+            if image.width % 4 or image.height % 4:
+                raise ValueError(f"{name}: {image.width}x{image.height}; sizes in the mapping must be multiples of 4")
             target = os.path.join(output, name + ".png")
             image.save(target, optimize=True)
             print(f"{name:20} {image.size[0]}x{image.size[1]} {image.mode:4} <- {source}")

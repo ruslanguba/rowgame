@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hourglass.Gameplay.Config;
 using Hourglass.Gameplay.Visual;
 using Hourglass.UI.Kit;
 using PrimeTween;
@@ -17,12 +18,15 @@ namespace Hourglass.UI.Screens
     public sealed class HubScreen
     {
         private const float TopBarHeight = 220f;
-        private const float TabBarHeight = 210f;
+        private const float TabBarHeight = 240f;
+        private const float TabCellTop = 38f;    // below the plank's brass top rim (about 29 px on screen), plus air
+        private const float TabCellBottom = 14f;
+        private const float TabBarBleed = 48f;     // the painted plank's bottom rim and corners, hidden below the screen
         private const float BottleWidth = 420f;
         private const float BodyHeight = 500f;
         private const float BottleHeight = BodyHeight + 170f;
         private const float HeroHeight = BottleHeight + 130f; // the bottle plus the chapter bar under it
-        private const float MaxHeroScale = 1.15f;
+        private const float MaxHeroScale = 1.15f; // tall phones get a slightly bigger bottle
         private const float BackdropFadeHeight = 260f;
         private const float SideTile = 176f;
         private const float CounterY = -100f;
@@ -31,7 +35,7 @@ namespace Hourglass.UI.Screens
 
         // The painted bottle's hollow, measured on sand_bottle_glass.png (fractions of the picture, origin bottom left).
         private static readonly Vector2 BottleHollowMin = new Vector2(0.156f, 0.158f);
-        private static readonly Vector2 BottleHollowMax = new Vector2(0.83f, 0.70f);              // tall phones get a slightly bigger bottle
+        private static readonly Vector2 BottleHollowMax = new Vector2(0.83f, 0.70f);
 
         private readonly UiKit _kit;
         private readonly CanvasGroup _group;
@@ -179,15 +183,18 @@ namespace Hourglass.UI.Screens
             _playButton = play.transform;
 
             // ---- tab bar
-            Image tabBar = kit.Panel(root, UiStyle.PanelWarm, 0, "TabBar");
-            kit.TryFrame(tabBar, ArtIds.FrameTabBar, TabBarHeight);
-            _tabFramed = kit.Art(ArtIds.FrameBrass) != null;
-            RectTransform tabRect = tabBar.rectTransform;
+            RectTransform tabRect = UiKit.Rect("TabBar", root);
             tabRect.anchorMin = new Vector2(0f, 0f);
             tabRect.anchorMax = new Vector2(1f, 0f);
             tabRect.pivot = new Vector2(0.5f, 0f);
             tabRect.offsetMin = Vector2.zero;
             tabRect.offsetMax = new Vector2(0f, TabBarHeight);
+            // The painted plank has rounded corners at the bottom too; they run below the screen edge, so the backdrop
+            // never shows in the bottom corners and the plank reads as resting on the screen's edge.
+            Image tabBack = kit.Panel(tabRect, UiStyle.PanelWarm, 0, "Back");
+            bool tabBarFramed = kit.TryFrame(tabBack, ArtIds.FrameTabBar, TabBarHeight + TabBarBleed);
+            UiKit.Stretch(tabBack.rectTransform, 0f, 0f, 0f, tabBarFramed ? -TabBarBleed : 0f);
+            _tabFramed = kit.Art(ArtIds.FrameBrass) != null;
             string[] names = { "Shop", "Home", "Events" };
             IconKind[] icons = { IconKind.Cart, IconKind.Drop, IconKind.Star };
             string[] art = { ArtIds.TabShop, ArtIds.TabHome, ArtIds.TabEvents };
@@ -628,10 +635,10 @@ namespace Hourglass.UI.Screens
             RectTransform cell = UiKit.Rect("Tab" + label, bar);
             cell.anchorMin = new Vector2(index / 3f, 0f);
             cell.anchorMax = new Vector2((index + 1) / 3f, 1f);
-            cell.offsetMin = new Vector2(16f, 18f);
-            cell.offsetMax = new Vector2(-16f, -18f);
+            cell.offsetMin = new Vector2(16f, TabCellBottom);
+            cell.offsetMax = new Vector2(-16f, -TabCellTop);
             Image back = _kit.Panel(cell, UiStyle.Primary, 40, "Back");
-            _kit.TryFrame(back, ArtIds.FrameBrass, TabBarHeight - 36f);
+            _kit.TryFrame(back, ArtIds.FrameBrass, TabBarHeight - TabCellTop - TabCellBottom);
             UiKit.Stretch(back.rectTransform);
             var button = back.gameObject.AddComponent<Button>();
             button.targetGraphic = back;
@@ -642,12 +649,13 @@ namespace Hourglass.UI.Screens
             if (_kit.TryArt(image, art))
             {
                 _tabArt[index] = true;
-                UiKit.Place(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(116f, 116f));
+                // Icon and caption stack centred in the tab, with air under the plank's rim.
+                UiKit.Place(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(116f, 116f));
             }
 
             TextMeshProUGUI text = _kit.Text(back.transform, label, UiStyle.Small, UiStyle.Ink);
             text.fontStyle = FontStyles.Bold;
-            UiKit.Place(text.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 32f), new Vector2(300f, 50f));
+            UiKit.Place(text.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 30f), new Vector2(300f, 50f));
             _tabBacks[index] = back;
             _tabIcons[index] = image;
             _tabLabels[index] = text;

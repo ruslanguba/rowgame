@@ -1,8 +1,15 @@
-namespace Hourglass.UI.Kit
+using Hourglass.Gameplay.Visual;
+
+namespace Hourglass.Gameplay.Config
 {
-    /// <summary>Names of the UI illustrations (file names in Art/UI, ai/art/ORDER-01-ui.md), in one place.</summary>
+    /// <summary>
+    /// Names of the UI illustrations (file names in Art/UI, ai/art/ORDER-01-ui.md), in one place, next to the UiArt
+    /// asset that holds them, so content tests can check that every name is delivered.
+    /// </summary>
     public static class ArtIds
     {
+        private const string GlyphPrefix = "icon_";
+
         public const string TabShop = "tab_shop";
         public const string TabHome = "tab_home";
         public const string TabEvents = "tab_events";
@@ -65,5 +72,34 @@ namespace Hourglass.UI.Kit
         public const string QuestStars = "quest_stars";
         public const string QuestFill = "quest_fill";
         public const string QuestBooster = "quest_booster";
+
+        /// <summary>
+        /// A painted glyph from order 04 fills its square (a bare symbol); an illustration keeps wide margins inside
+        /// its square. Buttons size the two differently.
+        /// </summary>
+        public static bool IsGlyph(string id) => id != null && id.StartsWith(GlyphPrefix, System.StringComparison.Ordinal);
+
+        /// <summary>The painted picture that stands for a procedural icon kind; null keeps the procedural shape.</summary>
+        public static string ForIcon(IconKind kind)
+        {
+            switch (kind)
+            {
+                case IconKind.Undo: return BoosterUndo;
+                case IconKind.Plus: return IconPlus;
+                case IconKind.Bulb: return BoosterHint;
+                case IconKind.Flip: return QuestFlip;
+                case IconKind.Heart: return Heart;
+                case IconKind.Coin: return Coin;
+                case IconKind.Star: return Star;
+                case IconKind.Gear: return SettingsGear;
+                case IconKind.Play: return IconPlay;
+                case IconKind.Close: return IconClose;
+                case IconKind.Retry: return IconRetry;
+                case IconKind.Cart: return TabShop;
+                case IconKind.Drop: return TabHome;
+                case IconKind.Check: return IconCheck;
+                default: return null; // Lock (the painted token carries its own), Hand (the tutorial pointer)
+            }
+        }
     }
 }

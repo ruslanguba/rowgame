@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hourglass.Gameplay.Config;
 using Hourglass.Gameplay.Visual;
 using Hourglass.UI.Kit;
 using PrimeTween;
@@ -105,22 +106,6 @@ namespace Hourglass.UI.Screens
             UiKit.Show(_group, false, 0f);
         }
 
-        /// <summary>The painted picture for a header icon, when there is one.</summary>
-        private static string HeaderArt(IconKind kind)
-        {
-            switch (kind)
-            {
-                case IconKind.Star: return ArtIds.Star;
-                case IconKind.Coin: return ArtIds.Coin;
-                case IconKind.Heart: return ArtIds.Heart;
-                case IconKind.Gear: return ArtIds.SettingsGear;
-                case IconKind.Bulb: return ArtIds.BoosterHint;
-                case IconKind.Undo: return ArtIds.BoosterUndo;
-                case IconKind.Plus: return ArtIds.BoosterGlass;
-                default: return null;
-            }
-        }
-
         /// <param name="headerIcons">Icons in the header row (e.g. stars); null hides the row.</param>
         /// <param name="litIcons">How many header icons are lit; the rest are dimmed.</param>
         public void Open(string title, string body, IReadOnlyList<PopupAction> actions,
@@ -137,8 +122,15 @@ namespace Hourglass.UI.Screens
                 {
                     bool lit = i < litIcons;
                     Color color = lit ? headerColor ?? UiStyle.Gold : new Color(0.8f, 0.76f, 0.7f);
-                    Image icon = _kit.Icon(_header, headerIcons[i], color, i == 1 && headerIcons.Count == 3 ? 150f : 120f);
-                    if (_kit.TryArt(icon, HeaderArt(headerIcons[i])) && !lit)
+                    IconKind kind = headerIcons[i];
+                    Image icon = _kit.Icon(_header, kind, color, i == 1 && headerIcons.Count == 3 ? 150f : 120f);
+                    if (kind == IconKind.Plus)
+                    {
+                        _kit.TryArt(icon, ArtIds.BoosterGlass); // in a header "+" is the Extra Glass booster, not a glyph
+                    }
+
+                    bool painted = icon.sprite != _kit.Sprites.Icon(kind);
+                    if (painted && !lit)
                     {
                         icon.color = new Color(0.45f, 0.42f, 0.4f, 0.8f); // an unearned star: the same picture, dimmed
                     }

@@ -1,4 +1,5 @@
 using System;
+using Hourglass.Gameplay.Config;
 using Hourglass.Gameplay.Visual;
 using Hourglass.Meta.Economy;
 using Hourglass.UI.Kit;

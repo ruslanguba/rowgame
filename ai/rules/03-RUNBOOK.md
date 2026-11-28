@@ -35,7 +35,7 @@ If any step can't run: `UNVERIFIED: <which step, why>`.
 ## 3b. UI art
 - Order: `ai/art/ORDER-01-ui.md` (list) and `ai/art/ORDER-01-chatgpt.md` (one paste for ChatGPT). Downloads go to `ai/tmp/art_inbox/` under any names.
 - The agent looks at every image, writes a mapping (`{"file.png": {"name": ..., "size": ...}}`, sheets as `{"sheet": [4 names]}`), then runs `python -I tools/art/process_ui_art.py <mapping.json> ai/tmp/art_inbox sortgame/Assets/_Project/Art/UI`.
-- In Unity: `Hourglass > Art > Import UI Art` (sprite settings, `UiArt.asset`, config). Names live in `UI/Kit/ArtIds.cs`; `UiKit.TryArt` puts an illustration on an icon and keeps the procedural one when it is missing.
+- In Unity: `Hourglass > Art > Import UI Art` (sprite settings, `UiArt.asset`, config). Names live in `Gameplay/Config/ArtIds.cs` (with `ForIcon`, the picture for each procedural icon kind; `ArtIdsTests` checks every name is delivered); `UiKit.TryArt` puts an illustration on an icon and keeps the procedural one when it is missing.
 
 ## 4. Levels and solver
 - **Level of the Day pool:** rows in `Editor/DailyCurve.cs`; `Hourglass > Levels > Generate Daily Levels` writes `Levels/DailyCatalog.asset`, stores solutions and assigns it to the config (about 80 s). `DailyLevelsTests` gates it.

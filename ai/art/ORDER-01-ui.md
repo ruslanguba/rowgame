@@ -80,4 +80,4 @@ Add to the end of every prompt: **"transparent background"** (or **"on a flat pu
 ## Later orders
 - `ORDER-02-chatgpt.md`: painted frames (tile, pill, tab bar, active tab).
 - `ORDER-03-chatgpt.md`: the rest of the kit (cards, popup window, buttons, bars, badge, level tokens, calendar tag).
-- `ORDER-04-chatgpt.md`: small button glyphs (play, close, retry, plus, check, watch-an-ad). `UiKit.ArtFor` maps each procedural icon kind to its picture, so a delivered glyph replaces its placeholder everywhere at once.
+- `ORDER-04-chatgpt.md`: small button glyphs (play, close, retry, plus, check, watch-an-ad). `ArtIds.ForIcon` maps each procedural icon kind to its picture, so a delivered glyph replaces its placeholder everywhere at once.

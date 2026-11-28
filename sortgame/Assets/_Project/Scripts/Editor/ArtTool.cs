@@ -55,6 +55,9 @@ namespace Hourglass.EditorTools
                 return;
             }
 
+            // Files copied in by process_ui_art.py have no importer until the database sees them; without this they
+            // would be skipped below without a word.
+            AssetDatabase.Refresh();
             var sprites = new List<Sprite>();
             Color tail = Color.clear;
             foreach (string file in Directory.GetFiles(UiFolder, "*.png"))
@@ -62,6 +65,7 @@ namespace Hourglass.EditorTools
                 string path = file.Replace('\\', '/');
                 if (AssetImporter.GetAtPath(path) is not TextureImporter importer)
                 {
+                    Debug.LogWarning($"[ArtTool] {path} has no texture importer; skipped.");
                     continue;
                 }
 

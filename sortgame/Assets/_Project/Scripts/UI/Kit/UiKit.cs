@@ -132,6 +132,14 @@ namespace Hourglass.UI.Kit
         }
 
         private const string BevelName = "Bevel";
+        private const int CapAir = 6;                  // air between a painted frame's cap and the row inside it
+        private const float AutoSizeFloor = 0.6f;      // a label may shrink to this share of its size to fit
+        private const float IllustrationShare = 0.8f;  // painted illustration in a button, share of its height
+        private const float GlyphShare = 0.62f;        // painted glyph alone in a button
+        private const float GlyphWithLabelShare = 0.55f; // painted glyph next to a label: about the text's height
+        private const float SocketOverhang = 24f;      // a counter's socket is this much taller than the pill
+        private const float SocketIconShare = 0.92f;   // the picture inside the socket
+        private const float BareCounterIconShare = 1.4f; // without a socket the picture overhangs the plain pill
 
         /// <summary>
         /// Dresses a panel or button background in a painted 9-sliced frame (<see cref="ArtIds"/>) when it was delivered:
@@ -152,20 +160,17 @@ namespace Hourglass.UI.Kit
             image.color = Color.white;
             image.pixelsPerUnitMultiplier = sprite.rect.height / Mathf.Max(1f, height);
             StripDepth(image);
-            if (sprite.border.x > 0f)
-            {
-                FitRow(image, Mathf.RoundToInt(sprite.border.x / image.pixelsPerUnitMultiplier) + 6);
-            }
-
+            FitToFrame(image);
             return true;
         }
 
-        /// <summary>Makes a panel or button background invisible (its content stays): counters standing on a plank.</summary>
-        public void Bare(Image image)
+        /// <summary>Keeps a framed button's row off the painted caps (no-op for an image without a row yet).</summary>
+        private static void FitToFrame(Image image)
         {
-            image.color = new Color(1f, 1f, 1f, 0f);
-            StripDepth(image);
-            FitRow(image, 10);
+            if (image.sprite != null && image.sprite.border.x > 0f)
+            {
+                FitRow(image, Mathf.RoundToInt(image.sprite.border.x / image.pixelsPerUnitMultiplier) + CapAir);
+            }
         }
 
         /// <summary>A dark-brown outline that keeps light text readable on painted wood, enamel and busy art.</summary>
@@ -190,8 +195,8 @@ namespace Hourglass.UI.Kit
         }
 
         /// <summary>
-        /// A button's row (icon + label) sits between the given side margins (a painted frame's scaled caps, or a small
-        /// margin for a bare counter); the label gets the room that is left and shrinks its text to fit.
+        /// A button's row (icon + label) sits between the given side margins (a painted frame's scaled caps); the row
+        /// gives the label its words' width, at most the room left, and a long label shrinks its text to fit.
         /// </summary>
         private static void FitRow(Image image, int side)
         {
@@ -209,35 +214,11 @@ namespace Hourglass.UI.Kit
                 return;
             }
 
-            // The row sets the label's width (its words, at most the room left); a long label shrinks its text.
             if (!label.enableAutoSizing)
             {
                 label.enableAutoSizing = true;
                 label.fontSizeMax = label.fontSize;
-                label.fontSizeMin = Mathf.Round(label.fontSize * 0.6f);
-            }
-        }
-
-        /// <summary>The painted picture that stands for a procedural icon kind; null keeps the procedural shape.</summary>
-        public static string ArtFor(IconKind kind)
-        {
-            switch (kind)
-            {
-                case IconKind.Undo: return ArtIds.BoosterUndo;
-                case IconKind.Plus: return ArtIds.IconPlus;
-                case IconKind.Bulb: return ArtIds.BoosterHint;
-                case IconKind.Flip: return ArtIds.QuestFlip;
-                case IconKind.Heart: return ArtIds.Heart;
-                case IconKind.Coin: return ArtIds.Coin;
-                case IconKind.Star: return ArtIds.Star;
-                case IconKind.Gear: return ArtIds.SettingsGear;
-                case IconKind.Play: return ArtIds.IconPlay;
-                case IconKind.Close: return ArtIds.IconClose;
-                case IconKind.Retry: return ArtIds.IconRetry;
-                case IconKind.Cart: return ArtIds.TabShop;
-                case IconKind.Drop: return ArtIds.TabHome;
-                case IconKind.Check: return ArtIds.IconCheck;
-                default: return null; // Lock (the painted token carries its own), Hand (the tutorial pointer)
+                label.fontSizeMin = Mathf.Round(label.fontSize * AutoSizeFloor);
             }
         }
 
@@ -270,7 +251,7 @@ namespace Hourglass.UI.Kit
                 AddDepth(pill, 34);
             }
 
-            float socketSize = size.y + 24f;
+            float socketSize = size.y + SocketOverhang;
             Sprite node = Art(ArtIds.Node);
             if (node != null)
             {
@@ -284,7 +265,7 @@ namespace Hourglass.UI.Kit
                 shadow.effectDistance = new Vector2(0f, -5f);
             }
 
-            float iconSize = node != null ? socketSize * 0.92f : size.y * 1.4f;
+            float iconSize = node != null ? socketSize * SocketIconShare : size.y * BareCounterIconShare;
             Image icon = Icon(pill.transform, fallback, textColor, iconSize);
             TryArt(icon, art);
             Place(icon.rectTransform, new Vector2(0f, 0.5f), node != null ? new Vector2(0f, 2f) : new Vector2(14f, 2f), new Vector2(iconSize, iconSize));
@@ -315,7 +296,7 @@ namespace Hourglass.UI.Kit
             image.sprite = _sprites.Icon(kind);
             image.color = color;
             image.raycastTarget = false;
-            TryArt(image, ArtFor(kind)); // one painted picture per icon kind, everywhere, when it was delivered
+            TryArt(image, ArtIds.ForIcon(kind)); // one painted picture per icon kind, everywhere, when it was delivered
             return image;
         }
 
@@ -373,8 +354,8 @@ namespace Hourglass.UI.Kit
                 {
                     // A painted illustration keeps wide margins inside its square: give it more room than a bare shape.
                     // A painted glyph (order 04) fills its square: next to a label it stays about the text's height.
-                    bool glyph = iconImage.sprite.name.StartsWith("icon_", System.StringComparison.Ordinal);
-                    float share = !glyph ? 0.8f : string.IsNullOrEmpty(label) ? 0.62f : 0.55f;
+                    float share = !ArtIds.IsGlyph(iconImage.sprite.name) ? IllustrationShare
+                        : string.IsNullOrEmpty(label) ? GlyphShare : GlyphWithLabelShare;
                     iconImage.rectTransform.sizeDelta = Vector2.one * size.y * share;
                 }
 
@@ -391,9 +372,15 @@ namespace Hourglass.UI.Kit
                 {
                     Outline(text);
                 }
-                // The row drives the label's width from its words, so the icon and the label centre as one group
-                // (not a lone icon on the left and the text centred in the rest), also after the text changes.
-                text.rectTransform.sizeDelta = new Vector2(size.x - (icon.HasValue ? size.y : 0f) - 40f, size.y);
+                // Only the height is set here: the row drives the width from the words, so the icon and the label
+                // centre as one group (not a lone icon on the left and the text centred in the rest), also after the
+                // text changes.
+                text.rectTransform.sizeDelta = new Vector2(0f, size.y);
+            }
+
+            if (painted)
+            {
+                FitToFrame(background); // now that the row and the label exist: padding off the caps, auto-size
             }
 
             Transform t = background.transform;

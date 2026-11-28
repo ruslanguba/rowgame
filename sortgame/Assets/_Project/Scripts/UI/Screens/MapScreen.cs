@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Hourglass.Gameplay.Config;
 using Hourglass.Gameplay.Visual;
 using Hourglass.Meta.Progress;
 using Hourglass.UI.Kit;
@@ -113,6 +114,7 @@ namespace Hourglass.UI.Screens
             _stars.text = $"{progress.TotalStars} stars";
             int current = progress.HighestUnlocked;
             _play.text = $"Level {current + 1}";
+            bool paintedStar = _kit.Art(ArtIds.Star) != null;
             for (int i = 0; i < _nodes.Count; i++)
             {
                 Node node = _nodes[i];
@@ -130,7 +132,6 @@ namespace Hourglass.UI.Screens
                 for (int s = 0; s < node.Stars.Length; s++)
                 {
                     node.Stars[s].gameObject.SetActive(unlocked && i != current || stars > 0);
-                    bool paintedStar = _kit.Art(ArtIds.Star) != null;
                     node.Stars[s].color = s < stars ? (paintedStar ? Color.white : UiStyle.Gold) : new Color(1f, 1f, 1f, paintedStar ? 0.3f : 0.25f);
                 }
 
