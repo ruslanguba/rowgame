@@ -9,8 +9,8 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 | In progress | — |
 | Last closed steps | Order 04 glyphs wired in (play, close, retry, plus, check, ad; glyph sizing in buttons, the painted check as its own badge); 183/183 tests; 2026-11-28. Hub readability pass (counters with the picture in a wooden socket, icon + label centred in buttons, green main buttons, card text centred, opaque Levels overlay, painted HUD badges, product pictures in the shop popup); 2026-11-28. M12.7 painted UI kit; 2026-11-28 |
 | Blockers | Push and Pages are the user's (AGENTS.md rule 4). M8.1 and M9.3 need a human. |
-| HEAD | `main` = `fdf5157` (latest UI fixes on entry); `gh-pages` = `7bf734c` (build of `834a2f8`, no hub yet); local, unpushed. |
-| Left uncommitted | Everything since `fdf5157`: the icon-art mapping, the readability pass, the order 04 glyphs (`Art/UI/icon_*.png` + meta, `UiArt.asset`), C# in `UI/` (`UiKit`, `ArtIds`, `HubScreen`, `HudView`, `MapScreen`, `PopupView`, `GameFlow`), `ai/art/ORDER-01-ui.md`, untracked `ai/art/ORDER-04-chatgpt.md`, `ai/plan/STATUS.md`, `ai/plan/LOG.md`. No commit requested. |
+| HEAD | `main` = `0c0c5e8` (painted glyphs, readable counters, centred labels); `gh-pages` = `7bf734c` (build of `834a2f8`, no hub yet); local, unpushed. |
+| Left uncommitted | Nothing tracked; glyph sources and receipts stay in ignored `ai/tmp/`. |
 | Session | 2026-11-28, Claude Code; readability pass over every panel, order 04 glyphs wired in. |
 
 ## How to continue
