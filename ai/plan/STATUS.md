@@ -6,7 +6,7 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 
 | Field | Value |
 |---|---|
-| Last closed steps | Even HUD (two rows: exit / title / restart, then the counters centred), exit as the close glyph, booster pictures inside their frames; larger buttons and icons everywhere; painted tutorial hand (order 05 v2); 197/197; WebGL rebuilt and published; 2026-11-29. Phone readability pass; mobile web pass; Sand Season; juice; 2026-11-29 |
+| Last closed steps | Level map stars bigger and hugging the token (66 px arc, rows 250 apart); 2026-11-29. Even HUD (two rows: exit / title / restart, then the counters centred), exit as the close glyph, booster pictures inside their frames; larger buttons and icons everywhere; painted tutorial hand (order 05 v2); 197/197; WebGL rebuilt and published; 2026-11-29. Phone readability pass; mobile web pass; Sand Season; juice; 2026-11-29 |
 | HEAD | `main` = the HUD-layout commit, pushed; `gh-pages` = the build of it, pushed and served at https://ruslanguba.github.io/rowgame/. |
 | Left uncommitted | Nothing tracked. |
 | Session | 2026-11-29, Codex; order 05 v2 pose correction and delivery. Prior game work: Claude Code, M12 close and polish. |

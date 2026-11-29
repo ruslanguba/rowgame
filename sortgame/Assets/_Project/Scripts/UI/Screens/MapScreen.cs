@@ -18,7 +18,11 @@ namespace Hourglass.UI.Screens
     public sealed class MapScreen
     {
         private const float NodeSize = 150f;
-        private const float RowStep = 210f;
+        private const float RowStep = 250f;       // a node, its stars and air before the next row
+        private const float StarSize = 66f;
+        private const float StarStep = 60f;
+        private const float StarSink = 8f;        // the stars sit on the token's lower rim, not below it
+        private const float StarArc = 12f;        // the outer stars rise, following the round token
         private const int Columns = 4;
 
         private readonly UiKit _kit;
@@ -170,7 +174,7 @@ namespace Hourglass.UI.Screens
             RectTransform root = UiKit.Rect("Level" + (index + 1), _content);
             root.anchorMin = new Vector2(0.5f, 1f);
             root.anchorMax = new Vector2(0.5f, 1f);
-            root.sizeDelta = new Vector2(NodeSize, NodeSize + 50f);
+            root.sizeDelta = new Vector2(NodeSize + 40f, NodeSize + StarSize * 0.5f);
             float x = (col - (Columns - 1) * 0.5f) * 230f + (row % 2 == 0 ? -20f : 20f);
             root.anchoredPosition = new Vector2(x, -100f - row * RowStep);
 
@@ -195,8 +199,10 @@ namespace Hourglass.UI.Screens
             var stars = new Image[ProgressService.MaxStars];
             for (int s = 0; s < stars.Length; s++)
             {
-                stars[s] = _kit.Icon(root, IconKind.Star, UiStyle.Gold, 44f);
-                UiKit.Place(stars[s].rectTransform, new Vector2(0.5f, 0f), new Vector2((s - 1) * 44f, -6f), new Vector2(44f, 44f));
+                // An arc of three big stars hugging the token's lower rim, clear of the next row.
+                stars[s] = _kit.Icon(root, IconKind.Star, UiStyle.Gold, StarSize);
+                float y = StarSize * 0.5f - StarSink + (s == 1 ? 0f : StarArc);
+                UiKit.Place(stars[s].rectTransform, new Vector2(0.5f, 0f), new Vector2((s - 1) * StarStep, y), new Vector2(StarSize, StarSize));
             }
 
             return new Node(root, disc, button, label, lockIcon, stars);
