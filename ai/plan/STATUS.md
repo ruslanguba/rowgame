@@ -6,9 +6,9 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 
 | Field | Value |
 |---|---|
-| Last closed steps | Mobile web pass: styled loading screen, safe area, rotate notice, pixel ratio capped at 2, fps in the DEV panel; WebGL build checked at phone and desktop sizes, `gh-pages` = `139787f`; 197/197 tests; 2026-11-29. Sand Season (spec 10); juice (D23); 2026-11-29. **M12 closed**; 2026-11-28 |
-| HEAD | `main` = `941112d` = `origin/main`; `gh-pages` = `139787f` = `origin/gh-pages`, published by GitHub Pages at https://ruslanguba.github.io/rowgame/. |
-| Left uncommitted | STATUS and LOG after the publish. |
+| Last closed steps | Phone readability pass from playing the live build: larger text (Body 48, Small 38, floor 30), warm level backdrop, painted tutorial tip, DEV moved into Settings, no dead buttons, the season's next tier highlighted; 197/197; WebGL rebuilt, local `gh-pages` = `3237b6b`; 2026-11-29. Mobile web pass, published on Pages; Sand Season; juice; 2026-11-29 |
+| HEAD | `main` = the readability-pass commit, pushed; `gh-pages` = `3237b6b` (build with the readability pass), pushed and served at https://ruslanguba.github.io/rowgame/. |
+| Left uncommitted | Nothing tracked. |
 | Session | 2026-11-28/29, Claude Code; M12 close, then the juice pass. |
 
 ## How to continue

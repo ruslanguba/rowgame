@@ -72,7 +72,7 @@ namespace Hourglass.UI.Screens
             _text = kit.Text(_rect, "", UiStyle.Body, UiStyle.Paper);
             _text.enableAutoSizing = true;
             _text.fontSizeMax = UiStyle.Body;
-            _text.fontSizeMin = 24f;
+            _text.fontSizeMin = UiStyle.Tiny;
             kit.Outline(_text);
             UiKit.Stretch(_text.rectTransform, framed ? 70f : 24f, framed ? 70f : 24f);
             _group.alpha = 0f;
@@ -106,10 +106,20 @@ namespace Hourglass.UI.Screens
             _hand = hand.rectTransform;
             _hand.anchorMin = _hand.anchorMax = Vector2.zero;
             _hand.pivot = new Vector2(0.4f, 0.95f);
+            // The tip sits on the painted walnut pill of the kit, its text outlined like the rest of the painted UI.
             Image hintBack = kit.Panel(_root, UiStyle.PanelDark, 40, "HintBack");
-            UiKit.Place(hintBack.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -430f), new Vector2(900f, 110f));
+            UiKit.Place(hintBack.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -430f), new Vector2(940f, 116f));
+            bool framed = kit.TryFrame(hintBack, ArtIds.FramePill, 116f);
             _hint = kit.Text(hintBack.transform, "", UiStyle.Body, UiStyle.Paper);
-            UiKit.Stretch(_hint.rectTransform, 20f, 20f);
+            _hint.fontStyle = FontStyles.Bold;
+            _hint.enableAutoSizing = true;
+            _hint.fontSizeMax = UiStyle.Body;
+            _hint.fontSizeMin = UiStyle.Tiny;
+            if (framed)
+            {
+                kit.Outline(_hint);
+            }
+            UiKit.Stretch(_hint.rectTransform, framed ? 70f : 20f, framed ? 70f : 20f, 8f, 8f);
             Hide();
         }
 

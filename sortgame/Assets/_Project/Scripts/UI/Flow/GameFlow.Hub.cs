@@ -374,7 +374,7 @@ namespace Hourglass.UI.Flow
                 {
                     Title = "Starter Pack",
                     Art = ArtIds.StarterPack,
-                    LiveBody = () => $"{StarterOffer.Contents}\nEnds in {UiKit.FormatTime(starter.Remaining)}",
+                    LiveBody = () => $"{StarterOffer.Contents.Coins} coins and {StarterOffer.Contents.Undo + StarterOffer.Contents.ExtraGlass + StarterOffer.Contents.Hint} boosters\nEnds in {UiKit.FormatTime(starter.Remaining)}", // two lines; the popup lists it all
                     Icon = IconKind.Cart,
                     Tint = UiStyle.Accent,
                     ActionLabel = PriceOf(IapProducts.StarterPack),
@@ -393,9 +393,8 @@ namespace Hourglass.UI.Flow
                 LiveBody = () => gifts.GiftReady ? $"{FreeGifts.GiftCoins} coins, ready!" : $"{FreeGifts.GiftCoins} coins in {UiKit.FormatTime(gifts.UntilGift)}",
                 Icon = IconKind.Star,
                 Tint = UiStyle.Secondary,
-                ActionLabel = "Claim",
+                ActionLabel = gifts.GiftReady ? "Claim" : null, // no dead button: the timer in the text says when
                 ActionColor = UiStyle.Secondary,
-                ActionEnabled = gifts.GiftReady,
                 OnAction = ClaimGift,
                 Highlight = gifts.GiftReady
             });
@@ -406,10 +405,10 @@ namespace Hourglass.UI.Flow
                 Body = gifts.AdCoinsReady ? $"{FreeGifts.AdCoins} coins, once a day" : "Come back tomorrow",
                 Icon = IconKind.Play,
                 Tint = UiStyle.AdBlue,
-                ActionLabel = "Watch",
+                ActionLabel = gifts.AdCoinsReady && _ads.IsRewardedReady ? "Watch" : null,
                 ActionIcon = IconKind.Play,
                 ActionColor = UiStyle.AdBlue,
-                ActionEnabled = gifts.AdCoinsReady && _ads.IsRewardedReady,
+                Completed = !gifts.AdCoinsReady, // taken today: the check, not a grey button
                 OnAction = WatchForCoins
             });
 
@@ -424,8 +423,7 @@ namespace Hourglass.UI.Flow
                 Tint = UiStyle.Gold,
                 Progress = jar.Coins / (float)SandJar.Capacity,
                 ProgressLabel = $"{jar.Coins} / {SandJar.Capacity}",
-                ActionLabel = PriceOf(IapProducts.SandJar),
-                ActionEnabled = jar.CanBreak,
+                ActionLabel = jar.CanBreak ? PriceOf(IapProducts.SandJar) : null, // the bar shows how far it is
                 OnAction = () => BuyProduct(IapProducts.SandJar, "shop"),
                 Highlight = jar.CanBreak
             });
@@ -742,10 +740,9 @@ namespace Hourglass.UI.Flow
                     Tint = claimed ? UiStyle.MutedWarm : UiStyle.Secondary,
                     Progress = quests.Progress(slot) / (float)quest.Target,
                     ProgressLabel = $"{quests.Progress(slot)} / {quest.Target}",
-                    ActionLabel = claimed ? "Done" : "Claim",
+                    ActionLabel = done && !claimed ? "Claim" : null, // unfinished quests show their bar, not a grey button
                     Completed = claimed,
                     ActionColor = UiStyle.Secondary,
-                    ActionEnabled = done && !claimed,
                     OnAction = () => ClaimQuest(captured),
                     Highlight = done && !claimed
                 });
@@ -759,9 +756,8 @@ namespace Hourglass.UI.Flow
                 Body = quests.BonusClaimed ? "Bonus taken. New quests tomorrow." : $"Bonus: {DailyQuests.AllDoneBonus} coins",
                 Icon = IconKind.Star,
                 Tint = UiStyle.Gold,
-                ActionLabel = quests.BonusClaimed ? "Done" : "Claim",
+                ActionLabel = bonusReady ? "Claim" : null,
                 Completed = quests.BonusClaimed,
-                ActionEnabled = bonusReady,
                 OnAction = ClaimQuestBonus,
                 Highlight = bonusReady
             });

@@ -90,8 +90,8 @@ namespace Hourglass.Gameplay.Config
             new Color(0.20f, 0.78f, 0.92f), // 13 aqua water
             new Color(0.48f, 0.42f, 0.98f)  // 14 indigo water
         };
-        [SerializeField] private Color _backgroundTop = new Color(0.20f, 0.17f, 0.36f);
-        [SerializeField] private Color _backgroundBottom = new Color(0.93f, 0.55f, 0.42f);
+        [SerializeField] private Color _backgroundTop = new Color(0.22f, 0.12f, 0.07f);   // walnut, like the hub
+        [SerializeField] private Color _backgroundBottom = new Color(0.72f, 0.40f, 0.22f); // warm amber glow
         [SerializeField, Tooltip("Source font with Latin and Cyrillic glyphs; a dynamic TMP font asset is built from it.")]
         private Font _font;
         [SerializeField, Tooltip("Material for particles (Sprites/Default) so the shader is included in builds.")]

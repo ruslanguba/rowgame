@@ -26,9 +26,7 @@ namespace Hourglass.UI.Screens
         public DebugPanelView(UiKit kit, Transform canvas)
         {
             _kit = kit;
-            Button tab = kit.Button(canvas, "DEV", new Color(0f, 0f, 0f, 0.35f), new Vector2(110f, 60f), Toggle, null, UiStyle.Small, UiStyle.Paper);
-            UiKit.Place(tab.GetComponent<RectTransform>(), new Vector2(0.5f, 1f), new Vector2(0f, -32f), new Vector2(110f, 60f));
-
+            // No button on the game screens: the panel opens from Settings ("Developer panel") or with the backquote key.
             RectTransform root = UiKit.Stretch(UiKit.Rect("DebugPanel", canvas));
             _group = UiKit.Group(root);
             kit.Fill(root, new Color(0.04f, 0.03f, 0.08f, 0.94f), "Back");

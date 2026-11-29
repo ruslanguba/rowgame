@@ -155,6 +155,8 @@ namespace Hourglass.UI.Screens
                 {
                     StopPulse(row.Free);
                     StopPulse(row.Golden);
+                    Tween.StopAll(onTarget: row.Token.transform);
+                    row.Token.transform.localScale = Vector3.one;
                 }
             }
         }
@@ -180,11 +182,19 @@ namespace Hourglass.UI.Screens
             {
                 Row row = _rows[i];
                 bool isReached = i < tier;
+                bool isNext = i == tier && !pass.IsComplete; // the tier being filled reads as the goal, not as locked
                 row.Token.color = Color.white;
-                _kit.TryArt(row.Token, isReached ? ArtIds.Node : ArtIds.NodeLocked);
-                row.Number.gameObject.SetActive(isReached || _kit.Art(ArtIds.NodeLocked) == null);
-                ShowCell(row.Free, isReached, pass.IsClaimed(i, false), true, pass.CanClaim(i, false));
-                ShowCell(row.Golden, isReached, pass.IsClaimed(i, true), golden, pass.CanClaim(i, true));
+                _kit.TryArt(row.Token, isReached || isNext ? ArtIds.Node : ArtIds.NodeLocked);
+                row.Number.gameObject.SetActive(isReached || isNext || _kit.Art(ArtIds.NodeLocked) == null);
+                Tween.StopAll(onTarget: row.Token.transform);
+                row.Token.transform.localScale = Vector3.one;
+                if (isNext)
+                {
+                    Tween.Scale(row.Token.transform, Vector3.one * 1.1f, 0.6f, Ease.InOutSine, cycles: -1, cycleMode: CycleMode.Yoyo);
+                }
+
+                ShowCell(row.Free, isReached || isNext, pass.IsClaimed(i, false), true, pass.CanClaim(i, false));
+                ShowCell(row.Golden, isReached || isNext, pass.IsClaimed(i, true), golden, pass.CanClaim(i, true));
             }
 
             if (scroll)
@@ -291,7 +301,7 @@ namespace Hourglass.UI.Screens
             amount.textWrappingMode = TextWrappingModes.NoWrap;
             amount.enableAutoSizing = true;
             amount.fontSizeMax = UiStyle.Body * 0.9f;
-            amount.fontSizeMin = 24f;
+            amount.fontSizeMin = UiStyle.Tiny;
             // The text column runs from just right of the picture to the cell's right rim (clear of the padlock corner).
             UiKit.Place(amount.rectTransform, new Vector2(0f, 0.5f), new Vector2(TextLeft + TextWidth * 0.5f, string.IsNullOrEmpty(extra) ? 0f : 18f),
                 new Vector2(TextWidth, 56f));
@@ -301,7 +311,7 @@ namespace Hourglass.UI.Screens
                 more.textWrappingMode = TextWrappingModes.NoWrap;
                 more.enableAutoSizing = true;
                 more.fontSizeMax = more.fontSize;
-                more.fontSizeMin = 18f;
+                more.fontSizeMin = UiStyle.Tiny - 6f;
                 UiKit.Place(more.rectTransform, new Vector2(0f, 0.5f), new Vector2(TextLeft + TextWidth * 0.5f, -26f), new Vector2(TextWidth, 40f));
             }
 

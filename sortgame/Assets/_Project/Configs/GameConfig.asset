@@ -50,8 +50,8 @@ MonoBehaviour:
   - {r: 0.66, g: 0.74, b: 0.22, a: 1}
   - {r: 0.2, g: 0.78, b: 0.92, a: 1}
   - {r: 0.48, g: 0.42, b: 0.98, a: 1}
-  _backgroundTop: {r: 0.2, g: 0.17, b: 0.36, a: 1}
-  _backgroundBottom: {r: 0.93, g: 0.55, b: 0.42, a: 1}
+  _backgroundTop: {r: 0.22, g: 0.12, b: 0.07, a: 1}
+  _backgroundBottom: {r: 0.72, g: 0.4, b: 0.22, a: 1}
   _font: {fileID: 12800000, guid: e3265ab4bf004d28a9537516768c1c75, type: 3}
   _particleMaterial: {fileID: 2100000, guid: 98e9b62d3f1e8174c823a096cbbbbf74, type: 2}
   _sandMaterial: {fileID: 2100000, guid: 3b34e811308120a4491eeb1bcbade47a, type: 2}

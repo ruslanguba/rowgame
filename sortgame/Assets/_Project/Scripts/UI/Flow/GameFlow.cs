@@ -22,6 +22,7 @@ using Hourglass.UI.Kit;
 using Hourglass.UI.Screens;
 using PrimeTween;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using VContainer.Unity;
@@ -135,6 +136,11 @@ namespace Hourglass.UI.Flow
         public void Tick()
         {
             CountFrame();
+            if (Keyboard.current != null && Keyboard.current.backquoteKey.wasPressedThisFrame)
+            {
+                _ui.Debug.Toggle(); // the developer panel on desktop, also inside a level
+            }
+
             if (Screen.width != _screenSize.x || Screen.height != _screenSize.y)
             {
                 FitCameraAndBoard();
@@ -1052,7 +1058,8 @@ namespace Hourglass.UI.Flow
 
             if (_presenter.Selected == next.From)
             {
-                _ui.Tutorial.Show("Pour onto the same colour", glasses[next.To].transform.position, _camera);
+                string tip = _session.Board.IsEmpty(next.To) ? "Pour into the empty glass" : "Pour onto the same colour";
+                _ui.Tutorial.Show(tip, glasses[next.To].transform.position, _camera);
             }
             else
             {
@@ -1123,6 +1130,11 @@ namespace Hourglass.UI.Flow
                 {
                     OnSoundToggle();
                     OnSettingsClicked();
+                }),
+                new PopupAction("Developer panel", UiStyle.AdBlue, () =>
+                {
+                    _ui.Popup.Close();
+                    _ui.Debug.Toggle();
                 }),
                 new PopupAction("Close", UiStyle.Muted, () => _ui.Popup.Close())
             }, new[] { IconKind.Gear }, 1);
@@ -1231,7 +1243,7 @@ namespace Hourglass.UI.Flow
             _vignette = new GameObject("Vignette").AddComponent<SpriteRenderer>();
             _vignette.sprite = _sprites.Vignette;
             _vignette.sortingOrder = -98;
-            _vignette.color = new Color(0.10f, 0.04f, 0.12f, 0.55f);
+            _vignette.color = new Color(0.12f, 0.05f, 0.02f, 0.55f); // warm walnut edges, matching the hub
             _vignette.transform.position = new Vector3(0f, 0f, 4.8f);
         }
 

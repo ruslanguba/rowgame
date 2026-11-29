@@ -38,10 +38,15 @@ namespace Hourglass.UI.Kit
         public static readonly Color AdBlue = new Color(0.33f, 0.58f, 0.98f);
         public static readonly Color Gold = new Color(1f, 0.82f, 0.30f);
 
-        public const float Title = 76f;
-        public const float Heading = 56f;
-        public const float Body = 42f;
-        public const float Small = 32f;
+        // Sized for a 375 pt phone, where one reference pixel of the 1080-wide canvas is about 0.35 pt:
+        // Small 38 is about 13 pt, Body 48 about 17 pt (larger than desktop habits would pick, on purpose).
+        public const float Title = 84f;
+        public const float Heading = 64f;
+        public const float Body = 48f;
+        public const float Small = 38f;
+
+        /// <summary>The smallest a label may shrink to (about 10 pt on a phone).</summary>
+        public const float Tiny = 30f;
     }
 
     /// <summary>
@@ -275,7 +280,7 @@ namespace Hourglass.UI.Kit
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.enableAutoSizing = true;
             label.fontSizeMax = UiStyle.Body;
-            label.fontSizeMin = 24f;
+            label.fontSizeMin = UiStyle.Tiny;
             Outline(label);
             float cap = size.y * 0.5f + 8f; // the pill's brass cap is about half its height wide, plus air
             Stretch(label.rectTransform, node != null ? socketSize * 0.5f + 8f : iconSize * 0.62f, rightRoom > 0f ? rightRoom : cap, 6f, 6f);

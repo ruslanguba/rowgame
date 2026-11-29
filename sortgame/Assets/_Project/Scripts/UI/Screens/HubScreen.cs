@@ -537,7 +537,7 @@ namespace Hourglass.UI.Screens
             title.textWrappingMode = TextWrappingModes.NoWrap;
             title.enableAutoSizing = true; // long quest names shrink rather than end in "..."
             title.fontSizeMax = UiStyle.Body;
-            title.fontSizeMin = 28f;
+            title.fontSizeMin = UiStyle.Tiny + 4f;
 
             string bodyText = card.LiveBody != null ? card.LiveBody() : card.Body ?? "";
             TextMeshProUGUI body = _kit.Text(column, bodyText, UiStyle.Small, UiStyle.InkSoft, TextAlignmentOptions.TopLeft, "Body");
@@ -568,7 +568,7 @@ namespace Hourglass.UI.Screens
                 bar.gameObject.SetActive(card.Progress > 0f);
                 if (!string.IsNullOrEmpty(card.ProgressLabel))
                 {
-                    TextMeshProUGUI label = _kit.Text(trackRect, card.ProgressLabel, 26f, paintedBar ? UiStyle.Paper : UiStyle.Ink);
+                    TextMeshProUGUI label = _kit.Text(trackRect, card.ProgressLabel, UiStyle.Tiny, paintedBar ? UiStyle.Paper : UiStyle.Ink);
                     if (paintedBar)
                     {
                         _kit.Outline(label);
@@ -594,7 +594,7 @@ namespace Hourglass.UI.Screens
             else if (hasAction)
             {
                 Button action = _kit.Button(rect, card.ActionLabel, card.ActionEnabled ? card.ActionColor : UiStyle.MutedWarm,
-                    new Vector2(280f, 110f), () => card.OnAction?.Invoke(), card.ActionIcon, 36f,
+                    new Vector2(280f, 110f), () => card.OnAction?.Invoke(), card.ActionIcon, UiStyle.Small + 2f,
                     art: card.ActionIcon == IconKind.Coin ? ArtIds.Coin : null);
                 UiKit.LabelOf(action).fontStyle = FontStyles.Bold; // the action reads first on the card
                 action.interactable = card.ActionEnabled;
@@ -656,10 +656,13 @@ namespace Hourglass.UI.Screens
                 }
 
                 Color ink = paintedTile || tile.State != HubTileState.Done ? UiStyle.Ink : UiStyle.Paper;
-                TextMeshProUGUI top1 = _kit.Text(cell.transform, tile.Top, 26f, ink);
+                TextMeshProUGUI top1 = _kit.Text(cell.transform, tile.Top, UiStyle.Tiny, ink);
                 RectTransform topRect = UiKit.Stretch(top1.rectTransform, 4f, 4f, 8f, 80f);
                 topRect.name = "Top";
-                TextMeshProUGUI bottom = _kit.Text(cell.transform, tile.Bottom, 28f, ink);
+                TextMeshProUGUI bottom = _kit.Text(cell.transform, tile.Bottom, UiStyle.Small * 0.9f, ink);
+                bottom.enableAutoSizing = true; // "Chest" and "Glass" fit a seventh of the card
+                bottom.fontSizeMax = bottom.fontSize;
+                bottom.fontSizeMin = UiStyle.Tiny - 4f;
                 bottom.fontStyle = FontStyles.Bold;
                 UiKit.Stretch(bottom.rectTransform, 4f, 4f, 60f, 10f);
                 if (tile.State == HubTileState.Done)
@@ -822,12 +825,12 @@ namespace Hourglass.UI.Screens
                 captionParent = tag.transform;
             }
 
-            caption = _kit.Text(captionParent, label, framed ? 26f : 30f, UiStyle.Paper);
+            caption = _kit.Text(captionParent, label, UiStyle.Tiny + 2f, UiStyle.Paper);
             caption.fontStyle = FontStyles.Bold;
             caption.textWrappingMode = TextWrappingModes.NoWrap;
             caption.enableAutoSizing = true;
             caption.fontSizeMax = caption.fontSize;
-            caption.fontSizeMin = 18f;
+            caption.fontSizeMin = UiStyle.Tiny - 6f;
             if (framed)
             {
                 _kit.Outline(caption);
