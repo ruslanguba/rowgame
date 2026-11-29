@@ -78,6 +78,12 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M12.7** Frames (order 02) and the rest of the kit (order 03 v2) generated from reference images, 9-sliced; the hub, HUD, popups and the level map redesigned around them; buttons take their painted frame by role. Then a readability pass (counters, centred labels, green main buttons) and the order 04 glyphs, so no procedural icon is left.
 - [x] **M12.8** Close: independent review of M12.5–M12.7 (REQUEST_CHANGES, 1 blocking + 5 SHOULD fixed, `ArtIdsTests` added), EditMode 186/186, WebGL rebuilt (13 MB: wasm 7.7 MB, data 5.1 MB) and checked locally, `gh-pages` updated.
 
+## D24 — Release-grade code
+- [x] **D24.1** `GameFlow` depends on `IAds` / `IIap` only; simulated-SDK controls in `IAdsDebug` / `IIapDebug`, passed explicitly by the root (null with a real SDK).
+- [x] **D24.2** Size limits in 02-CODE_RULES §2a and the `CodeSizeTests` gate with a shrink-only debt list (D25).
+- [x] **D24.3** `GameFlow` split into single-purpose flows (D26): 2,509 lines in two partial files → about twenty classes of at most 262 lines; constructor 19 → 8 parameters.
+- [ ] **D24.4+** Candidates in DECISIONS D24, each shrinking `CodeSizeDebt`: robust save; solving spread over frames; one source of the board rules; `HubScreen`, `GlassView`, `BoardView`, `DailyMeta` and the other listed files.
+
 ## Next
 - [x] **M8 (spike)** Density (D16, D20, spec 08): rules in Core with tests, the generator's "needs the slide" constraint, 5 lab levels (all unsolvable with classic rules), liquid visuals, lab mode behind the DEV panel. Kill criterion 1 not met; criterion 2 waits for a playtest.
 - [ ] **M5 (proposed)** Android port: safe area, back button, save on pause, real vibration, icon, AAB settings, hint cost on low-end phones. iOS only with a Mac or cloud build.

@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace Hourglass.UI.Screens
 {
-    /// <summary>Full-screen stand-in for a playing ad, driven by <see cref="IAds"/> events.</summary>
+    /// <summary>Full-screen stand-in for a simulated ad (<see cref="IAdsDebug"/>); a real SDK draws its own ad.</summary>
     public sealed class AdOverlayView
     {
         private readonly CanvasGroup _group;

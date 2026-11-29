@@ -1,6 +1,6 @@
 # 02 — Code rules and Definition of Done
 
-The style authority for every agent. When code and a rule disagree, the rule wins and the code gets fixed. When a rule turns out wrong, change it here first and log why. Adapted from the author's earlier Unity project conventions, simplified for a small prototype; DI via VContainer (D05).
+The style authority for every agent. When code and a rule disagree, the rule wins and the code gets fixed. When a rule turns out wrong, change it here first and log why. Adapted from the author's earlier Unity project conventions; DI via VContainer (D05). The bar is a future release codebase, not a throwaway demo (D24).
 
 ## 1. Assemblies and layering
 One asmdef per folder under `sortgame/Assets/_Project/Scripts/`. An arrow means "may reference". Anything not listed is forbidden.
@@ -51,6 +51,19 @@ Rules:
 
 Forbidden: abbreviations (`lvl`, `cnt`), `Manager` for new classes (use `Service`, `Presenter`, `Registry`, `Controller` for input), `Test`/`New`/`Temp` in shipped names.
 
+## 2a. Size limits (D25)
+| What | Limit | Measured as |
+|---|---|---|
+| A `.cs` file under `Scripts/` or `Tests/` | **400 lines** | all lines of the file |
+| A body: method, constructor, operator, property/event accessor, or a member whose expression opens a lambda block (`X => Get(() => { ... })`); local functions and lambdas inside a body count toward it | **40 lines** | from the line of its `{` to the line of its `}` |
+| Constructor parameters | **8** | per constructor, every `Hourglass.*` runtime and editor assembly |
+| `partial` classes | **forbidden** | splitting a class across files to dodge the file limit is still one class |
+
+- A class that needs more is doing more than one job: split it by responsibility (a flow per screen, a builder per card family, a value object for a parameter group). Data tables and collection initializers are not bodies, but they count toward the file limit.
+- Not measured as bodies: lambdas inside a class-level array or collection initializer, and anonymous `delegate { }` blocks; they count toward the file limit only, so keep such tables to data and move logic into named methods.
+- Same-named bodies in one file are told apart by order (`Next`, `Next#2`, ...). A file the scanner cannot read with balanced braces fails the gate rather than passing unmeasured.
+- The gate is `Tests/EditMode/Content/CodeSizeTests.cs` (blanking: `SourceBlanker`, scanner: `SourceMeasure`, ratchet: `SizeRatchet`; scanner and ratchet unit-tested). Code that broke a limit before D25 is listed in `CodeSizeDebt.cs` with its size at the time. The list only shrinks: a listed item may not grow, an item back within the limit must be removed, and an item that shrank gets its recorded size lowered (the failure message says to what). Nothing is ever added to the list.
+
 ## 3. Language and comments
 - English everywhere in code, logs and docs.
 - Comments explain **why**, never what the code already says or what an earlier version did.
@@ -85,7 +98,7 @@ Forbidden: abbreviations (`lvl`, `cnt`), `Manager` for new classes (use `Service
 
 ## 8. Definition of Done (every roadmap step)
 1. Compiles with zero errors and zero new warnings, checked through the Unity console.
-2. EditMode tests green, with the count reported. New logic has tests.
+2. EditMode tests green, with the count reported. New logic has tests. The size gate (§2a) is part of that run.
 3. Visual or scene work: entered Play Mode, no console errors, Play Mode exited, evidence attached (screenshot path or console excerpt).
 4. Mobile portrait sanity for UI work: checked at 1080×1920 and at one wide and one tall aspect.
 5. WebGL-safe: no VFX Graph, no compute shaders, no system fonts, no threads.

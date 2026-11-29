@@ -44,29 +44,50 @@ namespace Hourglass.Bootstrap
             }
 
             GameConfig config = _config;
-            Camera worldCamera = _camera;
             builder.RegisterInstance(config);
-            builder.RegisterInstance(worldCamera);
             builder.RegisterComponent(_board);
             builder.RegisterComponent(_input);
+            RegisterMeta(builder, config);
+            RegisterMonetization(builder, config);
+            RegisterPresentation(builder, config, _camera);
+            builder.RegisterEntryPoint(r => new GameFlow(config, r.Resolve<PlayerProfile>(), r.Resolve<ISaveStorage>(),
+                r.Resolve<IAnalytics>(), r.Resolve<DebuggableClock>(), r.Resolve<BoardRig>(),
+                r.Resolve<MonetizationServices>(), r.Resolve<PresentationServices>()), Lifetime.Singleton);
+        }
 
+        private static void RegisterMeta(IContainerBuilder builder, GameConfig config)
+        {
             builder.Register(_ => new DebuggableClock(), Lifetime.Singleton).AsSelf().As<IClock>();
             builder.Register(_ => new PlayerPrefsSaveStorage(), Lifetime.Singleton).As<ISaveStorage>();
             builder.Register(_ => config.Economy.ToRules(), Lifetime.Singleton);
             builder.Register(r => new PlayerProfile(r.Resolve<ISaveStorage>(), r.Resolve<IClock>(), r.Resolve<EconomyRules>(),
                 config.Levels.Count, TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow)), Lifetime.Singleton);
+            builder.Register(_ => new ConsoleAnalytics(), Lifetime.Singleton).As<IAnalytics>();
+        }
+
+        private static void RegisterMonetization(IContainerBuilder builder, GameConfig config)
+        {
             builder.Register(_ => new InterstitialPolicy(config.Ads.GraceLevels, config.Ads.LevelsBetween,
                 TimeSpan.FromSeconds(config.Ads.MinSecondsBetween)), Lifetime.Singleton);
-
-            builder.Register(_ => new FakeAds(), Lifetime.Singleton).AsSelf().As<IAds>();
-            builder.Register(_ => new FakeIap(), Lifetime.Singleton).AsSelf().As<IIap>();
+            // Swapping in a real SDK: register it as IAds / IIap, drop the debug registrations and pass null for the
+            // debug controls below (the panel then hides their buttons and no simulated ad overlay is drawn).
+            builder.Register(_ => new FakeAds(), Lifetime.Singleton).As<IAds>().As<IAdsDebug>();
+            builder.Register(_ => new FakeIap(), Lifetime.Singleton).As<IIap>().As<IIapDebug>();
             builder.Register(r => new PurchaseFulfiller(r.Resolve<PlayerProfile>()), Lifetime.Singleton);
-            builder.Register(_ => new ConsoleAnalytics(), Lifetime.Singleton).As<IAnalytics>();
+            builder.Register(r => new MonetizationServices(r.Resolve<IAds>(), r.Resolve<IIap>(), r.Resolve<PurchaseFulfiller>(),
+                r.Resolve<InterstitialPolicy>(), r.Resolve<IAdsDebug>(), r.Resolve<IIapDebug>()), Lifetime.Singleton);
+        }
+
+        private static void RegisterPresentation(IContainerBuilder builder, GameConfig config, Camera worldCamera)
+        {
             builder.Register(_ => new ProceduralSoundService(config.Sounds), Lifetime.Singleton).As<ISoundService>();
             builder.Register(_ => new StubHaptics(), Lifetime.Singleton).As<IHaptics>();
-
             builder.Register(_ => new SpriteFactory(), Lifetime.Singleton);
             builder.Register(r => new UiKit(r.Resolve<SpriteFactory>(), config), Lifetime.Singleton);
+            builder.Register(r => new PresentationServices(r.Resolve<UiKit>(), r.Resolve<SpriteFactory>(),
+                r.Resolve<ISoundService>(), r.Resolve<IHaptics>()), Lifetime.Singleton);
+            // The presenter is its own registration: it is IDisposable, and only what the container builds and
+            // returns is disposed by it on teardown (its unsubscriptions from the view and input run there).
             builder.Register(r =>
             {
                 var board = r.Resolve<BoardView>();
@@ -75,13 +96,8 @@ namespace Hourglass.Bootstrap
                 input.Initialize(worldCamera);
                 return new BoardPresenter(board, input, r.Resolve<ISoundService>(), r.Resolve<IHaptics>());
             }, Lifetime.Singleton);
-
-            builder.RegisterEntryPoint(r => new GameFlow(
-                config, r.Resolve<PlayerProfile>(), r.Resolve<ISaveStorage>(), r.Resolve<InterstitialPolicy>(),
-                r.Resolve<FakeAds>(), r.Resolve<FakeIap>(), r.Resolve<PurchaseFulfiller>(), r.Resolve<IAnalytics>(),
-                r.Resolve<ISoundService>(), r.Resolve<IHaptics>(), r.Resolve<DebuggableClock>(), r.Resolve<BoardView>(),
-                r.Resolve<BoardPresenter>(), r.Resolve<PointerInput>(), worldCamera, r.Resolve<UiKit>(),
-                r.Resolve<SpriteFactory>()), Lifetime.Singleton);
+            builder.Register(r => new BoardRig(r.Resolve<BoardView>(), r.Resolve<BoardPresenter>(), r.Resolve<PointerInput>(),
+                worldCamera), Lifetime.Singleton);
         }
     }
 }

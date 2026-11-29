@@ -43,7 +43,7 @@ A hybrid-casual sort puzzle with a full meta layer, built in Unity 6 by one deve
 
 | | |
 |---|---|
-| **Code** | about 13,900 lines of C# and 2,000 lines of tests, all written by the agent; 197 EditMode tests |
+| **Code** | about 13,900 lines of C# and 2,000 lines of tests, all written by the agent; 213 EditMode tests, including a size gate that enforces 400-line files and 40-line methods; the code that predates the limits is on a shrink-only debt list |
 | **Art** | 56 painted UI sprites from five art orders the agent wrote ([ai/art/](ai/art/)); the agent processed, keyed, 9-sliced and imported every image with its own tools |
 | **Process** | rules, roadmap, decisions and a session log in [`ai/`](ai/); role definitions in [`.claude/agents/`](.claude/agents/); entry point [`AGENTS.md`](AGENTS.md) |
 | **Time** | three days of sessions (2026-11-26 → 29), 68 commits |
@@ -68,7 +68,7 @@ A pure C# core and meta, thin views, services behind interfaces, one VContainer 
 | `Meta` (no UnityEngine) | wallet, boosters, lives, stars, daily meta, Sand Jar, sprint, season pass, interstitial policy, save |
 | `Services` | fake ads / IAP / analytics, procedural sound, haptics stub, save storage, clock |
 | `Gameplay` | board and glass views, animations, input, procedural sprites, sand and stream shaders, config |
-| `UI` | `GameFlow` state machine and every screen, built in code from a painted UI kit |
+| `UI` | `GameFlow` (entry point and navigator) over single-purpose flows (level, win, loss, boosters, ads, shop, season, hub, tutorial), and every screen, built in code from a painted UI kit |
 | `Bootstrap` | `GameCompositionRoot` (VContainer) |
 | `Editor` | setup, level generation and validation, UI art import, WebGL build |
 

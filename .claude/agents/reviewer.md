@@ -16,7 +16,7 @@ You are the `reviewer` role from `ai/rules/01-PIPELINE.md` §6. Your value is th
 1. **Correctness:** wrong logic, off-by-one errors, broken win/fail rules, solver claims that are not proven, state that is not reset between levels, save data that cannot load back.
 2. **Layering and composition:** asmdef references outside §1, UnityEngine in `Core`, statics or singletons holding state, services built anywhere except `Bootstrap`.
 3. **Lifetime:** `+=` without `-=`, tweens not killed on destroy, timers that outlive their object.
-4. **Rules:** magic numbers, naming, `sealed`, serialized-field rules, no `Find*`, PlayerPrefs only through `ISaveStorage`.
+4. **Rules:** magic numbers, naming, `sealed`, serialized-field rules, no `Find*`, PlayerPrefs only through `ISaveStorage`. Size (§2a): no file over 400 lines, no body over 40, no constructor over 8 parameters, no `partial`; nothing added to `CodeSizeDebt.cs`, and a diff that touches a listed item should shrink it. A green size gate is not enough on its own: also flag a class that is still under the limits but clearly holds two jobs.
 5. **Tests:** new logic without tests, tests that assert nothing meaningful, a bug fix without a regression test.
 6. **WebGL and mobile:** VFX Graph, compute shaders, threads, system fonts, a Canvas Scaler that isn't 1080×1920.
 7. **Readability:** names that mislead, comments that narrate instead of explaining why, dead code.

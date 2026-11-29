@@ -13,7 +13,7 @@ flowchart TB
     end
     Services["Services<br/>IAds/FakeAds · IIap/FakeIap · IAnalytics<br/>ISoundService (procedural + SoundBank) · IHaptics · Save/Clock"]
     Gameplay["Gameplay<br/>BoardView · GlassView · BoardPresenter<br/>PointerInput · SpriteFactory · GameConfig/LevelCatalog/HourglassArt"]
-    UI["UI<br/>GameFlow (state machine) · UiRoot · UiKit<br/>Hub (Shop · Home · Events) · Levels overlay · HUD · Popups · Ad overlay · Debug panel"]
+    UI["UI<br/>GameFlow (entry point, navigator) · flows: Level · Win · Loss · Boosters · Ads · Shop · Season · Hub · Tutorial<br/>UiRoot · UiKit · Hub (Shop · Home · Events) · Levels overlay · HUD · Popups · Ad overlay · Debug panel"]
     Bootstrap["Bootstrap<br/>GameCompositionRoot (VContainer LifetimeScope)"]
     Editor["Editor (editor-only)<br/>SetupTool · LevelTools · LevelCurve · ArtTool · BuildTool"]
     Tests["Tests.EditMode<br/>Core + Meta + Services, hand-written fakes"]
@@ -33,7 +33,7 @@ flowchart TB
 | **Meta** | Coins, boosters, lives on a lazy timer, stars and unlocks, interstitial frequency rules, the save DTO | no |
 | **Services** | Facades for SDKs a real launch needs, each with a fake: ads, IAP (plus a fulfiller), analytics, sound, haptics, save storage, a debuggable clock | yes |
 | **Gameplay** | World-space board: glass views, layout, pour/flip animations, particles, pointer input; config ScriptableObjects | yes |
-| **UI** | `GameFlow`, the game's state machine, plus every screen built in code with `UiKit` | yes |
+| **UI** | `GameFlow`, the entry point that builds the flows and routes input to them; one flow per concern (below); every screen built in code with `UiKit` | yes |
 | **Bootstrap** | The only place where services are created and wired (VContainer) | yes |
 | **Editor** | One-click setup (configs, materials, TMP font, Main scene), level generation and validation, importing the Blender renders, the WebGL build | editor |
 
@@ -44,18 +44,35 @@ sequenceDiagram
     participant BP as BoardPresenter
     participant S as GameSession (Core)
     participant V as BoardView
-    participant F as GameFlow
+    participant F as LevelFlow
     P->>BP: Tapped(world pos)
     BP->>S: TryApply(Pour a→b)
     S-->>BP: applied (board mutated, moves--)
     BP->>V: PlayPour(...) (input locked)
     V-->>BP: animation done
-    BP->>F: TurnFinished
+    BP->>F: TurnFinished (routed by GameFlow)
     F->>S: State? (Won / OutOfMoves / Stuck / Playing)
-    F->>F: rewards, popups, ads, analytics
+    F->>F: WinFlow / LossFlow / TutorialGuide: rewards, popups, ads, analytics
 ```
 
 The model always changes first and the view catches up, so animation bugs cannot corrupt game state. Undo and the extra-glass booster raise `BoardReset`, and the view redraws everything.
+
+## The flows (UI/Flow, D26)
+`GameFlow` is the VContainer entry point. In `Start` it creates the screens (`UiRoot`) and then the flows, each with one job and at most eight constructor parameters:
+
+| Flow | Job |
+|---|---|
+| `LevelFlow` | a campaign attempt: lives at the door, the turn loop, leaving and restarting with their life cost |
+| `WinFlow` / `LossFlow` | stars, coins and the win popup, the way on after a win / out of moves, stuck, continues, failing a level |
+| `BoosterFlow` | Undo, Extra Glass, Hint from the inventory or for an ad or coins |
+| `AdOffers` / `LivesFlow` | rewarded offers, the interstitial after a win, input lock during an ad / the out-of-lives offer |
+| `StorePurchases` / `ShopFlow` / `ShopCards` | the store pipeline (catalogue, one purchase at a time, granting) / coin offers, gifts, jar and starter popups / the Shop tab's cards |
+| `SeasonFlow` / `EventCards` / `MetaHooks` | the Sand Season / the Events tab and its claims / what the core loop feeds into the meta |
+| `HubFlow` / `HomeFlow` | tabs, settings, timers and badges / the sand-art bottle and its chest |
+| `SideModes` / `LevelStage` / `TutorialGuide` | the lab and the Level of the Day / putting an attempt on screen and the HUD numbers / the solver-driven hand |
+| `SceneBackdrop` / `CoinFlight` / `DebugTools` | camera fit and background / flying coins / the developer panel |
+
+State that several flows read lives in `PlayState`; a counter only one flow needs stays in that flow and is reset on `PlayState.AttemptStarted`. Flows hold direct references along an acyclic graph (a flow is built after the flows it uses); the calls back up that graph (show home, start a level, refresh the HUD, re-present the level's offer) go through `IFlowNavigator`, implemented by `GameFlow`, so no two flows reference each other in a circle; what nearly all of them need (config, profile, screens, sound, haptics, analytics, state, navigator) comes in one `FlowContext`, and everything else is an explicit constructor parameter. The container passes three parameter objects: `BoardRig` (view, presenter, input, camera), `MonetizationServices` (ad and store facades, interstitial policy, debug controls) and `PresentationServices` (UI kit, sprites, sound, haptics).
 
 ## How a glass is drawn (2.5D)
 A glass is a stack of sprites under one `SortingGroup`, back to front:
@@ -83,6 +100,7 @@ Full records are in `ai/plan/DECISIONS.md`.
 - **WebGL-safe by construction:** no VFX Graph or compute; particles use Shuriken; a TMP dynamic font asset is built from LiberationSans (Latin and Cyrillic); the Canvas Scaler is 1080×1920 with match = width; Gzip with decompression fallback for GitHub Pages.
 
 ## Testing
-- 160 EditMode tests cover the board rules, the session (win, out of moves, undo, continue, extra glass), the solver (minimum moves, path replay, node budget), generator determinism, the codec, wallet, lives timer (including a clock moving backwards), stars, the interstitial policy, the meta hub (calendar, quests, jar, sprint, daily level, gifts, offers, shelf) and its purchases, and the save round trip.
+- 213 EditMode tests cover the board rules, the session (win, out of moves, undo, continue, extra glass), the solver (minimum moves, path replay, node budget), generator determinism, the codec, wallet, lives timer (including a clock moving backwards), stars, the interstitial policy, the meta hub (calendar, quests, jar, sprint, daily level, gifts, offers, shelf) and its purchases, and the save round trip.
+- A size gate (`CodeSizeTests`, D25) fails on a file over 400 lines, a body over 40 (methods, constructors, operators, accessors, lambda members) or a constructor over 8 parameters, and on any file it cannot read with balanced braces; code that broke a limit before the rule is listed in `CodeSizeDebt` and may only shrink.
 - `Hourglass > Levels > Validate All` re-solves every shipped level and fails if a level is unsolvable or its stored minimum is wrong; the `ShippedLevelsTests` suite does the same in the test run.
 - Visuals are checked in Play Mode: DEV > "Board speed" slows the board to 0.25x or 0.1x, or pauses it, while the UI keeps running.

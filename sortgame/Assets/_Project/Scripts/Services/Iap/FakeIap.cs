@@ -9,7 +9,7 @@ namespace Hourglass.Services.Iap
     /// Store stub with a fixed catalogue. Purchases "succeed" after a short delay unless the debug panel
     /// simulates a failure; nothing is charged.
     /// </summary>
-    public sealed class FakeIap : IIap
+    public sealed class FakeIap : IIap, IIapDebug
     {
         private const float PurchaseDelaySeconds = 0.6f;
 

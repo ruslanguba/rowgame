@@ -8,18 +8,18 @@ namespace Hourglass.Services.Ads
     /// Stand-in for an ad SDK. Simulates a short full-screen ad with unscaled time; the debug panel toggles fill
     /// and failures so every branch of the monetization flow can be exercised without a network.
     /// </summary>
-    public sealed class FakeAds : IAds
+    public sealed class FakeAds : IAds, IAdsDebug
     {
+        private const float RewardedSeconds = 2.5f;
+        private const float InterstitialSeconds = 1.5f;
+
         private bool _isShowing;
 
-        public float RewardedSeconds { get; set; } = 2.5f;
-        public float InterstitialSeconds { get; set; } = 1.5f;
-
-        /// <summary>When false, no ad is "available" (no fill).</summary>
         public bool HasFill { get; set; } = true;
 
-        /// <summary>When true, rewarded ads end without granting the reward (user closed early).</summary>
         public bool SimulateSkip { get; set; }
+
+        public float DurationSeconds(AdKind kind) => kind == AdKind.Rewarded ? RewardedSeconds : InterstitialSeconds;
 
         public bool IsRewardedReady => HasFill && !_isShowing;
         public bool IsInterstitialReady => HasFill && !_isShowing;

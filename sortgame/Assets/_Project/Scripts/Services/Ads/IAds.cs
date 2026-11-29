@@ -19,7 +19,7 @@ namespace Hourglass.Services.Ads
 
         void ShowInterstitial(string placement, Action onClosed);
 
-        /// <summary>A full-screen ad started (UI shows the fake ad overlay).</summary>
+        /// <summary>A full-screen ad started; the game locks input until <see cref="AdEnded"/>.</summary>
         event Action<AdKind, string> AdStarted;
 
         /// <summary>A full-screen ad ended.</summary>
