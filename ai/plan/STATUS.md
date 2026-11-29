@@ -7,8 +7,8 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 | Field | Value |
 |---|---|
 | Last closed steps | Mobile web pass: styled loading screen, safe area, rotate notice, pixel ratio capped at 2, fps in the DEV panel; WebGL build checked at phone and desktop sizes, `gh-pages` = `139787f`; 197/197 tests; 2026-11-29. Sand Season (spec 10); juice (D23); 2026-11-29. **M12 closed**; 2026-11-28 |
-| Blockers | Push and Pages are the user's (AGENTS.md rule 4). M8.1 and M9.3 need a human. |
-| Left uncommitted | The mobile web pass: `Assets/WebGLTemplates/Portrait/index.html`, new `TemplateData/icon.png` (+ meta), `GameFlow.cs` (fps), `DebugPanelView.cs`, `ai/rules/03-RUNBOOK.md`, LOG, STATUS. No commit requested. |
+| HEAD | `main` = `941112d` = `origin/main`; `gh-pages` = `139787f` = `origin/gh-pages`, published by GitHub Pages at https://ruslanguba.github.io/rowgame/. |
+| Left uncommitted | STATUS and LOG after the publish. |
 | Session | 2026-11-28/29, Claude Code; M12 close, then the juice pass. |
 
 ## How to continue
