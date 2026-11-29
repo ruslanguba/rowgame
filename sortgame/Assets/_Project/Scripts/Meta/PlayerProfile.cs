@@ -36,6 +36,7 @@ namespace Hourglass.Meta
         public FreeGifts Gifts { get; }
         public StarterOffer Starter { get; }
         public SandArtShelf Shelf { get; }
+        public SeasonPass Season { get; }
 
         /// <summary>Raised when No-Ads is granted.</summary>
         public event Action NoAdsGranted;
@@ -72,6 +73,8 @@ namespace Hourglass.Meta
             Starter = new StarterOffer(clock, data.starterOpenedTicks == 0 ? default : new DateTime(data.starterOpenedTicks, DateTimeKind.Utc),
                 data.starterPurchased);
             Shelf = new SandArtShelf(Progress, data.shelfClaimed);
+            Season = new SeasonPass(Days, data.seasonIndex, data.seasonPoints, data.seasonFreeClaimed, data.seasonGoldenClaimed,
+                data.seasonGolden);
         }
 
         /// <summary>Counts a new app session (call once at startup) and saves.</summary>
@@ -131,7 +134,12 @@ namespace Hourglass.Meta
                 adCoinsLastDay = Gifts.LastAdDay,
                 starterOpenedTicks = Starter.OpenedUtc == default ? 0 : Starter.OpenedUtc.Ticks,
                 starterPurchased = Starter.Purchased,
-                shelfClaimed = Shelf.ClaimedMask
+                shelfClaimed = Shelf.ClaimedMask,
+                seasonIndex = Season.Season,
+                seasonPoints = Season.Points,
+                seasonFreeClaimed = Season.FreeClaimedMask,
+                seasonGoldenClaimed = Season.GoldenClaimedMask,
+                seasonGolden = Season.HasGolden
             };
             _storage.Save(data);
         }

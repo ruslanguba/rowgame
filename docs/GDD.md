@@ -151,6 +151,7 @@ With 0 owned, tapping a booster offers "Watch ad: free" or "buy for coins". Ever
   - **Home:** the current chapter's sand-art bottle (one coloured layer per won level; a full bottle of 10 pays a chest of 200 coins and one of each booster), a large "Level N" button, a "Levels" overlay with the level path, the Sand Jar and the starter offer timer.
   - **Shop:** the starter offer (after L10, 48 h, once), a free gift every 4 hours and 100 coins for an ad once a day, the Sand Jar, boosters for coins (single, or a kit of 3 each at 25 % off), and coins / No Ads for money (fake IAP).
   - **Events:** the 7-day calendar (a missed day pauses it), three daily quests and an all-done bonus, the Level of the Day (free, a day streak raises its reward) and the Sand Sprint (3 / 6 / 10 wins in a row; a lost life resets it).
+- **Sand Season (spec 10):** a 14-day track of 20 tiers (60 season points each) filled by play: 10 points a win (+5 for 3 stars), 20 for the Level of the Day, 10 per quest, 25 for the quest bonus. Every tier has a free reward (coins, a booster every 5th tier, a chest at tier 20) and a golden one for the Golden Season ($4.99, fake IAP), which unlocks every golden reward already reached. An engaged player finishes in 9–10 days.
 - **Sand Jar:** +25 coins per win, up to 1,500; it can be broken for $1.99 once it holds 500.
 - Progress and every meta state are saved locally.
 
@@ -223,6 +224,7 @@ A typical 8–12 minute session in bands C and D costs about 2 lives and regener
 | Pouch of Coins | $1.99 | 600 | 600 | 301 | Entry pack, about 4 continues |
 | Chest of Coins | $4.99 | 2,000 | 2,000 | 401 (+33%) | Value anchor |
 | Booster Pack | $2.99 | 5 Undo, 3 Extra Glass, 5 Hints | 5×60 + 3×120 + 5×90 = 1,110 | 371 | Booster bundle. It beats the Pouch per dollar (+23%) and sits just below the Chest, so it reads as a deal without devaluing the big coin pack |
+| Golden Season | $4.99 per season | The golden row of the Sand Season: 3,600 coins over 20 tiers, 8 boosters on every 4th tier and 9 in the final chest (the free row: 1,730 coins and 6 boosters) | 3,600 + 17 boosters × ~90 ≈ 5,100 | ~1,030 | The recurring purchase: bought once a season, worth the most per dollar, and paid back only by playing, so it rewards engagement rather than replacing it |
 
 ## 10. UX flow
 

@@ -38,8 +38,9 @@ namespace Hourglass.Services.Iap
         public const string BoosterPack = "booster_pack";
         public const string SandJar = "sand_jar";
         public const string StarterPack = "starter_pack";
+        public const string SeasonGolden = "season_golden";
 
-        /// <summary>Products listed in the coin shop; the jar and the starter pack are sold from their own cards.</summary>
-        public static bool IsStoreItem(string id) => id != SandJar && id != StarterPack;
+        /// <summary>Products listed in the coin shop; the jar, the starter pack and the Golden Season have their own cards.</summary>
+        public static bool IsStoreItem(string id) => id != SandJar && id != StarterPack && id != SeasonGolden;
     }
 }

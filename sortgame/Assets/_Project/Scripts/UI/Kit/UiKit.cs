@@ -454,6 +454,10 @@ namespace Hourglass.UI.Kit
             return group;
         }
 
+        /// <summary>"9d 4h" for long timers, else the clock format of <see cref="FormatTime"/>.</summary>
+        public static string FormatDays(TimeSpan time) =>
+            time.TotalDays >= 1 ? $"{(int)time.TotalDays}d {time.Hours}h" : FormatTime(time);
+
         public static string FormatTime(TimeSpan time) =>
             time.TotalHours >= 1 ? $"{(int)time.TotalHours}:{time.Minutes:00}:{time.Seconds:00}" : $"{time.Minutes:00}:{time.Seconds:00}";
 

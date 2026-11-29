@@ -62,5 +62,10 @@ namespace Hourglass.Services.Analytics
         public const string DailyLevelFail = "daily_level_fail";
         public const string SprintReset = "sprint_reset";
         public const string BoosterBought = "booster_bought";
+
+        // The Sand Season (spec 10).
+        public const string SeasonOpened = "season_opened";
+        public const string SeasonTierReached = "season_tier_reached";
+        public const string SeasonRewardClaimed = "season_reward_claimed";
     }
 }

@@ -120,6 +120,78 @@ namespace Hourglass.Gameplay.Visual
                 return Mathf.Clamp01(1f - d) * Mathf.Clamp01(1f - d);
             }, 0.5f, 0.5f));
 
+        /// <summary>
+        /// Tileable sand grain, white with darker and lighter specks (tint it with the sand colour). Repeats, so an
+        /// Image can tile it at a fixed grain size whatever the layer's size.
+        /// </summary>
+        public Sprite SandGrain => Get("sandgrain", () =>
+        {
+            const int Size = 64;
+            var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color32[Size * Size];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                byte v = (byte)(GrainShade(i % Size, i / Size, 17) * 255f);
+                pixels[i] = new Color32(v, v, v, 255);
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, Size, Size), new Vector2(0.5f, 0.5f), PixelsPerUnit);
+        });
+
+        /// <summary>
+        /// The top of a sand layer: an oval mound with a gently wavy edge, grain inside and a light rim along its
+        /// upper arc, where the light from the upper left catches the sand. Tint it with the sand colour.
+        /// </summary>
+        public Sprite SandMound => Get("sandmound", () =>
+        {
+            const int Width = 256;
+            const int Height = 64;
+            var texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color32[Width * Height];
+            for (int y = 0; y < Height; y++)
+            {
+                for (int x = 0; x < Width; x++)
+                {
+                    float u = (x + 0.5f) / Width * 2f - 1f;                 // -1..1 across
+                    float v = (y + 0.5f) / Height * 2f - 1f;                // -1..1 up
+                    float wave = 1f + 0.06f * Mathf.Sin(u * 9.4f) + 0.03f * Mathf.Sin(u * 23f + 1.3f);
+                    float r = Mathf.Sqrt(u * u + v * v) / wave;           // 1 on the (wavy) edge
+                    float inside = Mathf.Clamp01((1f - r) * Height * 0.5f + 0.5f);
+                    float rim = v > 0f ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.80f, 0.97f, r)) * Mathf.Clamp01(v * 2.5f) : 0f;
+                    float light = Mathf.Lerp(GrainShade(x, y, 29), 1f, rim * 0.85f) + rim * 0.12f;
+                    byte c = (byte)(Mathf.Clamp01(light) * 255f);
+                    pixels[y * Width + x] = new Color32(c, c, c, (byte)(inside * 255f));
+                }
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, Width, Height), new Vector2(0.5f, 0.5f), PixelsPerUnit);
+        });
+
+        /// <summary>Grain brightness 0.78..1 for a pixel: a stable hash, mostly mid tones, a few dark and light specks.</summary>
+        private static float GrainShade(int x, int y, int seed)
+        {
+            uint h = (uint)(x * 73856093) ^ (uint)(y * 19349663) ^ (uint)(seed * 83492791);
+            h ^= h >> 13;
+            h *= 0x5bd1e995;
+            h ^= h >> 15;
+            float n = (h & 0xFFFF) / 65535f;
+            if (n < 0.06f) return 0.78f;      // dark speck
+            if (n > 0.95f) return 1f;         // bright speck
+            return 0.86f + n * 0.1f;
+        }
+
         /// <summary>Vertical gradient for the background (top colour to bottom colour).</summary>
         public Sprite Gradient(Color top, Color bottom) => Get($"grad{top}{bottom}", () =>
         {

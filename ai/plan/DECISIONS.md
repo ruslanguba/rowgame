@@ -176,3 +176,7 @@ One entry per decision that someone could reasonably question later. Newest last
 - **Decision:** the daily level runs next to the lab mode: it costs no lives, gives no stars and ends in its own popup; boosters cost as usual and count for quests. The pool is `GameConfig.DailyLevels`; while it is empty, levels 11–30 of the main catalog (solver-validated) stand in, picked by the local date.
 - **Why:** a free daily attempt is the habit hook, and a lost life there would punish the player for trying the bonus. Generating a dedicated pool is a long editor job (RUNBOOK §4); the stand-in ships the feature now, and M12.5 replaces it without code changes.
 - **Update (M12.5):** the pool exists: 14 levels from `Editor/DailyCurve.cs`, two weeks of rotation by the local date, mid-curve difficulty (min 12–20 moves, slack 3–4), layouts that never repeat the campaign (tested). The stand-in stays as a fallback for an empty config.
+
+## D23 — Home after every win past the tutorial (2026-11-29)
+- **Decision:** from level 3 on, the win popup's main button is "Continue" and leads to Home, where the won layer pours into the chapter's bottle; the next level is one tap on the Level button. The two tutorial levels chain straight into the next level; the last level goes home as before.
+- **Watch:** session length and level starts per session in the analytics (`level_start` after `level_complete`); if the extra tap shows up as drop-off, a "Next level" secondary button on the win popup is the fallback.

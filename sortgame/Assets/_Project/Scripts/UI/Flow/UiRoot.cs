@@ -21,6 +21,7 @@ namespace Hourglass.UI.Flow
         public Canvas Canvas { get; }
         public HubScreen Hub { get; }
         public MapScreen Map { get; }
+        public SeasonScreen Season { get; }
         public HudView Hud { get; }
         public TutorialView Tutorial { get; }
         public ToastView Toast { get; }
@@ -49,6 +50,7 @@ namespace Hourglass.UI.Flow
             Transform root = Canvas.transform;
             Hub = new HubScreen(kit, root);
             Map = new MapScreen(kit, root); // the level path opens over the hub
+            Season = new SeasonScreen(kit, root); // so does the Sand Season track
             Hud = new HudView(kit, root);
             Tutorial = new TutorialView(kit, Canvas);
             Toast = new ToastView(kit, root);

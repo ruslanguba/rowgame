@@ -142,6 +142,10 @@ All events go through `IAnalytics` (console + debug log in the prototype). The u
 | `shop_opened` | source (map / hud / continue / booster / lives), coins | Shop funnel entry: which need drives the shop |
 | `iap_click` | product, price, source | Purchase intent per product and source |
 | `lives_empty` | source (level_start / level_fail), level | Lives pressure per DAU; refill conversion (followed by `refill_lives` accepted, or a `shop_opened(lives)`) |
+| `season_opened` | source (events / purchase), tier | Season reach: share of DAU that opens the track |
+| `season_tier_reached` | tier, season | Season pace: tier per day since install or season start; share finishing the track |
+| `season_reward_claimed` | tier, track (free / golden), reward | Claim rate (forgotten rewards = a UX problem), golden row usage |
+| `offer_purchased` (`offer=season_golden`) | offer, tier | Golden Season conversion, and at which tier players buy it (catch-up value) |
 
 **Metric formulas**
 

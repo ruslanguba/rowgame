@@ -13,6 +13,7 @@ using Hourglass.Services.Iap;
 using Hourglass.Services.Platform;
 using Hourglass.UI.Kit;
 using Hourglass.UI.Screens;
+using PrimeTween;
 using UnityEngine;
 
 namespace Hourglass.UI.Flow
@@ -54,6 +55,12 @@ namespace Hourglass.UI.Flow
             hub.JarClicked += ShowJar;
             hub.OfferClicked += OnOfferClicked;
             hub.ChestClicked += ClaimShelfChest;
+            hub.SandPouring += OnSandPouring;
+            hub.SandLanded += OnSandLanded;
+            hub.BottleFull += OnBottleFull;
+            _ui.Season.BackClicked += OnSeasonBack;
+            _ui.Season.RewardClicked += ClaimSeasonReward;
+            _ui.Season.GoldenClicked += OnSeasonGolden;
             _ui.Map.LevelClicked += OnMapLevel;
             _ui.Map.PlayClicked += OnMapPlay;
             _ui.Map.BackClicked += OnLevelsBack;
@@ -72,6 +79,12 @@ namespace Hourglass.UI.Flow
             hub.JarClicked -= ShowJar;
             hub.OfferClicked -= OnOfferClicked;
             hub.ChestClicked -= ClaimShelfChest;
+            hub.SandPouring -= OnSandPouring;
+            hub.SandLanded -= OnSandLanded;
+            hub.BottleFull -= OnBottleFull;
+            _ui.Season.BackClicked -= OnSeasonBack;
+            _ui.Season.RewardClicked -= ClaimSeasonReward;
+            _ui.Season.GoldenClicked -= OnSeasonGolden;
             _ui.Map.LevelClicked -= OnMapLevel;
             _ui.Map.PlayClicked -= OnMapPlay;
             _ui.Map.BackClicked -= OnLevelsBack;
@@ -86,6 +99,7 @@ namespace Hourglass.UI.Flow
             _ui.Hud.Show(false);
             _ui.Tutorial.Hide();
             _ui.Map.Show(false);
+            _ui.Season.Show(false);
             _ui.Hub.Show(true);
             _ui.Hub.SelectTab(tab);
             RefreshHub();
@@ -93,8 +107,100 @@ namespace Hourglass.UI.Flow
             if (allowOffer && _offerPending && tab == HubTab.Home && _profile.Starter.IsOpen)
             {
                 _offerPending = false;
-                ShowStarterOffer("level_won");
+                float pour = _ui.Hub.PourRemaining;
+                if (pour <= 0f)
+                {
+                    ShowStarterOffer("level_won");
+                }
+                else
+                {
+                    // The won sand settles first; the offer must not cover the moment the player came home to see.
+                    Tween.Delay(_ui.Hub, pour + OfferAfterPour, hub =>
+                    {
+                        if (hub.IsVisible && hub.Tab == HubTab.Home && !_ui.Popup.IsOpen && _profile.Starter.IsOpen)
+                        {
+                            ShowStarterOffer("level_won");
+                        }
+                    });
+                }
             }
+        }
+
+        private const float OfferAfterPour = 0.6f;
+
+        // ------------------------------------------------------------------ Sand Season (spec 10)
+
+        private int _lastSeasonPoints;
+
+        /// <summary>Season points from play; a completed tier is logged and announced.</summary>
+        private void AddSeasonPoints(int points)
+        {
+            SeasonPass season = _profile.Season;
+            int before = season.Tier;
+            if (season.Add(points) <= 0)
+            {
+                return;
+            }
+
+            for (int tier = before + 1; tier <= season.Tier; tier++)
+            {
+                Log(AnalyticsEvents.SeasonTierReached, ("tier", tier), ("season", season.Season));
+            }
+
+            _ui.Toast.Show(season.IsComplete ? "Sand Season complete!" : $"Sand Season: tier {season.Tier}!");
+        }
+
+        private void OpenSeason(string source)
+        {
+            _sound.Play(SoundId.Tap);
+            Log(AnalyticsEvents.SeasonOpened, ("source", source), ("tier", _profile.Season.Tier));
+            _ui.Season.Show(true); // before Refresh, so the reward pulses start on active objects
+            _ui.Season.Refresh(_profile.Season, PriceOf(IapProducts.SeasonGolden), true);
+        }
+
+        private void OnSeasonBack()
+        {
+            _sound.Play(SoundId.Tap);
+            _ui.Season.Show(false);
+            RefreshHub();
+        }
+
+        private void ClaimSeasonReward(int tier, bool golden)
+        {
+            SeasonPass season = _profile.Season;
+            if (!season.TryClaim(tier, golden, _profile.Wallet, _profile.Boosters, out Reward reward))
+            {
+                return;
+            }
+
+            _profile.Save();
+            _sound.Play(SoundId.Coin);
+            _haptics.Play(HapticKind.Light);
+            Log(AnalyticsEvents.SeasonRewardClaimed, ("tier", tier + 1), ("track", golden ? "golden" : "free"), ("reward", reward.ToString()));
+            _ui.Toast.Show($"+{reward}");
+            _ui.Season.Refresh(season, PriceOf(IapProducts.SeasonGolden), false);
+            _ui.Season.Bump(tier, golden);
+            RefreshHub();
+        }
+
+        private void OnSeasonGolden()
+        {
+            Log(AnalyticsEvents.OfferShown, ("offer", "season_golden"), ("tier", _profile.Season.Tier));
+            BuyProduct(IapProducts.SeasonGolden, "season");
+        }
+
+        private void OnSandPouring() => _sound.Play(SoundId.NeckFlow);
+
+        private void OnSandLanded()
+        {
+            _sound.Play(SoundId.Land);
+            _haptics.Play(HapticKind.Light);
+        }
+
+        private void OnBottleFull()
+        {
+            _sound.Play(SoundId.GlassComplete);
+            _haptics.Play(HapticKind.Success);
         }
 
         /// <summary>Hides the hub and the level path when a level starts.</summary>
@@ -157,6 +263,10 @@ namespace Hourglass.UI.Flow
             _ui.Hub.SetLives(_profile.Lives.Lives, _profile.Lives.MaxLives, _profile.Lives.TimeToNextLife);
             _ui.Hub.SetOfferTimer(_profile.Starter.IsOpen ? UiKit.FormatTime(_profile.Starter.Remaining) : null);
             _ui.Hub.TickLive();
+            if (_ui.Season.IsVisible)
+            {
+                _ui.Season.TickTime();
+            }
             if (HubFlags() != _hubFlags)
             {
                 RefreshHub(); // a timer ran out or a new day began: buttons and badges change, not only texts
@@ -191,7 +301,7 @@ namespace Hourglass.UI.Flow
             bool shopBadge = _profile.Gifts.GiftReady || _profile.Starter.IsOpen;
             // Badges mean "something to claim"; an unplayed daily level is shown by its card, not a badge that never goes out.
             bool eventsBadge = _profile.DailyReward.CanClaim || _profile.Quests.AnyClaimable
-                               || (_profile.Quests.AllClaimed && !_profile.Quests.BonusClaimed);
+                               || (_profile.Quests.AllClaimed && !_profile.Quests.BonusClaimed) || _profile.Season.AnyClaimable;
             SandArtShelf shelf = _profile.Shelf;
             hub.SetBadges(shopBadge, shelf.CanClaim(shelf.Current), eventsBadge);
             hub.SetHome(BuildHome());
@@ -415,6 +525,10 @@ namespace Hourglass.UI.Flow
             {
                 Log(AnalyticsEvents.OfferPurchased, ("offer", "starter_pack"));
             }
+            else if (productId == IapProducts.SeasonGolden)
+            {
+                Log(AnalyticsEvents.OfferPurchased, ("offer", "season_golden"), ("tier", _profile.Season.Tier));
+            }
         }
 
         private void BuyBoosters(string item, int price, params BoosterKind[] kinds)
@@ -516,19 +630,57 @@ namespace Hourglass.UI.Flow
 
             _profile.Save();
             _sound.Play(SoundId.Win);
+            _haptics.Play(HapticKind.Success);
             Log(AnalyticsEvents.ShelfChestClaimed, ("chapter", chapter + 1), ("reward", reward.ToString()));
-            _ui.Popup.Open($"Bottle {chapter + 1} is full!", $"It goes on the shelf.\n{reward}", new List<PopupAction>
+            Vector3 chest = _ui.Hub.ChestPosition; // before the refresh swaps the chest for the next, empty bottle
+            RefreshHub();
+            void Announce() => _ui.Popup.Open($"Bottle {chapter + 1} is full!", $"It goes on the shelf.\n{reward}", new List<PopupAction>
             {
                 new PopupAction("Nice", UiStyle.Primary, () => _ui.Popup.Close(), IconKind.Star)
             }, new[] { IconKind.Star, IconKind.Star, IconKind.Star }, 3, UiStyle.Gold);
-            RefreshHub();
+
+            if (reward.Coins <= 0)
+            {
+                Announce();
+                return;
+            }
+
+            // The chest bursts open first: coins fly into the counter, which rolls up as they land, then the news.
+            int to = _profile.Wallet.Coins;
+            int from = to - reward.Coins;
+            _ui.Hub.ShowCoins(from);
+            FlyCoins(chest, _ui.Hub.CoinsTarget, Mathf.Clamp(reward.Coins / 25, 5, 12), ChestCoinsStart, () =>
+            {
+                _ui.Hub.RollCoins(from, to, 0.5f);
+                Tween.Delay(_ui.Hub, AnnounceAfterCoins, _ => Announce());
+            });
         }
+
+        private const float ChestCoinsStart = 0.15f;
+        private const float AnnounceAfterCoins = 0.45f;
 
         // ------------------------------------------------------------------ events
 
         private List<HubCard> BuildEventCards()
         {
             var cards = new List<HubCard>();
+            SeasonPass season = _profile.Season;
+            bool seasonClaim = season.AnyClaimable;
+            cards.Add(HubCard.Header("Sand Season"));
+            cards.Add(new HubCard
+            {
+                Title = season.IsComplete ? "Track complete!" : $"Tier {season.Tier} of {SeasonPass.TierCount}",
+                LiveBody = () => $"Ends in {UiKit.FormatDays(season.Remaining)}" + (season.HasGolden ? ". Golden" : ""),
+                Icon = IconKind.Star,
+                Art = ArtIds.ChestReward,
+                Tint = UiStyle.Gold,
+                Progress = season.IsComplete ? 1f : season.PointsInTier / (float)SeasonPass.PointsPerTier,
+                ProgressLabel = season.IsComplete ? "Complete" : $"{season.PointsInTier} / {SeasonPass.PointsPerTier}",
+                ActionLabel = seasonClaim ? "Claim" : "Open",
+                ActionColor = seasonClaim ? UiStyle.Secondary : UiStyle.Primary,
+                OnAction = () => OpenSeason("events"),
+                Highlight = seasonClaim
+            });
             DailyRewardCalendar calendar = _profile.DailyReward;
             var days = new HubTile[DailyRewardCalendar.Days.Length];
             for (int i = 0; i < days.Length; i++)
@@ -715,9 +867,10 @@ namespace Hourglass.UI.Flow
                 return;
             }
 
+            AddSeasonPoints(SeasonPass.QuestPoints);
             _profile.Save();
             _sound.Play(SoundId.Coin);
-            _ui.Toast.Show($"+{coins} coins");
+            _ui.Toast.Show($"+{coins} coins, +{SeasonPass.QuestPoints} season points");
             Log(AnalyticsEvents.QuestRewardClaimed, ("quest", _profile.Quests.Quest(slot).Kind.ToString()), ("coins", coins));
             RefreshHub();
         }
@@ -729,9 +882,10 @@ namespace Hourglass.UI.Flow
                 return;
             }
 
+            AddSeasonPoints(SeasonPass.QuestBonusPoints);
             _profile.Save();
             _sound.Play(SoundId.Coin);
-            _ui.Toast.Show($"+{DailyQuests.AllDoneBonus} coins");
+            _ui.Toast.Show($"+{DailyQuests.AllDoneBonus} coins, +{SeasonPass.QuestBonusPoints} season points");
             Log(AnalyticsEvents.QuestRewardClaimed, ("quest", "all_done_bonus"), ("coins", DailyQuests.AllDoneBonus));
             RefreshHub();
         }
@@ -793,6 +947,8 @@ namespace Hourglass.UI.Flow
             }
 
             _profile.Jar.OnWin();
+            _lastSeasonPoints = SeasonPass.PointsForWin(stars, ProgressService.MaxStars);
+            AddSeasonPoints(_lastSeasonPoints);
             int milestone = _profile.Sprint.OnWin(_profile.Wallet, _profile.Boosters);
             if (milestone >= 0)
             {
@@ -892,6 +1048,7 @@ namespace Hourglass.UI.Flow
                 {
                     _dailyReward = coins;
                     ReportQuest(QuestKind.Wins);
+                    AddSeasonPoints(SeasonPass.DailyLevelPoints);
                     _profile.Save();
                     Log(AnalyticsEvents.DailyLevelComplete, ("streak", _profile.DailyLevel.Streak), ("reward", coins),
                         ("moves_used", _session.MovesUsed), ("boosters_used", _boostersUsed),
@@ -906,7 +1063,7 @@ namespace Hourglass.UI.Flow
 
             if (won)
             {
-                _ui.Popup.Open("Level of the day", $"+{_dailyReward} coins. Streak: {_profile.DailyLevel.Streak} days.",
+                _ui.Popup.Open("Level of the day", $"+{_dailyReward} coins, +{SeasonPass.DailyLevelPoints} season points.\nStreak: {_profile.DailyLevel.Streak} days.",
                     new List<PopupAction> { new PopupAction("Home", UiStyle.Primary, ShowHome, IconKind.Play) },
                     new[] { IconKind.Star, IconKind.Star, IconKind.Star }, 3, UiStyle.Gold);
                 return;

@@ -10,7 +10,7 @@ namespace Hourglass.Meta.Save
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         public int version = CurrentVersion;
         public int coins;
@@ -42,6 +42,13 @@ namespace Hourglass.Meta.Save
         public long starterOpenedTicks;
         public bool starterPurchased;
         public int shelfClaimed;
+
+        // Version 3: the Sand Season (spec 10). A season number that is not the current one starts a fresh season.
+        public int seasonIndex;
+        public int seasonPoints;
+        public int seasonFreeClaimed;
+        public int seasonGoldenClaimed;
+        public bool seasonGolden;
     }
 
     /// <summary>Where the save lives (PlayerPrefs in the game, memory in tests).</summary>

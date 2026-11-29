@@ -32,6 +32,11 @@ namespace Hourglass.UI.Screens
         private const float CounterY = -100f;
         private const float CounterHeight = 84f;
         private const float PlayBottom = 190f; // the Level button's centre above the tab bar, with air below it
+        private const float PourDelay = 0.45f;     // a won layer starts to pour once the hub has faded in
+        private const float PourTime = 1.1f;
+        private const float StreamWidth = 24f;
+        private const float GrainTile = 0.4f;      // tile scale of the sand grain: about 2.5 px per grain on screen
+        private const float BarFillTime = 0.45f;
 
         // The painted bottle's hollow, measured on sand_bottle_glass.png (fractions of the picture, origin bottom left).
         private static readonly Vector2 BottleHollowMin = new Vector2(0.156f, 0.158f);
@@ -74,6 +79,13 @@ namespace Hourglass.UI.Screens
         private readonly GameObject _offer;
         private readonly TextMeshProUGUI _offerTimer;
         private readonly List<Image> _layers = new List<Image>();
+        private Image _stream;
+        private Image _chestGlow;
+        private Sequence _pour;
+        private Tween _barTween;
+        private float _pourEnds;
+        private int _shownChapter = -1;
+        private bool[] _shownLayers = Array.Empty<bool>();
 
         public HubTab Tab { get; private set; } = HubTab.Home;
 
@@ -87,6 +99,15 @@ namespace Hourglass.UI.Screens
         public event Action JarClicked;
         public event Action OfferClicked;
         public event Action ChestClicked;
+
+        /// <summary>A layer won since the hub was last shown starts to pour into the bottle.</summary>
+        public event Action SandPouring;
+
+        /// <summary>That layer settled.</summary>
+        public event Action SandLanded;
+
+        /// <summary>It was the chapter's last layer: the chest button pops up.</summary>
+        public event Action BottleFull;
 
         public HubScreen(UiKit kit, Transform canvas)
         {
@@ -218,6 +239,7 @@ namespace Hourglass.UI.Screens
             {
                 Tween.StopAll(onTarget: _chest.transform); // restarted by SetHome when the hub returns
                 _chest.transform.localScale = Vector3.one;
+                StopPour();
             }
 
             if (visible)
@@ -241,8 +263,33 @@ namespace Hourglass.UI.Screens
             }
         }
 
+        /// <summary>Screen-space anchor the reward coins fly to.</summary>
+        public RectTransform CoinsTarget => (RectTransform)_coins.transform.parent;
+
+        /// <summary>Rolls the coin counter from <paramref name="from"/> to <paramref name="to"/> and bumps its pill.</summary>
+        public void RollCoins(int from, int to, float duration)
+        {
+            Tween.StopAll(onTarget: _coins);
+            Tween.Custom(_coins, from, to, duration, (label, value) => label.text = Mathf.RoundToInt(value).ToString(), Ease.OutQuad);
+            Transform pill = CoinsTarget;
+            Tween.StopAll(onTarget: pill);
+            pill.localScale = Vector3.one;
+            Tween.PunchScale(pill, Vector3.one * 0.15f, 0.3f, frequency: 4);
+        }
+
+        /// <summary>Sets the coin counter without a roll (held at the old value while reward coins are in flight).</summary>
+        public void ShowCoins(int coins)
+        {
+            Tween.StopAll(onTarget: _coins);
+            _coins.text = coins.ToString();
+        }
+
+        /// <summary>Where the chest button sits, for coins that burst out of it.</summary>
+        public Vector3 ChestPosition => _chest.transform.position;
+
         public void SetTopBar(int coins, int stars, bool muted)
         {
+            Tween.StopAll(onTarget: _coins); // a rolling counter must not overwrite the real value later
             _coins.text = coins.ToString();
             _stars.text = stars.ToString();
             _sound.color = muted ? UiStyle.MutedWarm : UiStyle.Paper;
@@ -267,26 +314,45 @@ namespace Hourglass.UI.Screens
             _chapter.text = $"Chapter {model.Chapter + 1} of {model.ChapterCount}";
             _play.text = $"Level {model.NextLevel}";
             int total = model.Layers.Length;
-            _chapterProgress.text = $"{model.Filled} / {total}";
-            float width = ((RectTransform)_progressFill.transform.parent).rect.width;
-            if (width <= 0f)
+
+            // A layer won since the hub was last shown pours in while the player watches; anything else is laid out at once.
+            var filled = new bool[total];
+            for (int i = 0; i < total; i++)
             {
-                width = 460f;
+                filled[i] = model.Layers[i].a > 0f;
             }
 
-            float t = total == 0 ? 0f : model.Filled / (float)total;
-            _progressFill.rectTransform.offsetMax = new Vector2(6f + Mathf.Max(0f, (width - 12f) * t), -6f);
-            _progressFill.gameObject.SetActive(model.Filled > 0);
-            _progressFill.transform.parent.gameObject.SetActive(!model.ChestReady);
-            _chest.gameObject.SetActive(model.ChestReady);
-            Tween.StopAll(onTarget: _chest.transform);
-            _chest.transform.localScale = Vector3.one;
-            if (model.ChestReady)
+            int fresh = -1;
+            int before = 0;
+            bool sameBottle = model.Chapter == _shownChapter && _shownLayers.Length == total;
+            for (int i = 0; i < total && sameBottle; i++)
             {
-                Tween.Scale(_chest.transform, Vector3.one * 1.06f, 0.6f, Ease.InOutSine, cycles: -1, cycleMode: CycleMode.Yoyo);
+                before += _shownLayers[i] ? 1 : 0;
+                if (filled[i] && !_shownLayers[i])
+                {
+                    fresh = i; // the highest new layer pours; lower ones (several wins away from the hub) just appear
+                }
             }
 
+            bool pour = fresh >= 0 && IsVisible && Tab == HubTab.Home;
+            StopPour();
             FillBottle(model.Layers);
+            if (pour)
+            {
+                ShowProgress(before, total, false, false);
+                StartPour(fresh, model.Layers[fresh], before, model.Filled, total, model.ChestReady);
+            }
+            else
+            {
+                ShowProgress(model.Filled, total, model.ChestReady, false);
+            }
+
+            // Only what the player has seen counts as shown: a refresh while a level runs must not eat the next pour.
+            if (IsVisible || _shownChapter < 0)
+            {
+                _shownChapter = model.Chapter;
+                _shownLayers = filled;
+            }
             _dailyBadge.SetActive(model.DailyBadge);
             _jarLabel.text = $"Jar {model.JarCoins}";
             _jarFill.fillAmount = model.JarFill;
@@ -869,6 +935,178 @@ namespace Hourglass.UI.Screens
             return sand;
         }
 
+        /// <summary>Seconds until the pour started by the last <see cref="SetHome"/> settles; 0 when nothing pours.</summary>
+        public float PourRemaining => _pour.isAlive ? Mathf.Max(0f, _pourEnds - Time.unscaledTime) : 0f;
+
+        /// <summary>The chapter bar (or, for a full bottle, the chest button), optionally popping the chest in.</summary>
+        private void ShowProgress(int filled, int total, bool chestReady, bool pop)
+        {
+            _chapterProgress.text = $"{filled} / {total}";
+            SetBar(total == 0 ? 0f : filled / (float)total);
+            _progressFill.transform.parent.gameObject.SetActive(!chestReady);
+            _chest.gameObject.SetActive(chestReady);
+            Tween.StopAll(onTarget: _chest.transform);
+            _chest.transform.localScale = Vector3.one;
+            if (!chestReady)
+            {
+                return;
+            }
+
+            if (pop)
+            {
+                // The full bottle turns into a reward: the chest springs out of a burst of light, then breathes.
+                _chest.transform.localScale = Vector3.zero;
+                Tween.Scale(_chest.transform, Vector3.one, 0.45f, Ease.OutBack)
+                    .OnComplete(_chest.transform, t => Tween.Scale(t, Vector3.one * 1.06f, 0.6f, Ease.InOutSine, cycles: -1, cycleMode: CycleMode.Yoyo));
+                Burst(_chest.transform.position);
+                return;
+            }
+
+            Tween.Scale(_chest.transform, Vector3.one * 1.06f, 0.6f, Ease.InOutSine, cycles: -1, cycleMode: CycleMode.Yoyo);
+        }
+
+        private void SetBar(float share)
+        {
+            float width = ((RectTransform)_progressFill.transform.parent).rect.width;
+            if (width <= 0f)
+            {
+                width = 460f;
+            }
+
+            _progressFill.rectTransform.offsetMax = new Vector2(6f + Mathf.Max(0f, (width - 12f) * Mathf.Clamp01(share)), -6f);
+            _progressFill.gameObject.SetActive(share > 0f);
+        }
+
+        /// <summary>
+        /// Pours a won layer in: a stream of its sand falls from the neck while the layer rises from nothing and its
+        /// mound swells; on landing the bottle gives a small bump and the chapter bar fills to the new count.
+        /// </summary>
+        private void StartPour(int index, Color colour, int before, int filled, int total, bool chestReady)
+        {
+            RectTransform rect = _layers[index].rectTransform;
+            var mound = (RectTransform)rect.GetChild(0);
+            float width = rect.sizeDelta.x;
+            float height = rect.sizeDelta.y;
+            float bottom = rect.anchoredPosition.y;
+            float hidden = Mathf.Max(0f, -bottom); // the bottom layer starts below the hollow: grow from what shows
+            rect.sizeDelta = new Vector2(width, hidden);
+            mound.localScale = new Vector3(1f, 0f, 1f);
+
+            if (_stream == null)
+            {
+                _stream = UiKit.Rect("Stream", _sand).gameObject.AddComponent<Image>();
+                _stream.sprite = _kit.Sprites.SandGrain;
+                _stream.type = Image.Type.Tiled;
+                _stream.pixelsPerUnitMultiplier = GrainTile;
+                _stream.raycastTarget = false;
+                // A soft puff where the stream hits the sand, so it reads as landing rather than a rigid bar.
+                Image splash = UiKit.Rect("Splash", _stream.transform).gameObject.AddComponent<Image>();
+                splash.sprite = _kit.Sprites.SoftCircle(64);
+                splash.raycastTarget = false;
+                RectTransform splashRect = splash.rectTransform;
+                splashRect.anchorMin = new Vector2(0.5f, 0f);
+                splashRect.anchorMax = new Vector2(0.5f, 0f);
+                splashRect.pivot = new Vector2(0.5f, 0.5f);
+                splashRect.anchoredPosition = Vector2.zero;
+                splashRect.sizeDelta = new Vector2(StreamWidth * 5.5f, StreamWidth * 2.4f);
+            }
+
+            RectTransform stream = _stream.rectTransform;
+            stream.SetAsLastSibling(); // over the layers; the glass picture lies outside the mask, over everything
+            stream.anchorMin = new Vector2(0.5f, 1f);
+            stream.anchorMax = new Vector2(0.5f, 1f);
+            stream.pivot = new Vector2(0.5f, 1f);
+            stream.anchoredPosition = new Vector2(rect.anchoredPosition.x * 0.5f, 0f);
+            stream.sizeDelta = Vector2.zero;
+            _stream.color = colour;
+            var puff = (RectTransform)stream.GetChild(0);
+            puff.GetComponent<Image>().color = Color.Lerp(colour, Color.white, 0.35f);
+            float streamX = stream.anchoredPosition.x;
+            _stream.gameObject.SetActive(false);
+
+            float sandHeight = _sand.rect.height > 0f ? _sand.rect.height : BodyHeight;
+            float share = 1f / Mathf.Max(1, total);
+            _pourEnds = Time.unscaledTime + PourDelay + PourTime;
+            _pour = Sequence.Create()
+                .ChainDelay(PourDelay)
+                .ChainCallback(() =>
+                {
+                    _stream.gameObject.SetActive(true);
+                    SandPouring?.Invoke();
+                })
+                .Chain(Tween.Custom(0f, 1f, PourTime, t =>
+                {
+                    float h = hidden + (height - hidden) * t;
+                    rect.sizeDelta = new Vector2(width, h);
+                    mound.localScale = new Vector3(1f, Mathf.Clamp01(t * 2.5f), 1f);
+                    float thin = t > 0.8f ? Mathf.InverseLerp(1f, 0.8f, t) : Mathf.Clamp01(t * 8f); // the stream starts and tails off
+                    stream.sizeDelta = new Vector2(StreamWidth * thin, Mathf.Max(0f, sandHeight - bottom - h));
+                    stream.anchoredPosition = new Vector2(streamX + Mathf.Sin(t * 37f) * 1.5f, 0f); // a slight sway
+                    float wobble = 1f + 0.18f * Mathf.Sin(t * 53f);
+                    puff.localScale = new Vector3(wobble * Mathf.Max(0.2f, thin), (2f - wobble) * Mathf.Max(0.2f, thin), 1f);
+                }, Ease.OutQuad))
+                .ChainCallback(() =>
+                {
+                    _stream.gameObject.SetActive(false);
+                    rect.sizeDelta = new Vector2(width, height);
+                    mound.localScale = Vector3.one;
+                    SandLanded?.Invoke();
+                    Tween.StopAll(onTarget: _heroContent);
+                    _heroContent.localScale = Vector3.one;
+                    Tween.PunchScale(_heroContent, new Vector3(0.035f, -0.025f, 0f), 0.35f, frequency: 6);
+                    _chapterProgress.text = $"{filled} / {total}";
+                    if (chestReady)
+                    {
+                        ShowProgress(filled, total, true, true);
+                        BottleFull?.Invoke();
+                        return;
+                    }
+
+                    _barTween = Tween.Custom(before * share, filled * share, BarFillTime, SetBar, Ease.OutCubic);
+                });
+        }
+
+        private void StopPour()
+        {
+            if (_pour.isAlive)
+            {
+                _pour.Stop();
+            }
+
+            if (_barTween.isAlive)
+            {
+                _barTween.Stop();
+            }
+
+            if (_stream != null)
+            {
+                _stream.gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>A soft ring of light that swells and fades at a point (the chest popping out).</summary>
+        private void Burst(Vector3 position)
+        {
+            if (_chestGlow == null)
+            {
+                _chestGlow = UiKit.Rect("ChestGlow", _heroContent).gameObject.AddComponent<Image>();
+                _chestGlow.sprite = _kit.Sprites.SoftCircle(128);
+                _chestGlow.raycastTarget = false;
+                _chestGlow.rectTransform.sizeDelta = new Vector2(360f, 360f);
+            }
+
+            Transform glow = _chestGlow.transform;
+            glow.SetSiblingIndex(_chest.transform.GetSiblingIndex()); // just under the chest
+            glow.position = position;
+            _chestGlow.gameObject.SetActive(true);
+            Tween.StopAll(onTarget: glow);
+            Tween.StopAll(onTarget: _chestGlow);
+            glow.localScale = Vector3.one * 0.3f;
+            _chestGlow.color = new Color(1f, 0.85f, 0.4f, 0.95f);
+            Tween.Scale(glow, Vector3.one * 2.4f, 0.8f, Ease.OutCubic);
+            Tween.Alpha(_chestGlow, 0f, 0.8f, Ease.InQuad).OnComplete(_chestGlow, g => g.gameObject.SetActive(false));
+        }
+
         /// <summary>
         /// One layer per level of the chapter, bottom up; hidden for levels not won yet (alpha 0). Each layer has an
         /// elliptic dome on top and lower layers draw last, so every boundary reads as a soft mound of sand.
@@ -877,10 +1115,14 @@ namespace Hourglass.UI.Screens
         {
             while (_layers.Count < layers.Length)
             {
+                // Painted sand: tiled grain in the body, a grained mound with a lit rim on top.
                 Image layer = _kit.Fill(_sand, Color.clear, "Layer");
+                layer.sprite = _kit.Sprites.SandGrain;
+                layer.type = Image.Type.Tiled;
+                layer.pixelsPerUnitMultiplier = GrainTile;
                 layer.raycastTarget = false;
                 Image dome = _kit.Fill(layer.transform, Color.white, "Dome");
-                dome.sprite = _kit.Sprites.Circle(128);
+                dome.sprite = _kit.Sprites.SandMound;
                 dome.raycastTarget = false;
                 _layers.Add(layer);
             }

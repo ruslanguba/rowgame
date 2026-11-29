@@ -44,6 +44,13 @@ namespace Hourglass.Services.Iap
                     }
 
                     break;
+                case IapProducts.SeasonGolden:
+                    if (!_profile.Season.TryUnlockGolden())
+                    {
+                        return false;
+                    }
+
+                    break;
                 case IapProducts.BoosterPack:
                     // Priced to beat the coin packs in value per dollar (docs/GDD.md, Monetization).
                     _profile.Boosters.Add(BoosterKind.Undo, 5);

@@ -6,12 +6,11 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 
 | Field | Value |
 |---|---|
-| In progress | — |
-| Last closed steps | **M12 closed** (M12.8): review of M12.5–M12.7 fixed, tab bar taller with its bottom corners off-screen, EditMode 186/186, WebGL build of `a51da5a` (13 MB: wasm 7.7 MB, data 5.1 MB) checked locally (hub, a level), `gh-pages` updated; 2026-11-28. Order 04 glyphs; readability pass; M12.7 painted UI kit; 2026-11-28 |
+| Last closed steps | **Sand Season** (spec 10): 14-day season pass with 20 tiers, free and golden rows, points from wins, the daily level and quests; track overlay from the Events tab; 197/197 tests, checked in Play Mode; 2026-11-29. Juice (home after a win with the pour, grained sand, chest pop and coin burst; D23); 2026-11-29. **M12 closed**; 2026-11-28 |
 | Blockers | Push and Pages are the user's (AGENTS.md rule 4). M8.1 and M9.3 need a human. |
-| HEAD | `main` = the M12 close commit on top of `a51da5a`; `gh-pages` = `0a44c1c` (build of `a51da5a`, parent `7bf734c`); local, unpushed. |
-| Left uncommitted | Nothing tracked. |
-| Session | 2026-11-28, Claude Code; readability pass, order 04 glyphs, review of M12.5–M12.7, tab bar, M12 close with a WebGL build. |
+| HEAD | `main` = the juice + Sand Season commit on top of `339816d`; `gh-pages` = `0a44c1c` (build of `a51da5a`); local, unpushed. |
+| Left uncommitted | Nothing tracked. The `gh-pages` build predates the juice and the Sand Season. |
+| Session | 2026-11-28/29, Claude Code; M12 close, then the juice pass. |
 
 ## How to continue
 - **Order 04 (imported 2026-11-28):** the six files from `ai/art/ORDER-04-chatgpt.md` came to `ai/tmp/art_inbox/`: `icon_play`, `icon_close`, `icon_retry`, `icon_plus`, `icon_check`, `icon_ad` (PNG). Each is 1024x1024 RGBA with transparency and the symbol centred at about 70 percent of canvas. Exact prompt recipe: `ai/tmp/order04-prompts.json`; selected sources/full prompts: `ai/tmp/order04-selected.json`; verification: `ai/tmp/order04-verification.json`; inspected readability sheet: `ai/tmp/order04-readability.png`. Retry has its transparent opening; green check and blue video face are intact. During framing the close icon was cropped around its main connected symbol to exclude a tiny stray corner fragment. They are processed to 256 px in `Art/UI/` and imported.

@@ -424,16 +424,24 @@ namespace Hourglass.UI.Flow
             }
 
             float flyStart = StarStampDelay + stars * StarStampStep;
-            RectTransform target = _ui.Hud.CoinsTarget;
             Vector3 from = _ui.Canvas.transform.position + Vector3.down * Screen.height * 0.06f;
-            int count = Mathf.Clamp(reward / 4, 3, 8);
+            FlyCoins(from, _ui.Hud.CoinsTarget, Mathf.Clamp(reward / 4, 3, 8), flyStart, () =>
+            {
+                _coinRollPending = false;
+                _ui.Hud.RollCoins(_coinsBeforeReward, _profile.Wallet.Coins, 0.4f);
+            });
+        }
+
+        /// <summary>Coins pop up around a point and fly into a counter, a clink each; the last one calls back.</summary>
+        private void FlyCoins(Vector3 from, RectTransform target, int count, float start, Action onLast)
+        {
             for (int i = 0; i < count; i++)
             {
                 Image coin = _kit.Icon(_ui.Canvas.transform, IconKind.Coin, UiStyle.Gold, 72f);
                 Transform t = coin.transform;
                 t.position = from + (Vector3)(UnityEngine.Random.insideUnitCircle * Screen.width * 0.06f);
                 t.localScale = Vector3.zero;
-                float delay = flyStart + i * 0.05f;
+                float delay = start + i * 0.05f;
                 bool last = i == count - 1;
                 Sequence.Create()
                     .ChainDelay(delay)
@@ -444,8 +452,7 @@ namespace Hourglass.UI.Flow
                         _sound.Play(SoundId.Coin, 1f + UnityEngine.Random.Range(-0.05f, 0.1f));
                         if (last)
                         {
-                            _coinRollPending = false;
-                            _ui.Hud.RollCoins(_coinsBeforeReward, _profile.Wallet.Coins, 0.4f);
+                            onLast?.Invoke();
                         }
 
                         UnityEngine.Object.Destroy(t.gameObject);
@@ -467,8 +474,8 @@ namespace Hourglass.UI.Flow
 
             var actions = new List<PopupAction>
             {
-                new PopupAction(completed + 1 < LevelCount ? "Next level" : "Home", UiStyle.Primary,
-                    () => ProceedAfterWin(completed), IconKind.Play)
+                new PopupAction(completed < TutorialLevels ? "Next level" : completed + 1 < LevelCount ? "Continue" : "Home",
+                    UiStyle.Primary, () => ProceedAfterWin(completed), IconKind.Play)
             };
             if (completed >= TutorialLevels + 1 && OfferRewarded(AdPlacements.DoubleReward))
             {
@@ -483,7 +490,7 @@ namespace Hourglass.UI.Flow
                     }), IconKind.Play));
             }
 
-            _ui.Popup.Open($"Level {completed + 1} complete!", $"+{reward} coins", actions,
+            _ui.Popup.Open($"Level {completed + 1} complete!", $"+{reward} coins\n+{_lastSeasonPoints} season points", actions,
                 new[] { IconKind.Star, IconKind.Star, IconKind.Star }, stars);
         }
 
@@ -492,7 +499,13 @@ namespace Hourglass.UI.Flow
             _ui.Popup.Close();
             Action next = () =>
             {
-                if (completed + 1 < LevelCount)
+                if (completed >= TutorialLevels && completed + 1 < LevelCount)
+                {
+                    // Home after every win past the tutorial: the won layer pours into the chapter's bottle there,
+                    // and the next level is one tap on the pulsing Level button.
+                    ShowHome();
+                }
+                else if (completed + 1 < LevelCount)
                 {
                     StartLevel(completed + 1);
                 }
@@ -973,6 +986,10 @@ namespace Hourglass.UI.Flow
                 if (_session == null)
                 {
                     ShowHub(_ui.Hub.Tab);
+                    if (product.Id == IapProducts.SeasonGolden)
+                    {
+                        OpenSeason("purchase"); // back to the track, where the golden row is now open
+                    }
                 }
                 else
                 {
