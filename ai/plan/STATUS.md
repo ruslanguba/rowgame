@@ -6,10 +6,9 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 
 | Field | Value |
 |---|---|
-| Last closed steps | **Sand Season** (spec 10): 14-day season pass with 20 tiers, free and golden rows, points from wins, the daily level and quests; track overlay from the Events tab; 197/197 tests, checked in Play Mode; 2026-11-29. Juice (home after a win with the pour, grained sand, chest pop and coin burst; D23); 2026-11-29. **M12 closed**; 2026-11-28 |
+| Last closed steps | Mobile web pass: styled loading screen, safe area, rotate notice, pixel ratio capped at 2, fps in the DEV panel; WebGL build checked at phone and desktop sizes, `gh-pages` = `139787f`; 197/197 tests; 2026-11-29. Sand Season (spec 10); juice (D23); 2026-11-29. **M12 closed**; 2026-11-28 |
 | Blockers | Push and Pages are the user's (AGENTS.md rule 4). M8.1 and M9.3 need a human. |
-| HEAD | `main` = the juice + Sand Season commit on top of `339816d`; `gh-pages` = `0a44c1c` (build of `a51da5a`); local, unpushed. |
-| Left uncommitted | Nothing tracked. The `gh-pages` build predates the juice and the Sand Season. |
+| Left uncommitted | The mobile web pass: `Assets/WebGLTemplates/Portrait/index.html`, new `TemplateData/icon.png` (+ meta), `GameFlow.cs` (fps), `DebugPanelView.cs`, `ai/rules/03-RUNBOOK.md`, LOG, STATUS. No commit requested. |
 | Session | 2026-11-28/29, Claude Code; M12 close, then the juice pass. |
 
 ## How to continue

@@ -37,8 +37,8 @@ namespace Hourglass.UI.Screens
             Button close = kit.Button(root, "", UiStyle.Paper, new Vector2(100f, 100f), Toggle, IconKind.Close);
             UiKit.Place(close.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-90f, -110f), new Vector2(100f, 100f));
 
-            _status = kit.Text(root, "", UiStyle.Small, UiStyle.Paper, TextAlignmentOptions.TopLeft);
-            UiKit.Place(_status.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -210f), new Vector2(960f, 80f));
+            _status = kit.Text(root, "", 26f, UiStyle.Paper, TextAlignmentOptions.TopLeft); // three lines with the fps readout
+            UiKit.Place(_status.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -215f), new Vector2(960f, 120f));
 
             _grid = UiKit.Rect("Grid", root);
             UiKit.Place(_grid, new Vector2(0.5f, 1f), new Vector2(0f, -560f), new Vector2(980f, 560f));

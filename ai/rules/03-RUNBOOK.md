@@ -49,6 +49,7 @@ If any step can't run: `UNVERIFIED: <which step, why>`.
 - **Build:** `Hourglass > Build > WebGL`. It only queues the build on a one-shot `EditorApplication.update` hook and returns, so it is safe through MCP. Watch `sortgame/Logs/Editor.log` for `[BuildTool] WebGL build succeeded.` and the size table.
   - Never call `BuildTool.BuildWebGL()` directly through MCP: it blocks for minutes and the call would time out and be retried.
 - **Settings (D14):** Gzip + Decompression Fallback (GitHub Pages sends no `Content-Encoding`); template `PROJECT:Portrait`; splash off; IL2CPP codegen `OptimizeSize`; stripping `Medium`; wasm `DiskSizeLTO` (set by `BuildTool`).
+- **Template** (`Assets/WebGLTemplates/Portrait`): a loading screen in the game's style (`TemplateData/icon.png`, a brass progress bar), the frame kept inside the safe area (notch, home indicator), a "turn your phone upright" notice for phones held sideways, long-press menus off, and `devicePixelRatio` capped at 2 (3x phones would triple the fill rate). The DEV panel shows fps and the screen size for checks on a phone.
 - **Output:** `Builds/WebGL/` at the repo root, git-ignored on `main`. `.nojekyll` is added and `*_DoNotShip` symbol folders are deleted.
 - **Local check:** run the `webgl-local` configuration in `.claude/launch.json` (`python -m http.server 8765` on the build folder; no `Content-Encoding` header, like GitHub Pages), then open `http://127.0.0.1:8765`.
 - **gh-pages:** the branch is created from the build folder with a temporary index, so `main`'s checkout is never touched:

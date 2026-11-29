@@ -134,6 +134,7 @@ namespace Hourglass.UI.Flow
 
         public void Tick()
         {
+            CountFrame();
             if (Screen.width != _screenSize.x || Screen.height != _screenSize.y)
             {
                 FitCameraAndBoard();
@@ -1322,7 +1323,8 @@ namespace Hourglass.UI.Flow
             }
 
             _ui.Debug.SetStatus($"coins {_profile.Wallet.Coins} | lives {_profile.Lives.Lives} (next {UiKit.FormatTime(_profile.Lives.TimeToNextLife)}) | " +
-                                $"no-ads {_profile.NoAds} | session {_profile.SessionCount} | clock +{_clock.Offset.TotalMinutes:0}m | haptic {_lastHaptic}");
+                                $"no-ads {_profile.NoAds} | session {_profile.SessionCount} | clock +{_clock.Offset.TotalMinutes:0}m | haptic {_lastHaptic}\n" +
+                                $"fps {_fps:0} | screen {Screen.width}x{Screen.height}");
             var log = new StringBuilder();
             IReadOnlyList<AnalyticsRecord> recent = _analytics.Recent;
             for (int i = recent.Count - 1; i >= 0 && i >= recent.Count - 16; i--)
@@ -1331,6 +1333,24 @@ namespace Hourglass.UI.Flow
             }
 
             _ui.Debug.SetLog(log.ToString());
+        }
+
+        // A frame-rate readout for the DEV panel, so a phone build can be measured without tools.
+        private const float FpsWindow = 1f;
+        private int _fpsFrames;
+        private float _fpsTime;
+        private float _fps;
+
+        private void CountFrame()
+        {
+            _fpsFrames++;
+            _fpsTime += Time.unscaledDeltaTime;
+            if (_fpsTime >= FpsWindow)
+            {
+                _fps = _fpsFrames / _fpsTime;
+                _fpsFrames = 0;
+                _fpsTime = 0f;
+            }
         }
 
         private void SolveCurrentLevel()
