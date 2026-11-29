@@ -21,7 +21,6 @@ A step is verified when its Definition of Done in `02-CODE_RULES.md` §8 holds, 
 ## 4. Close a step
 1. Run the `reviewer` role on the diff (§6). Fix everything BLOCKING; record NITS as debt in LOG.
 2. Tick the step in `ROADMAP.md`.
-3. Append to `LOG.md` (format in that file).
 4. Record decisions in `DECISIONS.md`.
 5. Propose a conventional commit message. Commit only when the user says so (`03-RUNBOOK.md` §1).
 
