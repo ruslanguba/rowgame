@@ -28,6 +28,7 @@ namespace Hourglass.Gameplay.Config
         public const string IconPlus = "icon_plus";
         public const string IconCheck = "icon_check";
         public const string IconAd = "icon_ad";
+        public const string IconHand = "icon_hand"; // the tutorial pointer (ai/art/ORDER-05-chatgpt.md v2)
 
         // Painted, 9-sliced frames (ai/art/ORDER-02-chatgpt.md).
         public const string FramePill = "ui_pill";
@@ -98,7 +99,8 @@ namespace Hourglass.Gameplay.Config
                 case IconKind.Cart: return TabShop;
                 case IconKind.Drop: return TabHome;
                 case IconKind.Check: return IconCheck;
-                default: return null; // Lock (the painted token carries its own), Hand (the tutorial pointer)
+                case IconKind.Hand: return IconHand;
+                default: return null; // Lock: the painted locked token carries its own padlock
             }
         }
     }

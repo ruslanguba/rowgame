@@ -35,8 +35,8 @@ namespace Hourglass.UI.Flow
     /// </summary>
     public sealed partial class GameFlow : IStartable, ITickable, IDisposable
     {
-        private const float TopInsetReference = 360f; // below the coins pill (HudView: centre -300, height 90) + a margin
-        private const float BottomInsetReference = 320f;
+        private const float TopInsetReference = 330f; // below the HUD's counter row (centre -232, sockets 120 high) + a margin
+        private const float BottomInsetReference = 330f; // above the booster tiles (HudView: centre 178, height 250) and their badges
         private const float SideMargin = 0.25f;
         private const float BaseOrthoSize = 9.6f;
         private const float MinWorldWidth = 10.8f;

@@ -1,6 +1,6 @@
 # Image task: a tutorial pointer hand for a mobile puzzle game (order 05)
 
-Read this whole file before you start. It is one image; make it, save it, then write the summary from "When you finish".
+Read this whole file before you start (version 2). It is one image; make it, save it, then write the summary from "When you finish".
 
 ## Style references: look at them first
 These images already exist and define the style. The new image must look like it was painted by the same artist:
@@ -25,7 +25,13 @@ The hand that shows a new player where to tap. It floats over the game board at 
 6. **File:** PNG, exactly `icon_hand.png`, saved to `C:\Belka\rowgame\ai\tmp\art_inbox\`. If you cannot write to my computer, give it as a download with that name.
 
 ## The item
-**icon_hand.png.** A cartoon hand pointing **up** with the index finger (the fingertip is the tap point, at the top centre of the symbol), the other fingers curled, seen from the back of the hand. A soft white glove with a thin brass cuff ring at the wrist, so it matches the brass and walnut of the game and stays bright on a dark board.
+**icon_hand.png.** A cartoon tapping hand, the classic tutorial pointer: a soft white glove with a thin brass cuff ring at the wrist, so it matches the brass and walnut of the game and stays bright on a dark board.
+
+**The pose must be unmistakable (version 2; version 1 was rejected):**
+- the hand is **tilted about 30 degrees**, the extended finger pointing **up and to the left**; the fingertip is the tap point, near the top-left of the symbol;
+- the extended finger is the **index finger at the edge of the hand**, with the **thumb clearly visible right beside it**, relaxed along the side (seen slightly from the palm side, so the thumb reads at once);
+- the other three fingers are **curled into the palm**, their knuckles visible;
+- it must **never** look like a raised middle finger or any rude gesture: no upright hand seen from the back with one central finger up.
 
 ## When you finish
 Check that the folder holds `icon_hand.png`. Then write **"The image is done"** and say if anything could not be made or saved.

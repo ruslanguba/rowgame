@@ -45,9 +45,9 @@ namespace Hourglass.UI.Screens
             title.fontStyle = FontStyles.Bold;
             UiKit.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(700f, 110f));
 
-            Button back = kit.Button(root, "", UiStyle.Paper, new Vector2(110f, 100f), () => BackClicked?.Invoke(), IconKind.Close,
+            Button back = kit.Button(root, "", UiStyle.Paper, new Vector2(124f, 112f), () => BackClicked?.Invoke(), IconKind.Close,
                 textColor: kit.Art(ArtIds.FrameTile) != null ? UiStyle.Paper : (Color?)null);
-            UiKit.Place(back.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(110f, -130f), new Vector2(110f, 100f));
+            UiKit.Place(back.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(110f, -130f), new Vector2(124f, 112f));
 
             _stars = kit.Text(root, "", UiStyle.Body, UiStyle.Gold);
             UiKit.Place(_stars.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -230f), new Vector2(400f, 70f));

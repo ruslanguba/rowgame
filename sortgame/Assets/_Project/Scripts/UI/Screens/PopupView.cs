@@ -85,7 +85,7 @@ namespace Hourglass.UI.Screens
             headerLayout.childControlWidth = false;
             headerLayout.childControlHeight = false;
             headerLayout.childForceExpandWidth = false;
-            _header.gameObject.AddComponent<LayoutElement>().preferredHeight = 150f;
+            _header.gameObject.AddComponent<LayoutElement>().preferredHeight = 176f;
             _body = kit.Text(card.transform, "", UiStyle.Body, UiStyle.Ink);
             if (framed)
             {
@@ -123,7 +123,7 @@ namespace Hourglass.UI.Screens
                     bool lit = i < litIcons;
                     Color color = lit ? headerColor ?? UiStyle.Gold : new Color(0.8f, 0.76f, 0.7f);
                     IconKind kind = headerIcons[i];
-                    Image icon = _kit.Icon(_header, kind, color, i == 1 && headerIcons.Count == 3 ? 150f : 120f);
+                    Image icon = _kit.Icon(_header, kind, color, i == 1 && headerIcons.Count == 3 ? 176f : 140f);
                     if (kind == IconKind.Plus)
                     {
                         _kit.TryArt(icon, ArtIds.BoosterGlass); // in a header "+" is the Extra Glass booster, not a glyph
@@ -147,7 +147,7 @@ namespace Hourglass.UI.Screens
 
             foreach (PopupAction action in actions)
             {
-                Button button = _kit.Button(_buttons, action.Label, action.Color, new Vector2(_buttonWidth, 132f),
+                Button button = _kit.Button(_buttons, action.Label, action.Color, new Vector2(_buttonWidth, 150f),
                     () => action.OnClick?.Invoke(), action.Icon, art: action.Art);
                 button.interactable = action.Interactable;
                 _spawned.Add(button.gameObject);

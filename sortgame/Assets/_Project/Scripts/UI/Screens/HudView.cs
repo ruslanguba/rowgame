@@ -15,12 +15,34 @@ namespace Hourglass.UI.Screens
     {
         private const int LowMovesWarning = 3;
 
+        // Two rows at the top: home | title | restart on one axis, then the counters centred as a group.
+        private const float TopRowY = -100f;
+        private const float TopTile = 136f;
+        private const float TopTileX = 100f;             // tile centre from the screen edge
+        private const float CounterRowY = -232f;
+        private const float CounterRowHeight = 96f;
+        private const float CounterSocketOverhang = 60f; // a counter's socket sticks out this far left of its pill
+        private const float CounterGap = 36f;
+        private const float MovesWidth = 330f;
+        private const float FlipsWidth = 230f;
+        private const float CoinsWidth = 250f;
+
+        // The booster bar: three framed tiles, each with its picture inside the rim above its name.
+        private const float BoosterWidth = 270f;
+        private const float BoosterHeight = 250f;
+        private const float BoosterStep = 300f;
+        private const float BoosterY = 178f;        // tile centre above the bottom edge
+        private const float BoosterIcon = 146f;
+        private const float BoosterIconY = 24f;     // picture centre above the tile centre
+        private const float BoosterLabelY = 42f;    // name centre above the tile bottom
+
         private readonly CanvasGroup _group;
         private readonly TextMeshProUGUI _level;
         private readonly TextMeshProUGUI _moves;
         private readonly Image _movesPill;
         private readonly TextMeshProUGUI _flips;
         private readonly RectTransform _flipsPill;
+        private readonly RectTransform _coinsPill;
         private readonly TextMeshProUGUI _coins;
         private readonly TextMeshProUGUI[] _boosterCounts = new TextMeshProUGUI[3];
         private readonly Image[] _boosterBadges = new Image[3];
@@ -40,31 +62,38 @@ namespace Hourglass.UI.Screens
             _group = UiKit.Group(root);
 
             Color? tileInk = kit.Art(ArtIds.FrameTile) != null ? UiStyle.Paper : (Color?)null; // light icons on the walnut tile
-            Button home = kit.Button(root, "", UiStyle.Paper, new Vector2(120f, 120f), () => HomeClicked?.Invoke(), IconKind.Close, textColor: tileInk, art: ArtIds.TabHome);
-            kit.TryFrame(UiKit.BackOf(home), ArtIds.FrameTile, 120f);
-            UiKit.Place(home.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(100f, -110f), new Vector2(120f, 120f));
-            Button restart = kit.Button(root, "", UiStyle.Paper, new Vector2(120f, 120f), () => RestartClicked?.Invoke(), IconKind.Retry, textColor: tileInk);
-            kit.TryFrame(UiKit.BackOf(restart), ArtIds.FrameTile, 120f);
-            UiKit.Place(restart.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-100f, -110f), new Vector2(120f, 120f));
+            // Leaving the level is the brass "close" glyph: the Home tab's hourglass read as a mystery button here.
+            Button home = kit.Button(root, "", UiStyle.Paper, new Vector2(TopTile, TopTile), () => HomeClicked?.Invoke(), IconKind.Close, textColor: tileInk);
+            kit.TryFrame(UiKit.BackOf(home), ArtIds.FrameTile, TopTile);
+            UiKit.Place(home.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(TopTileX, TopRowY), new Vector2(TopTile, TopTile));
+            Button restart = kit.Button(root, "", UiStyle.Paper, new Vector2(TopTile, TopTile), () => RestartClicked?.Invoke(), IconKind.Retry, textColor: tileInk);
+            kit.TryFrame(UiKit.BackOf(restart), ArtIds.FrameTile, TopTile);
+            UiKit.Place(restart.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(-TopTileX, TopRowY), new Vector2(TopTile, TopTile));
 
+            // The title sits on the same axis as the two tiles, between them.
             _level = kit.Text(root, "Level 1", UiStyle.Heading, UiStyle.Paper);
             _level.fontStyle = FontStyles.Bold;
-            UiKit.Place(_level.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(600f, 80f));
+            _level.textWrappingMode = TextWrappingModes.NoWrap;
+            _level.enableAutoSizing = true;
+            _level.fontSizeMax = UiStyle.Heading;
+            _level.fontSizeMin = UiStyle.Body;
+            kit.Outline(_level);
+            UiKit.Place(_level.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, TopRowY),
+                new Vector2(1080f - 2f * (TopTileX + TopTile * 0.5f) - 40f, TopTile));
 
             _movesPill = kit.Panel(root, UiStyle.PanelDark, 40, "MovesPill");
-            _movesFramed = kit.TryFrame(_movesPill, ArtIds.FramePill, 96f);
-            UiKit.Place(_movesPill.rectTransform, new Vector2(0.5f, 1f), new Vector2(-150f, -190f), new Vector2(330f, 96f));
+            _movesFramed = kit.TryFrame(_movesPill, ArtIds.FramePill, CounterRowHeight);
+            _movesPill.rectTransform.sizeDelta = new Vector2(MovesWidth, CounterRowHeight);
             _moves = kit.Text(_movesPill.transform, "Moves 0", UiStyle.Body, UiStyle.Paper);
             _moves.fontStyle = FontStyles.Bold;
             kit.Outline(_moves);
             UiKit.Stretch(_moves.rectTransform);
 
             // Flips and coins are the same counter as in the hub: the picture in a socket, the value on the pill.
-            _flipsPill = kit.Counter(root, new Vector2(230f, 96f), ArtIds.QuestFlip, IconKind.Flip, UiStyle.Paper, 0f, out _flips).rectTransform;
-            UiKit.Place(_flipsPill, new Vector2(0.5f, 1f), new Vector2(205f, -190f), new Vector2(230f, 96f));
-
-            Image coins = kit.Counter(root, new Vector2(230f, 84f), ArtIds.Coin, IconKind.Coin, UiStyle.Paper, 0f, out _coins);
-            UiKit.Place(coins.rectTransform, new Vector2(1f, 1f), new Vector2(-150f, -300f), new Vector2(230f, 84f));
+            _flipsPill = kit.Counter(root, new Vector2(FlipsWidth, CounterRowHeight), ArtIds.QuestFlip, IconKind.Flip, UiStyle.Paper, 0f, out _flips).rectTransform;
+            Image coins = kit.Counter(root, new Vector2(CoinsWidth, CounterRowHeight), ArtIds.Coin, IconKind.Coin, UiStyle.Paper, 0f, out _coins);
+            _coinsPill = coins.rectTransform;
+            LayoutCounterRow();
             var coinsButton = coins.gameObject.AddComponent<Button>();
             coinsButton.targetGraphic = coins;
             coinsButton.onClick.AddListener(() => CoinsClicked?.Invoke());
@@ -75,20 +104,26 @@ namespace Hourglass.UI.Screens
             for (int i = 0; i < 3; i++)
             {
                 var kind = (BoosterKind)i;
-                Button button = kit.Button(root, "", UiStyle.Paper, new Vector2(230f, 200f), () => BoosterClicked?.Invoke(kind));
-                bool framed = kit.TryFrame(UiKit.BackOf(button), ArtIds.FrameTile, 200f);
+                Button button = kit.Button(root, "", UiStyle.Paper, new Vector2(BoosterWidth, BoosterHeight), () => BoosterClicked?.Invoke(kind));
+                bool framed = kit.TryFrame(UiKit.BackOf(button), ArtIds.FrameTile, BoosterHeight);
                 var rect = button.GetComponent<RectTransform>();
-                UiKit.Place(rect, new Vector2(0.5f, 0f), new Vector2((i - 1) * 270f, 170f), new Vector2(230f, 200f));
+                UiKit.Place(rect, new Vector2(0.5f, 0f), new Vector2((i - 1) * BoosterStep, BoosterY), new Vector2(BoosterWidth, BoosterHeight));
                 Destroy<HorizontalLayoutGroup>(button.gameObject);
-                Image icon = kit.Icon(rect, icons[i], UiStyle.Ink, 96f);
-                UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(96f, 96f));
+                // The picture fills the space inside the brass rim above the name, never over the rim or the name.
+                Image icon = kit.Icon(rect, icons[i], UiStyle.Ink, 108f);
+                UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, BoosterIconY), new Vector2(108f, 108f));
                 if (kit.TryArt(icon, art[i]))
                 {
-                    UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 32f), new Vector2(140f, 140f));
+                    UiKit.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, BoosterIconY), new Vector2(BoosterIcon, BoosterIcon));
                 }
 
                 TextMeshProUGUI label = kit.Text(rect, names[i], UiStyle.Small, framed ? UiStyle.Paper : UiStyle.Ink);
-                UiKit.Place(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(220f, 50f));
+                label.fontStyle = FontStyles.Bold;
+                if (framed)
+                {
+                    kit.Outline(label);
+                }
+                UiKit.Place(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, BoosterLabelY), new Vector2(BoosterWidth - 40f, 50f));
                 // The owned count on the painted red badge; with none left, a small green "+" button instead.
                 Image badge = kit.Panel(rect, UiStyle.Accent, 28, "Badge");
                 badge.raycastTarget = false;
@@ -150,11 +185,40 @@ namespace Hourglass.UI.Screens
         public void SetFlips(int left, bool visible)
         {
             _flipsPill.gameObject.SetActive(visible);
+            LayoutCounterRow(); // the row re-centres on what is shown: moves and coins, or moves, flips and coins
             _flips.text = left.ToString();
             _flips.color = left > 0 ? UiStyle.Paper : UiStyle.Muted;
         }
 
         public void SetCoins(int coins) => _coins.text = coins.ToString();
+
+        /// <summary>Centres the visible counters as one group on the second row, evenly spaced.</summary>
+        private void LayoutCounterRow()
+        {
+            var items = new System.Collections.Generic.List<(RectTransform rect, float width, float overhang)>
+            {
+                (_movesPill.rectTransform, MovesWidth, 0f)
+            };
+            if (_flipsPill.gameObject.activeSelf)
+            {
+                items.Add((_flipsPill, FlipsWidth, CounterSocketOverhang));
+            }
+
+            items.Add((_coinsPill, CoinsWidth, CounterSocketOverhang));
+            float total = CounterGap * (items.Count - 1);
+            foreach (var item in items)
+            {
+                total += item.overhang + item.width;
+            }
+
+            float x = -total * 0.5f;
+            foreach (var item in items)
+            {
+                x += item.overhang;
+                UiKit.Place(item.rect, new Vector2(0.5f, 1f), new Vector2(x + item.width * 0.5f, CounterRowY), new Vector2(item.width, CounterRowHeight));
+                x += item.width + CounterGap;
+            }
+        }
 
         /// <summary>Screen-space anchor the reward coins fly to.</summary>
         public RectTransform CoinsTarget => (RectTransform)_coins.transform.parent;

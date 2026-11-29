@@ -46,13 +46,13 @@ namespace Hourglass.Tests.Content
         }
 
         [Test]
-        public void EveryIconKind_HasAPicture_ExceptLockAndHand()
+        public void EveryIconKind_HasAPicture_ExceptLock()
         {
             var ids = new HashSet<string>(AllIds());
             foreach (IconKind kind in Enum.GetValues(typeof(IconKind)))
             {
                 string id = ArtIds.ForIcon(kind);
-                if (kind == IconKind.Lock || kind == IconKind.Hand)
+                if (kind == IconKind.Lock)
                 {
                     Assert.That(id, Is.Null, $"{kind} keeps its procedural shape");
                     continue;

@@ -18,15 +18,15 @@ namespace Hourglass.UI.Screens
     /// </summary>
     public sealed class SeasonScreen
     {
-        private const float RowHeight = 190f;
-        private const float CellWidth = 330f;
-        private const float CellHeight = 160f;
+        private const float RowHeight = 206f;
+        private const float CellWidth = 344f;
+        private const float CellHeight = 174f;
         private const float CellX = 300f;          // distance of a reward cell's centre from the track
-        private const float TokenSize = 112f;
+        private const float TokenSize = 126f;
         private const float LineWidth = 18f;
         private const float TrackTop = 70f;        // first row's centre below the top of the list
-        private const float TextLeft = 132f;       // a reward's text starts right of its picture
-        private const float TextWidth = 176f;
+        private const float TextLeft = 142f;       // a reward's text starts right of its picture
+        private const float TextWidth = 182f;
 
         private readonly UiKit _kit;
         private readonly CanvasGroup _group;
@@ -60,9 +60,9 @@ namespace Hourglass.UI.Screens
             kit.Outline(title);
             UiKit.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -120f), new Vector2(700f, 100f));
 
-            Button back = kit.Button(root, "", UiStyle.Paper, new Vector2(110f, 100f), () => BackClicked?.Invoke(), IconKind.Close,
+            Button back = kit.Button(root, "", UiStyle.Paper, new Vector2(124f, 112f), () => BackClicked?.Invoke(), IconKind.Close,
                 textColor: kit.Art(ArtIds.FrameTile) != null ? UiStyle.Paper : (Color?)null);
-            UiKit.Place(back.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(110f, -120f), new Vector2(110f, 100f));
+            UiKit.Place(back.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(110f, -120f), new Vector2(124f, 112f));
 
             _time = kit.Text(root, "", UiStyle.Small, UiStyle.Gold);
             UiKit.Place(_time.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -195f), new Vector2(600f, 50f));
@@ -294,7 +294,7 @@ namespace Hourglass.UI.Screens
 
             Image icon = _kit.Icon(back.transform, IconKind.Coin, UiStyle.Gold, 110f);
             _kit.TryArt(icon, RewardArt(reward, tier));
-            UiKit.Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(72f, 4f), new Vector2(104f, 104f));
+            UiKit.Place(icon.rectTransform, new Vector2(0f, 0.5f), new Vector2(76f, 4f), new Vector2(118f, 118f));
             (string main, string extra) = RewardText(reward, tier);
             TextMeshProUGUI amount = _kit.Text(back.transform, main, UiStyle.Body, UiStyle.InkWarm, TextAlignmentOptions.Left);
             amount.fontStyle = FontStyles.Bold;

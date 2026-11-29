@@ -105,10 +105,19 @@ namespace Hourglass.UI.Screens
             Image hand = kit.Icon(_root, IconKind.Hand, Color.white, 130f);
             _hand = hand.rectTransform;
             _hand.anchorMin = _hand.anchorMax = Vector2.zero;
-            _hand.pivot = new Vector2(0.4f, 0.95f);
+            if (kit.Art(ArtIds.IconHand) != null)
+            {
+                // The painted glove points up and to the left: the pivot is its fingertip, so it taps the glass.
+                _hand.sizeDelta = new Vector2(190f, 190f);
+                _hand.pivot = new Vector2(0.15f, 0.82f);
+            }
+            else
+            {
+                _hand.pivot = new Vector2(0.4f, 0.95f);
+            }
             // The tip sits on the painted walnut pill of the kit, its text outlined like the rest of the painted UI.
             Image hintBack = kit.Panel(_root, UiStyle.PanelDark, 40, "HintBack");
-            UiKit.Place(hintBack.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -430f), new Vector2(940f, 116f));
+            UiKit.Place(hintBack.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -400f), new Vector2(940f, 116f)); // under the HUD's counter row
             bool framed = kit.TryFrame(hintBack, ArtIds.FramePill, 116f);
             _hint = kit.Text(hintBack.transform, "", UiStyle.Body, UiStyle.Paper);
             _hint.fontStyle = FontStyles.Bold;
