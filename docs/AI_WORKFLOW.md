@@ -11,7 +11,7 @@ An honest account of building this prototype with coding agents. The process art
 | Subagent **`reviewer`** (`.claude/agents/reviewer.md`) | Independent read-only review of the code diff |
 | Subagent **`unity-runner`** | Defined for long compile/test loops; the orchestrator ran MCP directly this time (see "What I would change") |
 | **Blender 5.2, headless** | The 2.5D hourglass: the agent wrote `tools/blender/render_hourglass.py`, ran it from the shell, and judged the renders from composites it built with Pillow |
-| Built-in browser pane | Playing the local WebGL build: input timing, load, size; reading public store pages for the meta research |
+| Built-in browser pane | Playing the local and the published WebGL build at phone size: input timing, load, readability; enabling GitHub Pages; reading public store pages for the meta research |
 | Web search | Market scan (AppMagic-based reports) behind the concept choice |
 
 ## How tasks were given
@@ -31,7 +31,9 @@ An honest account of building this prototype with coding agents. The process art
   
   All three were fixed in code and recorded as decisions.
 - **Independent review paid for itself.** The reviewer subagent had none of the context of how the code was written. It found seven blocking bugs in the game flow that the orchestrator's happy-path smoke tests had missed.
-- **A small WebGL footprint by construction:** procedural sprites, synthesised sounds, UI built in code, a dynamic TMP font, no VFX Graph.
+- **A small WebGL footprint by construction:** synthesised sounds, UI built in code from a few 9-sliced frames, a dynamic TMP font, no VFX Graph; 13 MB with the whole painted UI.
+- **Art by order, checked like code.** Every generated image was opened, measured (alpha, margins, size) and judged at the size it ships before it was wired; two deliveries were rejected (flat vector fills; a tutorial hand whose pose read as a rude gesture) and re-ordered with tighter wording.
+- **Playing its own build.** The agent opened the published build in a browser pane at phone size, played the first levels and turned what it saw into a ranked fix list (text about 9 pt, grey buttons that read as broken, off-style placeholders, a violet level backdrop after a warm hub).
 
 ## Where it failed, and how that was caught
 | Miss | Caught by | Fix |
@@ -57,10 +59,12 @@ An honest account of building this prototype with coding agents. The process art
 | A sliding pour would have shown water growing on top of the oil, then snapping under it | A frozen frame of the first lab pour | The view inserts the new units at their landing index; the oil visibly floats up |
 | **Every layer drew in the bottom layer's colour in WebGL only** (fine in the editor): the shader indexed a uniform array with a loop-computed index | Playing level 1 of the WebGL build in the browser: two-colour glasses looked one colour | Colours are read inside the unrolled loops with constant indices |
 | While one Unity project reloaded, MCP silently routed calls to the other open project | The editor state reported a different Unity version and scene | Pinned the instance again; mutating snippets now check `Application.dataPath` first |
+| MCP routed calls to the other open Unity project several more times while sortgame reloaded, including two asset refreshes with compilation | `Application.dataPath` in the next call; `mcpforunity://instances` | Re-pin after every reload; mutating snippets check the path first |
+| Framed buttons never got their padding or auto-sizing: the frame was applied before the button's row and label existed | **The `reviewer` subagent**, reading the code (no screenshot showed it) | The frame fit runs again once the row is built; a 44-character test label now shrinks to fit |
 | **Seven state-transition bugs the agent's own smoke tests missed:** input left disabled after a rewarded continue; a soft-lock when resizing mid-animation; a won level that could cost a life; popups that lost the continue offer; Undo erasing paid moves and glasses; glow tween errors; layering-rule breaks | **The independent `reviewer` subagent** (read-only; it checked PrimeTween behaviour against the package source) | Fixed in one commit with regression tests; the rule exceptions documented (D12, D13) |
 
 ## Time
-Wall-clock, one session on 2026-11-26. The detail is in `ai/plan/LOG.md`.
+Wall-clock. Day 1 (2026-11-26) is timed per milestone; days 2–3 (2026-11-28/29) are listed by content. The detail is in `ai/plan/LOG.md`.
 
 | Milestone | Budget | Actual | Notes |
 |---|---|---|---|
@@ -72,9 +76,14 @@ Wall-clock, one session on 2026-11-26. The detail is in `ai/plan/LOG.md`.
 | M6 feel pass | — | ~40 min | pace, tap buffer, swipe, grains, reward juice |
 | M9–M11 sound, UI style, debts | — | ~2 h | run autonomously; includes ~1 h of a generator tick that found nothing |
 | M8 Density spike | 1–2 sessions | ~1 h 10 m | rules, generator, 5 lab levels, visuals, tests |
+| M12 meta hub, daily pool | — | day 2 | services with a fake clock, Shop / Home / Events, Level of the Day pool |
+| M12.6–M12.7 painted UI | — | day 2 | four art orders, the kit wired through 9-slice frames, the hub redesigned around it, review fixes |
+| Polish before hand-in | — | day 3 | juice (the pour home), the Sand Season pass, the mobile web page, readability and layout from playing the live build, a fifth art order |
 
 ## What I would change next time
 - **Ask the layout question once**, with its portfolio trade-offs, before touching git.
 - **Route every long editor operation through the `unity-runner` role, as an async job.** Two incidents (the blocking dialogs and the retry loop) came from running long synchronous work through MCP on the main thread.
 - **Install the WebGL module at setup**, not at build time.
 - **Check animations on frozen frames from the start.** Screenshots of a 0.4 s pour at normal speed caught nothing; the lid and stream problems became obvious only once the agent paused time mid-pour. The DEV "Board speed" button now does that for anyone.
+- **Look at the real build on a phone from the first UI day.** The editor's Game view at 1080x1920 hid that the text was 9 pt on a phone; the fix came only after the agent played the published build at 375 pt wide.
+- **Write art orders like specs with negative examples.** The two rejected deliveries both came from wording that left a look open ("plain middle", "pointing up").

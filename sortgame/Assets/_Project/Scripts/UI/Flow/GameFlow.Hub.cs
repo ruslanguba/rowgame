@@ -203,11 +203,12 @@ namespace Hourglass.UI.Flow
             _haptics.Play(HapticKind.Success);
         }
 
-        /// <summary>Hides the hub and the level path when a level starts.</summary>
+        /// <summary>Hides the hub and its overlays (level path, season) when a level starts.</summary>
         private void HideMenus()
         {
             _ui.Hub.Show(false);
             _ui.Map.Show(false);
+            _ui.Season.Show(false); // an overlay over the hub must never stay over a level
         }
 
         private void OnHubTab(HubTab tab)

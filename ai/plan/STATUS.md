@@ -6,9 +6,10 @@ Rewritten completely at the end of every session (`ai/rules/01-PIPELINE.md` §5)
 
 | Field | Value |
 |---|---|
-| Last closed steps | Level map stars bigger and hugging the token (66 px arc, rows 250 apart); 2026-11-29. Even HUD (two rows: exit / title / restart, then the counters centred), exit as the close glyph, booster pictures inside their frames; larger buttons and icons everywhere; painted tutorial hand (order 05 v2); 197/197; WebGL rebuilt and published; 2026-11-29. Phone readability pass; mobile web pass; Sand Season; juice; 2026-11-29 |
-| HEAD | `main` = the HUD-layout commit, pushed; `gh-pages` = the build of it, pushed and served at https://ruslanguba.github.io/rowgame/. |
-| Left uncommitted | Nothing tracked. |
+| In progress | Polish days before hand-in (2026-11-29). Done: juice, Sand Season, mobile web, readability, layout, the painted hand, the portfolio page (README, AI_WORKFLOW). |
+| Last closed steps | Portfolio page: README as the landing (key art, play link, screens strip, pour GIF, pitch, AI section with numbers), AI_WORKFLOW updated for days 2–3; season overlay closed on level start; 197/197; 2026-11-29. Level map stars; even HUD; bigger controls; painted hand; 2026-11-29 |
+| HEAD | `main` = the portfolio-page commit; `gh-pages` = `db68bf1` (build of `55c9750`; the season-overlay fix is not in it, unreachable through the UI). |
+| Left uncommitted | Nothing tracked (the untracked `sortgame/Assets/Resources/` is a Performance Testing artefact of the build; not committed). |
 | Session | 2026-11-29, Codex; order 05 v2 pose correction and delivery. Prior game work: Claude Code, M12 close and polish. |
 
 ## How to continue
