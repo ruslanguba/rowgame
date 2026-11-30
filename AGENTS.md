@@ -10,7 +10,7 @@ Work from the repository root (`C:\Belka\rowgame`). Every relative path in `ai/`
 3. `ai/plan/ROADMAP.md`: only your step.
 4. `ai/rules/02-CODE_RULES.md`: before the first line of code.
 5. `ai/rules/03-RUNBOOK.md`: when you need a command (git, Unity MCP, tests, build).
-6. `ai/plan/BRIEF.md`: the goal and scope, when a decision depends on them.
+6. `README.md` and `docs/GDD.md`: the goal and scope, when a decision depends on them.
 
 Map and source hierarchy: `ai/README.md`.
 

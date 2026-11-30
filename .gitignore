@@ -6,6 +6,7 @@
 # Agent scratch: screenshots, probes, throwaway output. Curated media goes to docs/media/.
 /ai/tmp/
 
+# A local sound-selection tool and sound library (CC0 packs): kept out of the repo.
 # Only the chosen, processed clips land in sortgame/ with their licences in CREDITS.md.
 /tools/sound/
 /Sound/

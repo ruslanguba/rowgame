@@ -21,6 +21,7 @@ A step is verified when its Definition of Done in `02-CODE_RULES.md` §8 holds, 
 ## 4. Close a step
 1. Run the `reviewer` role on the diff (§6). Fix everything BLOCKING; record NITS as debt in LOG.
 2. Tick the step in `ROADMAP.md`.
+3. Append to `LOG.md` (format in that file): a dry record of the step, namely what changed, how it was verified, what failed and how it was found by a check. Nothing about the user goes into `LOG.md`, `DECISIONS.md`, `STATUS.md`, `docs/` or commit messages: no quotes, no paraphrases, no record of the user's requests, choices, approvals or remarks (AGENTS.md rule 9).
 4. Record decisions in `DECISIONS.md`.
 5. Propose a conventional commit message. Commit only when the user says so (`03-RUNBOOK.md` §1).
 

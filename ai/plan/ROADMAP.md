@@ -1,6 +1,6 @@
 ﻿# ROADMAP
 
-Milestones from the brief, broken into steps. Tick a step only when its Definition of Done holds (`ai/rules/02-CODE_RULES.md` §8). The budget is wall-clock time with the agent; the actual time goes to `LOG.md`.
+Milestones of the prototype, broken into steps. Tick a step only when its Definition of Done holds (`ai/rules/02-CODE_RULES.md` §8). The budget is wall-clock time with the agent; the actual time goes to `LOG.md`.
 
 | Milestone | Content | Budget | Actual |
 |---|---|---|---|
@@ -12,6 +12,7 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 
 ## M0 — Setup and docs
 - [x] **M0.1** Environment check: Unity version, git identity, `.gitignore`/`.gitattributes`, Unity MCP package and `.mcp.json`, repo layout (root `rowgame/`, Unity in `sortgame/`), agent workspace.
+- [x] **M0.2** Concept: market scan and 3 original concepts (`ai/research/`); Hourglass Sort chosen, named Sandflip (D06, D08).
 - [x] **M0.3** Unity setup: template bloat removed; VContainer, PrimeTween and TMP Essentials added; asmdef layout and the `Hourglass.*` namespace; portrait, Linear colour space, company/product name; WebGL Gzip with decompression fallback and the `Portrait` 9:16 template.
 - [x] **M0.4** Docs: `docs/GDD.md` and `docs/TEST_PLAN.md` (game-designer role), `docs/ARCHITECTURE.md`, `docs/AI_WORKFLOW.md`, README.
 - [x] **M0.5** Filesystem guard registered in `.claude/settings.json` under autonomous mode (D07); self-test 44/44.
@@ -20,6 +21,7 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [ ] **M1.1** Spec `ai/specs/01-core-model.md`. *Skipped deliberately:* the model was small enough that its EditMode tests served as the spec. Recorded as a deviation from `01-PIPELINE.md` §2.
 - [x] **M1.2** `Core` model + EditMode tests (SandBoard, GameSession, solver, generator, codec).
 - [x] **M1.3** Board view + presenter + input (touch and mouse), win and fail popups.
+- [ ] **M1.4** Playable loop of the 3 tutorial levels without text walls: implemented (solver-driven hand) and smoke-tested by the agent through MCP. **Waiting for a manual playtest.**
 
 ## M2 — Levels, solver, editor tool
 - [x] **M2.1** BFS solver in `Core`: solvable yes/no, minimum move count, node budget; tests.
@@ -32,16 +34,18 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **M3.2** Lives with a timer refill (`IClock`); tests incl. a clock moving backwards.
 - [x] **M3.3** Progress save (`ISaveStorage`, PlayerPrefs JSON) + level map.
 - [x] **M3.4** Fakes: rewarded (continue / free booster / refill lives / double reward), interstitial (grace + cap + interval), IAP shop (no-ads, coin and booster packs).
-- [x] **M3.5** `IAnalytics` with all brief events, plus a DEV panel (ads/IAP/time cheats, live event log).
+- [x] **M3.5** `IAnalytics` with all planned events, plus a DEV panel (ads/IAP/time cheats, live event log).
 
 ## M4 — Juice, polish, WebGL, README
 - [x] **M4.1** Juice: pour/flip/complete tweens, Shuriken particles, procedural sounds, haptic stub.
 - [x] **M4.2** UI polish at 1080×1920; other aspect ratios checked in M11.3.
+- [x] **M4.3** WebGL build: 10.75 MB (wasm 7.7 MB gz, data 3.2 MB gz), desktop 9:16 check in a browser, local `gh-pages` branch prepared.
 - [ ] **M4.4** README final: play link written (Pages URL); gif pending until the build is published.
 ## M6 — Feel pass
 - [x] **M6.1** Faster pours, tap buffer, wider hit zone, swipe-to-flip.
 - [x] **M6.2** Juice: grain stream, flip hang + shake, cap snap, combo chime, last-moves tick, star stamps, coin fly + roll-up, win confetti, ASMR pour sound.
 - [x] **M6.3** Input robustness found by the browser check: stale UI hover, lost taps per frame.
+- [ ] **M6.4** Playtest on a real phone (manual).
 
 ## M7 — Art (2.5D) — closed 2026-11-26
 - [x] **M7.0** 2.5D spike: Blender renders the glass shell, posts, mask and cap as sprite layers (`tools/blender/render_hourglass.py`); `HourglassArt` + `Hourglass > Art` switch with the procedural fallback; before/after in `docs/media/spike-2.5d-before-after.jpg` (D15).
@@ -55,6 +59,7 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 ## M9 — Sound pass
 - [x] **M9.1** Authored CC0 clips for the lids and the landing sand through a `SoundBank`; the rest stays procedural; `CREDITS.md`.
 - [x] **M9.2** Sounds follow the animation's cues (lid, stream start, landing, neck flow) instead of fixed delays.
+- [ ] **M9.3** Listening check by ear (volumes and choices were picked from measurements).
 
 ## M10 — UI style to match the 2.5D board
 - [x] **M10.1** Background with depth: warm bokeh that drifts, a vignette; wooden shelves under the rows and contact shadows.
@@ -89,4 +94,5 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 
 ## Next
 - [x] **M8 (spike)** Density (D16, D20, spec 08): rules in Core with tests, the generator's "needs the slide" constraint, 5 lab levels (all unsolvable with classic rules), liquid visuals, lab mode behind the DEV panel. Kill criterion 1 not met; criterion 2 waits for a playtest.
+- [ ] **M8.1** Playtest the lab levels (manual) and decide: a content chapter after L30, or remove.
 - [ ] **M5 (proposed)** Android port: safe area, back button, save on pause, real vibration, icon, AAB settings, hint cost on low-end phones. iOS only with a Mac or cloud build.

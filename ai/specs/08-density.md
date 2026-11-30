@@ -5,6 +5,7 @@ Timeboxed spike for decision D16: sand plus two liquids that settle by density. 
 ## Kill criterion
 Stop and record the result as a decision if either holds:
 1. the generator cannot produce levels where the slide-under move is required (solving with classic pours is impossible or at least 3 moves longer) at a reasonable rate (≥ 1 in 120 candidates);
+2. the five spike levels, played through, do not feel different from sand-only levels (the agent judges from solver data: the share of slide-under moves in the shortest solutions; a manual playtest judges the feel).
 
 ## Materials
 A unit's material follows from its colour id, so the 4-bit packing and every existing level stay as they are.

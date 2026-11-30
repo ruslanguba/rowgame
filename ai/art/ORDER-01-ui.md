@@ -1,5 +1,6 @@
 # Art order 01 — UI illustrations for the meta hub (Sandflip)
 
+**For:** an image generator. **From:** the Sandflip prototype (`ai/specs/09-meta-hub.md`).
 **Deliver to:** `sortgame/Assets/_Project/Art/UI/`, exactly the file names below. Missing files are fine: the game keeps its own flat icons for anything not delivered.
 **Version 2 (2026-11-28):** matched to the finished hub; every item names the place in the game it replaces.
 **ChatGPT version:** `ai/art/ORDER-01-chatgpt.md` is the same order as one self-contained instruction to paste into a ChatGPT chat (24 requests: the 256-px icons come as 2×2 sheets the agent slices). Downloads go to `ai/tmp/art_inbox/` under any names; the agent identifies, keys, slices, renames and imports them.

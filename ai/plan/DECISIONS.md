@@ -3,8 +3,10 @@
 One entry per decision that someone could reasonably question later. Newest last. Format: context → decision → alternatives → why.
 
 ## D01 — Keep Unity 6000.5.10f1 (2026-11-26)
-- **Context:** the brief named 6000.3.24f1 LTS; the project was created on 6000.5.10f1.
+- **Context:** the plan named 6000.3.24f1 LTS; the project was created on 6000.5.10f1.
+- **Decision:** keep 6000.5.
 - **Alternatives:** recreate the project on 6000.3 LTS.
+- **Why:** the project was empty, so neither option cost much; moving on was cheaper. The risk is that the Unity MCP package commit `85c101f` was proven on 6000.3 only, so watch the first compile.
 
 ## D02 — One repo rooted above the Unity project; the agent workspace is committed (2026-11-26)
 - **Context:** the role is "AI Game Creator". The agent process is the main evidence of skill, next to the game itself.
@@ -24,7 +26,8 @@ One entry per decision that someone could reasonably question later. Newest last
   - tool-agnostic entry, because the job lists Claude Code, Cursor and Codex.
 
 ## D05 — VContainer as the DI container (2026-11-26)
-- **Context:**
+- **Context:** a reflection-heavy container (Zenject in the reference project) needs stripping care on WebGL/IL2CPP; a container that avoids reflection keeps composition explicit without that risk.
+- **Decision:** VContainer, with its source generator so injection needs no runtime reflection. Composition lives in `LifetimeScope`s under `Bootstrap`. `Core` and `Meta` never reference VContainer; they stay plain C# with constructor parameters.
 - **Alternatives:**
   - no container: a hand-written composition root;
   - Zenject/Extenject: reflection-based, barely maintained.
@@ -34,6 +37,7 @@ One entry per decision that someone could reasonably question later. Newest last
 - **Watch:** IL2CPP stripping of injected types. Verify the generated injectors on the first WebGL build; add `[Preserve]`/`link.xml` only if needed.
 
 ## D06 — Concept: Hourglass Sort (2026-11-26)
+- **Decision:** build concept 1 from `ai/research/2026-11-26-concepts.md`: sand-layer sorting with a limited **flip** verb and a solver-derived move limit.
 - **Why:**
   - best odds of a polished build in the time budget;
   - the solver directly drives difficulty (move limit = min moves + slack);
@@ -41,11 +45,13 @@ One entry per decision that someone could reasonably question later. Newest last
   - the sand feel matches a rising trend.
 
 ## D07 — Autonomous mode (2026-11-26)
+- **Context:** autonomous mode after the concept was chosen.
 - **Decision:**
   - the orchestrator proceeds milestone by milestone without waiting for a go;
   - it commits locally at verified step boundaries (repo-local identity checked, no AI trailers) so that every checkpoint is recoverable;
   - it still **never pushes**, never runs `gh`, never touches other projects and never deletes user data;
   - decisions go here, progress goes to LOG/STATUS.
+- **Why:** local commits are reversible and make the log auditable. Pushing stays manual.
 
 ## D08 — Product name "Sandflip" (2026-11-26)
 - **Decision:** the product is called Sandflip, subtitle "hourglass sort". The code namespace is `Hourglass.*`.
@@ -59,7 +65,7 @@ One entry per decision that someone could reasonably question later. Newest last
   - the scene holds only the camera, board, input and composition root, and an editor menu builds it.
 - **Alternatives:** prefabs and imported art/audio.
 - **Why:**
-  - no hand-edited scene or prefab files: the brief forbids text edits, and code is easier for agents to change and for reviewers to read;
+  - no hand-edited scene or prefab files: the project rules forbid text edits, and code is easier for agents to change and for reviewers to read;
   - the WebGL download stays small;
   - no third-party art licences;
   - the look is original by construction.
@@ -137,6 +143,7 @@ One entry per decision that someone could reasonably question later. Newest last
 - **Why:** the first render lost the glass silhouette (a dim world gives no rim), and the hourglass shape is the game's identity. The second pass keeps the silhouette and adds volume for four 400 px textures. The render script is re-runnable, so the look can be iterated without touching code.
 
 ## D16 — Materials: a timeboxed "Density" spike after v1, not a rewrite (2026-11-26)
+- **Context:** an idea to explore: sand, granules and liquids with densities, and tools that change their state (sieves, solvents, heat, cold).
 - **Decision:**
   - v1 ships first (2.5D, Pages, gif);
   - then a 1–2 session spike: sand + two liquids that settle by density (pouring a heavy liquid slides it under a light one), with a kill criterion;
@@ -154,6 +161,7 @@ One entry per decision that someone could reasonably question later. Newest last
 ## D18 — Sound: authored clips through a bank, cues from the animation (2026-11-27)
 - **Decision:** a `SoundBank` (Services) replaces chosen procedural sounds with CC0 clips (lid open, lid close, landing sand); everything else stays synthesised. `BoardView` raises cues when the animation reaches them; `BoardPresenter` plays from the cues.
 - **Layering:** the editor-only `Editor` assembly now references `Services`, because Setup creates the `SoundBank` asset (02-CODE_RULES §1 updated).
+- **Why:** the pour hiss used to start at the tap and the landing at the end of the turn, both out of step with what the player sees. The clips were chosen from the SoundTool index by measured features (no one listened yet; M9.3 is a manual listening check), so the bank keeps the procedural fallback for any clip that fails the ear test.
 
 ## D19 — Hints: a faster solver plus stored solutions (2026-11-27)
 - **Context:** at the start of L17 and L26 a hint searched 7–10 s and then gave up.
@@ -165,6 +173,7 @@ One entry per decision that someone could reasonably question later. Newest last
 - **Why:** the spike has a kill criterion (spec 08); if it fails, removing it must not touch the main flow, saves or the 30-level content gate.
 
 ## D21 — The hub follows the studio line's formats, in our own theme (2026-11-28)
+- **Context:** the prototype needed a meta layer, a shop and daily events, in the formats of the studio's line. Public store pages of the studio's sort line (Brilliant Sort, Color Cube Match, Strike Jam; spec 09 lists the sources) show one counter strip on top, a home screen with one hero object that shows progress and one large "Level N" button, and collection formats (themed galleries, big pictures, albums).
 - **Decision:**
   - Shop / Home / Events tabs under one counter strip (lives, stars, coins with a plus, settings);
   - Home shows the current chapter's sand-art bottle (one coloured layer per won level, a chest when full) and "Level N"; the level path moved to a "Levels" overlay;
@@ -179,14 +188,18 @@ One entry per decision that someone could reasonably question later. Newest last
 
 ## D23 — Home after every win past the tutorial (2026-11-29)
 - **Decision:** from level 3 on, the win popup's main button is "Continue" and leads to Home, where the won layer pours into the chapter's bottle; the next level is one tap on the Level button. The two tutorial levels chain straight into the next level; the last level goes home as before.
+- **Why:** the bottle is the meta's progress bar; if the player never sees it fill, the meta does not exist for them. Returning to the meta screen after each win is the genre's usual loop, and it costs one tap per level.
 - **Watch:** session length and level starts per session in the analytics (`level_start` after `level_complete`); if the extra tap shows up as drop-off, a "Next level" secondary button on the win popup is the fallback.
 
 ## D24 — Release-grade code from the start (2026-11-29)
+- **Decision:** the prototype's code is held to the bar of a future release project, not of a throwaway demo.
 - **First step:** game code depends on SDK facades only. `GameFlow` takes `IAds` and `IIap`; the simulated SDKs' developer-panel controls moved to `IAdsDebug` and `IIapDebug`, which the composition root passes as null with a real SDK (no debug buttons, no simulated ad overlay). Swapping in a real ad or store SDK is now a change in `GameCompositionRoot` only.
 - **Why:** a prototype that passes its marketability test becomes the release codebase; shortcuts taken now (fakes wired as concrete types, a god-object flow, a fragile save) become the first sprint of rework.
+- **Next candidates** (each a step of its own): split `GameFlow` (2,490 lines, 19 constructor parameters) into level, hub, shop and season flows; a save with a backup copy and a checksum instead of a silent reset on a corrupt file; hint and tutorial solving spread over frames instead of one synchronous search; one source of the board rules for `SandBoard` and the solver, or a generated cross-check.
 
 ## D25 — Size limits, enforced by a test (2026-11-29)
 - **Context:** the code rules had no size limits, so neither the reviewer nor the tests stopped `GameFlow` from reaching about 2,500 lines across two partial files with a 19-parameter constructor; each feature landed next to the similar one.
+- **Decision:** 02-CODE_RULES §2a: a file at most 400 lines, a method or constructor body at most 40, a constructor at most 8 parameters, no `partial` types. `CodeSizeTests` enforces them in every EditMode run; the 12 files, 43 bodies, 2 constructors and 2 partial files that broke a limit on that day are listed in `CodeSizeDebt` as a ratchet (may not grow, are removed once within the limit, and get a lower number when they shrink; nothing is ever added).
 - **Why:** a written rule that nothing checks is a wish; the ratchet stops growth at once without demanding the whole refactor first, and each later split shows as a shorter list.
 - **How it measures (scanner):** without a compiler. Comments, preprocessor lines and literals are blanked (interpolation holes parsed as code with their own literals); outside a body, a brace block is a body when its header declares a method, constructor, operator or accessor, or when a member's expression opens a lambda block; braces inside an argument list (`base(new X { ... })`) are initializers. Same-named bodies in a file are keyed by order. A file whose braces do not balance after blanking fails the gate, so a misread can never hide a long body. Constructor parameters come from reflection over the `Hourglass.*` assemblies (editor included). `SourceMeasureTests` pins the scanner on the risky constructs; `SizeRatchetTests` covers every ratchet outcome.
 

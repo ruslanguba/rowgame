@@ -58,6 +58,7 @@ A hybrid-casual sort puzzle with a full meta layer, built in Unity 6 by one deve
 - Flat vector art from one order and a tutorial hand whose first pose read as a rude gesture: both rejected and re-ordered with tighter wording.
 - Crunching about 50 textures in one import ran the editor out of memory and crashed it; the import now uses plain block compression.
 - MCP silently routed calls to another open Unity project during reloads; every mutating call now checks the project path first.
+- Many layout and readability problems were caught by manual review, not by the agent's checks; the lesson is to look at the real build on a phone early.
 
 ## Architecture
 A pure C# core and meta, thin views, services behind interfaces, one VContainer composition root. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

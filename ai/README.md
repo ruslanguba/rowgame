@@ -12,7 +12,7 @@ ai/
   plan/
     ROADMAP.md            milestones M0–M4 with steps, checkboxes and time budget
     STATUS.md             the only carrier of status: where we are, next step, blockers, hand-over
-    LOG.md                one entry per session: times, agent vs user work, bugs, decisions
+    LOG.md                a dry record per session: steps, changes, checks, failures, time
     DECISIONS.md          ADR-lite: decision, alternatives, why
   research/               market scans and concept proposals
   specs/                  short design specs for non-trivial modules (NN-kebab-title.md)
@@ -21,11 +21,10 @@ ai/
 ```
 
 ## Source hierarchy (when two files disagree)
-2. `plan/BRIEF.md`: amendments first, then the original brief.
-3. `plan/DECISIONS.md`.
-4. `docs/GDD.md`, once the concept is chosen, for anything about the game itself.
-5. `rules/*`.
-6. Everything else.
+2. `plan/DECISIONS.md`.
+3. `docs/GDD.md`, once the concept is chosen, for anything about the game itself.
+4. `rules/*`.
+5. Everything else.
 
 `STATUS.md` reports state; it decides nothing. A disagreement between a lower and a higher source is fixed in the lower one, and noted in `LOG.md`.
 
