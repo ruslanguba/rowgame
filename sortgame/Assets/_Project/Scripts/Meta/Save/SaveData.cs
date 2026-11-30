@@ -50,12 +50,4 @@ namespace Hourglass.Meta.Save
         public int seasonGoldenClaimed;
         public bool seasonGolden;
     }
-
-    /// <summary>Where the save lives (PlayerPrefs in the game, memory in tests).</summary>
-    public interface ISaveStorage
-    {
-        bool TryLoad(out SaveData data);
-        void Save(SaveData data);
-        void Clear();
-    }
 }

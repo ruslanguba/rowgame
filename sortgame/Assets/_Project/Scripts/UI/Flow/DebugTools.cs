@@ -184,6 +184,7 @@ namespace Hourglass.UI.Flow
                 return;
             }
 
+            _board.Presenter.CancelHint(); // the cheat changes the board behind the presenter
             SolveResult result = new SandSolver().Solve(session.Board, session.FlipsLeft);
             if (!result.IsSolvable)
             {

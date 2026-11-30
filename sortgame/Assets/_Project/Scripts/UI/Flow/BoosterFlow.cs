@@ -20,12 +20,15 @@ namespace Hourglass.UI.Flow
     internal sealed class BoosterFlow : IDisposable
     {
         private const int MaxExtraGlasses = 2;
+        private const string SourceInventory = "inventory";
+        private const string SourceCoins = "coins";
 
         private readonly FlowContext _context;
         private readonly BoardRig _board;
         private readonly AdOffers _ads;
         private readonly MetaHooks _meta;
         private int _extraGlasses;
+        private string _pendingHintSource; // set while an off-path hint search runs over the next frames
 
         public BoosterFlow(FlowContext context, BoardRig board, AdOffers ads, MetaHooks meta)
         {
@@ -34,6 +37,7 @@ namespace Hourglass.UI.Flow
             _ads = ads;
             _meta = meta;
             _context.State.AttemptStarted += OnAttemptStarted;
+            _board.Presenter.HintFinished += OnHintFinished;
         }
 
         private PlayerProfile Profile => _context.Profile;
@@ -63,14 +67,18 @@ namespace Hourglass.UI.Flow
                     Profile.Boosters.TryConsume(kind);
                 }
 
-                Use(kind, inLab ? "lab" : "inventory");
+                Use(kind, inLab ? "lab" : SourceInventory);
                 return;
             }
 
             OfferBooster(kind);
         }
 
-        public void Dispose() => _context.State.AttemptStarted -= OnAttemptStarted;
+        public void Dispose()
+        {
+            _context.State.AttemptStarted -= OnAttemptStarted;
+            _board.Presenter.HintFinished -= OnHintFinished;
+        }
 
         private void OnAttemptStarted() => _extraGlasses = 0;
 
@@ -89,7 +97,7 @@ namespace Hourglass.UI.Flow
                 if (Profile.TryBuyBooster(kind))
                 {
                     Profile.Boosters.TryConsume(kind);
-                    Use(kind, "coins");
+                    Use(kind, SourceCoins);
                 }
                 else
                 {
@@ -119,6 +127,9 @@ namespace Hourglass.UI.Flow
                 case BoosterKind.Hint when State.Session.IsOver:
                     reason = "Undo first, then ask for a hint";
                     return false;
+                case BoosterKind.Hint when _board.Presenter.IsSearchingHint:
+                    reason = "Still looking for a move";
+                    return false;
                 default:
                     return true;
             }
@@ -127,11 +138,24 @@ namespace Hourglass.UI.Flow
         private void Use(BoosterKind kind, string source)
         {
             _context.Ui.Popup.Close();
-            if (!Apply(kind))
+            if (kind == BoosterKind.Hint)
             {
-                if (source != "rewarded")
+                RequestHint(source);
+                return;
+            }
+
+            Finish(kind, source, Apply(kind));
+        }
+
+        /// <summary>Counts a booster that worked, or refunds one that changed nothing; then saves and refreshes.</summary>
+        private void Finish(BoosterKind kind, string source, bool applied)
+        {
+            if (!applied)
+            {
+                // Refund only what was actually taken: an ad booster or a free lab booster cost nothing.
+                if (source == SourceInventory || source == SourceCoins)
                 {
-                    Profile.Boosters.Add(kind, 1); // refund only what was actually consumed
+                    Profile.Boosters.Add(kind, 1);
                 }
             }
             else
@@ -148,30 +172,62 @@ namespace Hourglass.UI.Flow
             _context.Navigator.SyncInput();
         }
 
-        /// <summary>Applies the booster to the session; false when it changed nothing.</summary>
+        /// <summary>Applies Undo or Extra Glass to the session; false when it changed nothing.</summary>
         private bool Apply(BoosterKind kind)
         {
-            switch (kind)
+            if (kind == BoosterKind.Undo)
             {
-                case BoosterKind.Undo:
-                    return State.Session.Undo();
-                case BoosterKind.ExtraGlass:
-                    State.Session.AddEmptyGlass();
-                    _extraGlasses++;
-                    return true;
-                default:
-                    HintResult hint = _board.Presenter.ShowHint();
-                    if (hint == HintResult.NoSolution)
-                    {
-                        _context.Ui.Toast.Show("No way out from here. Try Undo.");
-                    }
-                    else if (hint == HintResult.TooComplex)
-                    {
-                        _context.Ui.Toast.Show("Too many paths to check. Make a move and ask again.");
-                    }
-
-                    return hint == HintResult.Shown;
+                return State.Session.Undo();
             }
+
+            State.Session.AddEmptyGlass();
+            _extraGlasses++;
+            return true;
+        }
+
+        /// <summary>A hint on the stored solution shows at once; off it, the search answers a few frames later.</summary>
+        private void RequestHint(string source)
+        {
+            HintResult result = _board.Presenter.ShowHint();
+            if (result == HintResult.Searching)
+            {
+                _pendingHintSource = source;
+                _context.Ui.Toast.Show("Looking for the best move...");
+                return;
+            }
+
+            Finish(BoosterKind.Hint, source, Reported(result));
+        }
+
+        private void OnHintFinished(HintResult result)
+        {
+            if (_pendingHintSource == null)
+            {
+                return;
+            }
+
+            string source = _pendingHintSource;
+            _pendingHintSource = null;
+            Finish(BoosterKind.Hint, source, Reported(result));
+        }
+
+        /// <summary>Tells the player why a hint did not show; true when it did.</summary>
+        private bool Reported(HintResult result)
+        {
+            if (result == HintResult.NoSolution)
+            {
+                _context.Ui.Toast.Show("No way out from here. Try Undo.");
+            }
+            else if (result == HintResult.TooComplex)
+            {
+                _context.Ui.Toast.Show("Too many paths to check. Make a move and ask again.");
+            }
+            else if (result == HintResult.Cancelled && _board.Presenter.IsBound) // not when the level is being left
+            {
+                _context.Ui.Toast.Show("The board changed before the hint was ready.");
+            }
+
+            return result == HintResult.Shown;
         }
     }
 }

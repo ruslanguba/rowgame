@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Hourglass.Gameplay.Visual;
 using Hourglass.Meta;
@@ -16,7 +17,7 @@ namespace Hourglass.UI.Flow
     /// The Home tab's hero: the chapter's sand-art bottle (one layer per won level), its sounds while the won sand
     /// pours in, and the chest a full bottle pops.
     /// </summary>
-    internal sealed class HomeFlow
+    internal sealed class HomeFlow : IDisposable
     {
         private const float ChestCoinsStart = 0.15f;
         private const float AnnounceAfterCoins = 0.45f;
@@ -27,6 +28,7 @@ namespace Hourglass.UI.Flow
 
         private readonly FlowContext _context;
         private readonly CoinFlight _coins;
+        private Tween _announce;
 
         public HomeFlow(FlowContext context, CoinFlight coins)
         {
@@ -92,7 +94,12 @@ namespace Hourglass.UI.Flow
                 return;
             }
 
-            // The chest bursts open first: coins fly into the counter, which rolls up as they land, then the news.
+            BurstChest(chest, chapter, reward);
+        }
+
+        /// <summary>The chest bursts open first: coins fly into the counter, which rolls up as they land, then the news.</summary>
+        private void BurstChest(Vector3 chest, int chapter, Reward reward)
+        {
             HubScreen hub = _context.Ui.Hub;
             int to = Profile.Wallet.Coins;
             int from = to - reward.Coins;
@@ -100,10 +107,35 @@ namespace Hourglass.UI.Flow
             int count = Mathf.Clamp(reward.Coins / CoinsPerFlyingCoin, MinFlyingCoins, MaxFlyingCoins);
             _coins.Fly(chest, hub.CoinsTarget, count, ChestCoinsStart, () =>
             {
+                if (!hub.IsVisible)
+                {
+                    return; // backstop: Cancel runs when a level starts; the roll and the news belong to the hub
+                }
+
                 hub.RollCoins(from, to, RollTime);
-                Tween.Delay(hub, AnnounceAfterCoins, _ => AnnounceBottle(chapter, reward));
+                _announce = Tween.Delay(hub, AnnounceAfterCoins, shown =>
+                {
+                    if (shown.IsVisible)
+                    {
+                        AnnounceBottle(chapter, reward);
+                    }
+                });
             });
         }
+
+        /// <summary>
+        /// The hub is going away (a level starts, or the game shuts down): the chest's coins and its news stop with it.
+        /// </summary>
+        public void Cancel()
+        {
+            _coins.Cancel();
+            if (_announce.isAlive)
+            {
+                _announce.Stop();
+            }
+        }
+
+        public void Dispose() => Cancel();
 
         private void AnnounceBottle(int chapter, Reward reward)
         {

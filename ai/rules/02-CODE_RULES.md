@@ -87,7 +87,7 @@ Forbidden: abbreviations (`lvl`, `cnt`), `Manager` for new classes (use `Service
 - Levels are data: a `LevelDefinition` asset or JSON produced by the editor generator, validated by the solver. Shipped levels are never edited by hand without re-validation.
 - Tunables shared by many objects live in a `*Config` ScriptableObject under `Assets/_Project/Configs/`. Runtime code never mutates an SO.
 - No magic numbers in logic: use a named `const`, a serialized field, or a config field. Bare `0`/`1` and loop bounds are fine.
-- Persistence goes through `ISaveStorage` (`PlayerPrefsSaveStorage` in production, `InMemorySaveStorage` in tests). UI never touches PlayerPrefs.
+- Persistence goes through `ISaveStorage` (`ResilientSaveStorage` over `PlayerPrefsKeyValueStore` in production, `InMemorySaveStorage` in tests). UI never touches PlayerPrefs. A change to `SaveData` raises `CurrentVersion`, and new fields default to "never" or "nothing yet", so older saves load unchanged (D27).
 
 ## 7. Errors, logging, tests
 - Fail loudly at composition time (`Debug.LogError(..., this)` with context) rather than hiding a missing reference behind `if (x == null) return;`.

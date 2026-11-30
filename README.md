@@ -43,7 +43,7 @@ A hybrid-casual sort puzzle with a full meta layer, built in Unity 6 by one deve
 
 | | |
 |---|---|
-| **Code** | about 13,900 lines of C# and 2,000 lines of tests, all written by the agent; 213 EditMode tests, including a size gate that enforces 400-line files and 40-line methods; the code that predates the limits is on a shrink-only debt list |
+| **Code** | about 13,900 lines of C# and 2,000 lines of tests, all written by the agent; 243 EditMode tests, including a size gate that enforces 400-line files and 40-line methods; the code that predates the limits is on a shrink-only debt list |
 | **Art** | 56 painted UI sprites from five art orders the agent wrote ([ai/art/](ai/art/)); the agent processed, keyed, 9-sliced and imported every image with its own tools |
 | **Process** | rules, roadmap, decisions and a session log in [`ai/`](ai/); role definitions in [`.claude/agents/`](.claude/agents/); entry point [`AGENTS.md`](AGENTS.md) |
 | **Time** | three days of sessions (2026-11-26 → 29), 68 commits |

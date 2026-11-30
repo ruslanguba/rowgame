@@ -17,9 +17,8 @@ namespace Hourglass.Tests.Content
             { "Scripts/Gameplay/Board/BoardView.cs", 686 },
             { "Scripts/Meta/Daily/DailyMeta.cs", 555 },
             { "Scripts/UI/Kit/UiKit.cs", 479 },
-            { "Scripts/Core/Solver/SandSolver.cs", 465 },
             { "Scripts/Editor/LevelTools.cs", 460 },
-            { "Scripts/Gameplay/Board/BoardPresenter.cs", 437 },
+            { "Scripts/Gameplay/Board/BoardPresenter.cs", 409 },
             { "Scripts/UI/Screens/SeasonScreen.cs", 418 },
             { "Scripts/Gameplay/Visual/SpriteFactory.cs", 414 },
         };
@@ -39,7 +38,6 @@ namespace Hourglass.Tests.Content
             { "Scripts/Core/Levels/LevelGenerator.cs::TryGenerate", 76 },
             { "Scripts/Gameplay/Board/BoardView.cs::PlayPour", 75 },
             { "Scripts/UI/Screens/HubScreen.cs::SideButton", 71 },
-            { "Scripts/Core/Solver/SandSolver.cs::Solve", 66 },
             { "Scripts/Gameplay/Board/BoardPresenter.cs::OnTapped", 57 },
             { "Scripts/UI/Screens/HubScreen.cs::SetHome", 55 },
             { "Tests/EditMode/Core/PackedRulesTests.cs::PackedRules_AgreeWithSandBoard_OnRandomLiquidBoards", 55 },

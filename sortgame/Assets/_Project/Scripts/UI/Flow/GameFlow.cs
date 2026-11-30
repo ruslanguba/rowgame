@@ -41,6 +41,7 @@ namespace Hourglass.UI.Flow
         private LevelStage _stage;
         private SideModes _side;
         private HubFlow _hub;
+        private HomeFlow _home;
         private TutorialGuide _tutorial;
         private BoosterFlow _boosters;
         private WinFlow _win;
@@ -83,11 +84,14 @@ namespace Hourglass.UI.Flow
             {
                 _hub.Show(HubTab.Home, true);
             }
+
+            ReportSaveRecovery();
         }
 
         public void Tick()
         {
             _debug.CountFrame();
+            _board.Presenter.Tick(); // a hint search spread over frames
             if (Keyboard.current != null && Keyboard.current.backquoteKey.wasPressedThisFrame)
             {
                 _ui.Debug.Toggle(); // the developer panel on desktop, also inside a level
@@ -121,6 +125,7 @@ namespace Hourglass.UI.Flow
 
             _backdrop?.Dispose();
             _win?.Dispose();
+            _home?.Dispose();
             _loss?.Dispose();
             _boosters?.Dispose();
             _hub?.Dispose();
@@ -157,7 +162,6 @@ namespace Hourglass.UI.Flow
             var context = new FlowContext(_config, _profile, _ui, _presentation.Sound, _presentation.Haptics, _analytics,
                 _state, this);
             _backdrop = new SceneBackdrop(_config, _presentation.Sprites, _board.Camera, _board.View);
-            var coins = new CoinFlight(_presentation.Kit, _ui, _presentation.Sound);
             _ads = new AdOffers(context, _monetization.Ads, _monetization.AdsDebug, _monetization.Interstitials, _clock);
             var lives = new LivesFlow(context, _ads);
             var store = new StorePurchases(context, _monetization.Iap, _monetization.Fulfiller, _monetization.Interstitials);
@@ -168,20 +172,55 @@ namespace Hourglass.UI.Flow
             _side = new SideModes(context, _board, _stage, _meta, _season);
             var shopCards = new ShopCards(context, _shop, store, _ads);
             var eventCards = new EventCards(context, _season, _side);
-            _hub = new HubFlow(context, _ads, _shop, shopCards, eventCards, _meta, new HomeFlow(context, coins), lives);
-            ComposeLevel(context, coins, lives);
+            _home = new HomeFlow(context, NewCoinFlight());
+            _hub = new HubFlow(context, _ads, _shop, shopCards, eventCards, _meta, _home, lives);
+            ComposeLevel(context, lives);
         }
 
         /// <summary>The level side: tutorial, boosters, win and loss, the attempt itself, and the developer panel.</summary>
-        private void ComposeLevel(FlowContext context, CoinFlight coins, LivesFlow lives)
+        private void ComposeLevel(FlowContext context, LivesFlow lives)
         {
             _tutorial = new TutorialGuide(context, _board);
             _boosters = new BoosterFlow(context, _board, _ads, _meta);
-            _win = new WinFlow(context, _board, coins, _ads, _monetization.Interstitials, _meta);
+            _win = new WinFlow(context, _board, NewCoinFlight(), _ads, _monetization.Interstitials, _meta);
             _loss = new LossFlow(context, _ads, _boosters, _meta);
             _level = new LevelFlow(context, _board, _stage, _win, _loss, _side, lives, _tutorial);
             _debug = new DebugTools(context, _storage, _clock, _monetization, _board, _level, _side);
         }
+
+        /// <summary>A save that had to be recovered is logged and told to the player, never passed over in silence.</summary>
+        private void ReportSaveRecovery()
+        {
+            string outcome;
+            string message;
+            switch (_storage.LastLoad)
+            {
+                case SaveLoadOutcome.Backup:
+                    outcome = "backup";
+                    message = "Your last save was damaged. Progress restored from the one before.";
+                    break;
+                case SaveLoadOutcome.Unreadable:
+                    outcome = "unreadable";
+                    message = "Your saved progress could not be read. Starting fresh.";
+                    break;
+                case SaveLoadOutcome.NewerVersion:
+                    outcome = "newer_version"; // a rollback, not damage: kept apart so it does not look like a write bug
+                    message = "This save is from a newer version of the game. It is kept and comes back after an update.";
+                    break;
+                case SaveLoadOutcome.HeldRestored:
+                    outcome = "held_restored"; // the cost of a rollback: what the older build saved was replaced
+                    message = "Your progress from the newer version is back.";
+                    break;
+                default:
+                    return;
+            }
+
+            _analytics.Log(AnalyticsEvents.SaveRecovered, ("outcome", outcome));
+            _ui.Toast.Show(message);
+        }
+
+        /// <summary>One per owner, so cancelling the win's coins never stops the chest's.</summary>
+        private CoinFlight NewCoinFlight() => new CoinFlight(_presentation.Kit, _ui, _presentation.Sound);
 
         private void OnResized()
         {
@@ -213,6 +252,7 @@ namespace Hourglass.UI.Flow
             _ui.Hud.CoinsClicked += OnHudCoins;
             _ui.Hud.BoosterClicked += _boosters.OnBooster;
             _profile.Wallet.CoinsChanged += OnCoinsChanged;
+            _state.AttemptStarted += _home.Cancel; // campaign, lab and daily starts all leave the hub
             _subscribed = true;
         }
 
@@ -226,6 +266,7 @@ namespace Hourglass.UI.Flow
             _ui.Hud.CoinsClicked -= OnHudCoins;
             _ui.Hud.BoosterClicked -= _boosters.OnBooster;
             _profile.Wallet.CoinsChanged -= OnCoinsChanged;
+            _state.AttemptStarted -= _home.Cancel;
         }
 
         private void OnHudCoins() => _shop.OpenShop("hud");

@@ -132,6 +132,7 @@ All events go through `IAnalytics` (console + debug log in the prototype). The u
 | Event | Parameters | Feeds |
 |---|---|---|
 | `session_start` | session, first_session, coins, highest_level, no_ads | Installs (first_session), D1/D3/D7/D30, sessions per DAU, coin balance distribution, No Ads share |
+| `save_recovered` | outcome (backup / unreadable / newer_version / held_restored) | Save health: share of sessions that lost the latest save (backup) or all of it (unreadable); a rise after a release points at a write bug. `newer_version` counts players served an older build than they last played (a rollback or a stale cache), kept apart from damage; `held_restored` counts their return, when what the older build saved is replaced |
 | `level_start` | level, attempt, lives, coins, min_moves, move_limit, flips, glasses | Level funnel (unique users per level), attempts per level, lives at start |
 | `level_complete` | level, moves_used, min_moves, move_limit, stars, duration_s, boosters_used, continues, reward, flips_used | Win rate, slack used (moves_used − min_moves), star mix (validates the 15-coin average), playtime, coin faucet, flip adoption |
 | `level_fail` | level, reason (out_of_moves / stuck / restart / quit), moves_used, min_moves, duration_s, boosters_used, continues, life_spent, lives_left, flips_used | Fail rate per level and band, quit spikes, playtime, lives drain, whether fails come from not flipping |

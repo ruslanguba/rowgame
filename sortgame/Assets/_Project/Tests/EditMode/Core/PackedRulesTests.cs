@@ -43,7 +43,7 @@ namespace Hourglass.Tests.Core
                     for (int to = 0; to < glasses; to++)
                     {
                         bool expected = board.CanPour(from, to);
-                        Assert.That(SandSolver.CanPour(codes, from, to, capacity, true), Is.EqualTo(expected),
+                        Assert.That(PackedRules.CanPour(codes, from, to, capacity, true), Is.EqualTo(expected),
                             $"CanPour {from}->{to} on round {round}");
                         if (!expected)
                         {
@@ -53,18 +53,18 @@ namespace Hourglass.Tests.Core
                         SandBoard after = board.Clone();
                         after.Pour(from, to);
                         var packed = (uint[])codes.Clone();
-                        SandSolver.Pour(packed, from, to, capacity, cells);
+                        PackedRules.Pour(packed, from, to, capacity, cells);
                         Assert.That(packed, Is.EqualTo(Encode(after)), $"Pour {from}->{to} on round {round}");
                         checkedPours++;
                     }
 
                     bool canFlip = board.CanFlip(from);
-                    Assert.That(SandSolver.CanFlip(codes[from], cells), Is.EqualTo(canFlip), $"CanFlip {from} on round {round}");
+                    Assert.That(PackedRules.CanFlip(codes[from], cells), Is.EqualTo(canFlip), $"CanFlip {from} on round {round}");
                     if (canFlip)
                     {
                         SandBoard flipped = board.Clone();
                         flipped.Flip(from);
-                        Assert.That(SandSolver.Flip(codes[from], cells), Is.EqualTo(flipped.EncodeGlass(from)), $"Flip {from} on round {round}");
+                        Assert.That(PackedRules.Flip(codes[from], cells), Is.EqualTo(flipped.EncodeGlass(from)), $"Flip {from} on round {round}");
                     }
                 }
             }

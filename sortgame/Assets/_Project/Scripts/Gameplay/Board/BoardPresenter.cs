@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Hourglass.Core.Board;
 using Hourglass.Core.Session;
-using Hourglass.Core.Solver;
 using Hourglass.Gameplay.Input;
 using Hourglass.Services.Audio;
 using Hourglass.Services.Platform;
@@ -16,10 +15,6 @@ namespace Hourglass.Gameplay.Board
     /// </summary>
     public sealed class BoardPresenter : IDisposable
     {
-        // Budget chosen for mid-game states of the shipped levels; the WebGL main-thread cost is not measured
-        // yet (to check with the first WebGL build on the hardest level).
-        private const int HintSolverNodes = 150_000;
-
         private readonly BoardView _view;
         private readonly PointerInput _input;
         private readonly ISoundService _sound;
@@ -31,7 +26,8 @@ namespace Hourglass.Gameplay.Board
 
         private readonly Queue<Vector2> _bufferedTaps = new Queue<Vector2>();
         private GameSession _session;
-        private readonly Dictionary<string, Move> _solutionPath = new Dictionary<string, Move>();
+        private readonly HintFinder _hints = new HintFinder();
+        private readonly BoardSoundCues _cues;
         private int _selected = -1;
         private bool _busy;
         private int _completionStreak;
@@ -48,8 +44,12 @@ namespace Hourglass.Gameplay.Board
         /// <summary>Raised when a glass is selected or deselected (-1).</summary>
         public event Action<int> SelectionChanged;
 
+        /// <summary>Raised when a hint search ends (see <see cref="ShowHint"/>); Shown means the hint is on the board.</summary>
+        public event Action<HintResult> HintFinished;
+
         public bool IsBusy => _busy;
         public int Selected => _selected;
+        public bool IsSearchingHint => _hints.IsSearching;
 
         public BoardPresenter(BoardView view, PointerInput input, ISoundService sound, IHaptics haptics)
         {
@@ -59,20 +59,9 @@ namespace Hourglass.Gameplay.Board
             _haptics = haptics;
             _input.Tapped += OnTapped;
             _input.Swiped += OnSwiped;
-            _view.LidMoved += OnLidMoved;
-            _view.StreamStarted += OnStreamStarted;
-            _view.StreamLanded += OnStreamLanded;
-            _view.NeckFlowStarted += OnNeckFlowStarted;
+            _cues = new BoardSoundCues(view, sound);
+            _hints.Finished += OnHintFinished;
         }
-
-        // Sounds that follow the animation, raised by the view at the exact moments.
-        private void OnLidMoved(bool open) => _sound.Play(open ? SoundId.LidOpen : SoundId.LidClose);
-
-        private void OnStreamStarted() => _sound.Play(SoundId.Pour);
-
-        private void OnStreamLanded() => _sound.Play(SoundId.Land);
-
-        private void OnNeckFlowStarted() => _sound.Play(SoundId.NeckFlow);
 
         public void Bind(GameSession session)
         {
@@ -109,52 +98,26 @@ namespace Hourglass.Gameplay.Board
                 _session = null;
             }
 
+            _hints.Cancel(); // after unbinding, so listeners can tell "level left" from "board changed"
             _view.Clear();
         }
 
-        /// <summary>
-        /// Remembers the states along the level's stored shortest solution, each with its next move, so a hint on
-        /// that path is a lookup instead of a search (the hard levels need seconds of search from the start).
-        /// </summary>
-        public void SetSolution(IReadOnlyList<Move> solution)
-        {
-            _solutionPath.Clear();
-            if (_session == null || solution == null)
-            {
-                return;
-            }
+        /// <summary>A session is bound: a level is on the board.</summary>
+        public bool IsBound => _session != null;
 
-            SandBoard board = _session.Board.Clone();
-            int flips = _session.FlipsLeft;
-            foreach (Move move in solution)
-            {
-                if (!board.CanApply(move))
-                {
-                    _solutionPath.Clear(); // a stale solution must never give a wrong hint
-                    return;
-                }
+        /// <summary>Stops a running hint search (e.g. a debug cheat changes the board behind the presenter).</summary>
+        public void CancelHint() => _hints.Cancel();
 
-                _solutionPath[StateKey(board, flips)] = move;
-                board.Apply(move);
-                flips -= move.Kind == MoveKind.Flip ? 1 : 0;
-            }
-        }
+        /// <summary>The level's stored shortest solution, so a hint on that path is a lookup (D19).</summary>
+        public void SetSolution(IReadOnlyList<Move> solution) =>
+            _hints.SetSolution(_session?.Board, _session?.FlipsLeft ?? 0, solution);
 
-        private static string StateKey(SandBoard board, int flipsLeft)
-        {
-            var key = new System.Text.StringBuilder(board.GlassCount * 9 + 2);
-            key.Append(flipsLeft).Append(':');
-            for (int g = 0; g < board.GlassCount; g++)
-            {
-                key.Append(board.EncodeGlass(g).ToString("X8"));
-            }
-
-            return key.ToString();
-        }
+        /// <summary>Advances a running hint search by one frame's slice (driven by the game flow's tick).</summary>
+        public void Tick() => _hints.Tick();
 
         /// <summary>
-        /// Highlights the next move of a shortest solution: looked up on the stored path, otherwise searched within
-        /// a node budget.
+        /// Highlights the next move of a shortest solution at once when it is on the stored path (Shown); otherwise a
+        /// search starts (Searching) and its outcome arrives through <see cref="HintFinished"/>.
         /// </summary>
         public HintResult ShowHint()
         {
@@ -163,23 +126,13 @@ namespace Hourglass.Gameplay.Board
                 return HintResult.Unavailable;
             }
 
-            if (_solutionPath.TryGetValue(StateKey(_session.Board, _session.FlipsLeft), out Move stored))
+            HintResult result = _hints.Request(_session.Board, _session.FlipsLeft, out Move move);
+            if (result == HintResult.Shown)
             {
-                Deselect();
-                _view.SetHint(stored.From, stored.Kind == MoveKind.Pour ? stored.To : stored.From);
-                return HintResult.Shown;
+                Highlight(move);
             }
 
-            SolveResult result = new SandSolver(HintSolverNodes).Solve(_session.Board, _session.FlipsLeft);
-            if (!result.IsSolvable || result.Moves.Count == 0)
-            {
-                return result.HitNodeLimit ? HintResult.TooComplex : HintResult.NoSolution;
-            }
-
-            Move next = result.Moves[0];
-            Deselect();
-            _view.SetHint(next.From, next.Kind == MoveKind.Pour ? next.To : next.From);
-            return HintResult.Shown;
+            return result;
         }
 
         public void ClearHint() => _view.SetHint(-1, -1);
@@ -330,11 +283,7 @@ namespace Hourglass.Gameplay.Board
             }
 
             int amount = sourceBefore - _session.Board.CountAt(pour.From);
-            MoveMade?.Invoke(new MoveOutcome(pour, amount, color));
-            ClearHint();
-            _busy = true;
-            _selected = -1;
-            SelectionChanged?.Invoke(-1);
+            StartTurn(new MoveOutcome(pour, amount, color));
             _haptics.Play(HapticKind.Light); // the pour's sounds follow the animation's cues
             AfterMoveFeedback();
             _view.PlayPour(pour.From, pour.To, sourceBefore, targetBefore, amount, color, landing, () =>
@@ -368,16 +317,26 @@ namespace Hourglass.Gameplay.Board
                 return;
             }
 
-            MoveMade?.Invoke(new MoveOutcome(flip, 0, 0));
-            ClearHint();
-            _busy = true;
-            _selected = -1;
-            SelectionChanged?.Invoke(-1);
+            StartTurn(new MoveOutcome(flip, 0, 0));
             _sound.Play(SoundId.Flip);
             _haptics.Play(HapticKind.Medium);
             _completionStreak = 0;
             AfterMoveFeedback();
             _view.PlayFlip(glass, _session.Board.GetColors(glass), FinishTurn);
+        }
+
+        /// <summary>
+        /// The move is in the model: a hint search for the old board is cancelled (its answer would mislead), the move
+        /// is reported, and input locks until the animation ends.
+        /// </summary>
+        private void StartTurn(MoveOutcome outcome)
+        {
+            _hints.Cancel();
+            MoveMade?.Invoke(outcome);
+            ClearHint();
+            _busy = true;
+            _selected = -1;
+            SelectionChanged?.Invoke(-1);
         }
 
         private void FinishTurn()
@@ -398,8 +357,27 @@ namespace Hourglass.Gameplay.Board
             }
         }
 
+        private void OnHintFinished(HintResult result, Move move)
+        {
+            if (result == HintResult.Shown && _session != null)
+            {
+                // No deselect here: the answer arrives a second or so later, and a glass the player picked meanwhile
+                // stays picked.
+                _view.SetHint(move.From, move.Kind == MoveKind.Pour ? move.To : move.From);
+            }
+
+            HintFinished?.Invoke(result);
+        }
+
+        private void Highlight(Move move)
+        {
+            Deselect();
+            _view.SetHint(move.From, move.Kind == MoveKind.Pour ? move.To : move.From);
+        }
+
         private void OnBoardReset()
         {
+            _hints.Cancel(); // undo or an added glass changed the board the search started from
             _selected = -1;
             _busy = false;
             _bufferedTaps.Clear();
@@ -408,20 +386,14 @@ namespace Hourglass.Gameplay.Board
 
         public void Dispose()
         {
+            _hints.Finished -= OnHintFinished;
             if (_input != null)
             {
                 _input.Tapped -= OnTapped;
                 _input.Swiped -= OnSwiped;
             }
 
-            if (_view != null)
-            {
-                _view.LidMoved -= OnLidMoved;
-                _view.StreamStarted -= OnStreamStarted;
-                _view.StreamLanded -= OnStreamLanded;
-                _view.NeckFlowStarted -= OnNeckFlowStarted;
-            }
-
+            _cues.Dispose();
             if (_session != null)
             {
                 _session.BoardReset -= OnBoardReset;

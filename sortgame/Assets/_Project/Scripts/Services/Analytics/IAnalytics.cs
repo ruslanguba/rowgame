@@ -35,6 +35,7 @@ namespace Hourglass.Services.Analytics
     public static class AnalyticsEvents
     {
         public const string SessionStart = "session_start";
+        public const string SaveRecovered = "save_recovered";
         public const string LevelStart = "level_start";
         public const string LevelComplete = "level_complete";
         public const string LevelFail = "level_fail";

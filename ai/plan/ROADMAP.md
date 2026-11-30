@@ -82,7 +82,10 @@ Milestones from the brief, broken into steps. Tick a step only when its Definiti
 - [x] **D24.1** `GameFlow` depends on `IAds` / `IIap` only; simulated-SDK controls in `IAdsDebug` / `IIapDebug`, passed explicitly by the root (null with a real SDK).
 - [x] **D24.2** Size limits in 02-CODE_RULES §2a and the `CodeSizeTests` gate with a shrink-only debt list (D25).
 - [x] **D24.3** `GameFlow` split into single-purpose flows (D26): 2,509 lines in two partial files → about twenty classes of at most 262 lines; constructor 19 → 8 parameters.
-- [ ] **D24.4+** Candidates in DECISIONS D24, each shrinking `CodeSizeDebt`: robust save; solving spread over frames; one source of the board rules; `HubScreen`, `GlassView`, `BoardView`, `DailyMeta` and the other listed files.
+- [x] **D24.4** A save that survives a damaged value and a downgrade (D27): checksummed records, a backup of the last readable save, a held slot for a newer build's save, an unreadable-save slot, migration, a startup toast and `save_recovered`.
+- [x] **D24.5** Win chimes and flying coins stop when the player leaves the level; the chest's coins and "bottle full" news stop when a level starts (02-CODE_RULES §5).
+- [x] **D24.6** Hint searches spread over frames (D28): resumable `SolverRun`, `HintFinder` slices of about 8 ms, cancelled by any move; the solver split by job.
+- [ ] **D24.7+** Candidates in DECISIONS D24, each shrinking `CodeSizeDebt`: solving spread over frames; one source of the board rules; `HubScreen`, `GlassView`, `BoardView`, `DailyMeta` and the other listed files.
 
 ## Next
 - [x] **M8 (spike)** Density (D16, D20, spec 08): rules in Core with tests, the generator's "needs the slide" constraint, 5 lab levels (all unsolvable with classic rules), liquid visuals, lab mode behind the DEV panel. Kill criterion 1 not met; criterion 2 waits for a playtest.

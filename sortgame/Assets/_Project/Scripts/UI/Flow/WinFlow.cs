@@ -39,7 +39,9 @@ namespace Hourglass.UI.Flow
         private readonly AdOffers _ads;
         private readonly InterstitialPolicy _interstitials;
         private readonly MetaHooks _meta;
+        private readonly List<Tween> _chimes = new List<Tween>();
         private Tween _popupDelay;
+        private bool _feedbackPending;
         private int _lastStars;
         private int _lastReward;
         private int _coinsBeforeReward;
@@ -83,11 +85,8 @@ namespace Hourglass.UI.Flow
             LogComplete(entry, stars, reward);
             Celebrate();
             int completed = State.Level;
-            _popupDelay = Tween.Delay(PopupDelay, () =>
-            {
-                ShowPopup(completed, stars, reward);
-                PlayRewardFeedback(stars, reward);
-            });
+            _feedbackPending = true; // the chimes and coins come with the first showing of the popup, delayed or early
+            _popupDelay = Tween.Delay(PopupDelay, () => ShowPopup(completed, stars, reward));
         }
 
         /// <summary>Shows the popup of the last win again (after the shop or a failed ad closed over it).</summary>
@@ -95,7 +94,7 @@ namespace Hourglass.UI.Flow
 
         private void ShowPopup(int completed, int stars, int reward)
         {
-            Cancel(); // shown early (e.g. back from the shop): the pending delayed show must not repeat it
+            StopPopupDelay(); // shown early (e.g. back from the shop): the pending delayed show must not repeat it
             string next = completed < TutorialGuide.TutorialLevels ? "Next level" : completed + 1 < LevelCount ? "Continue" : "Home";
             var actions = new List<PopupAction>
             {
@@ -109,18 +108,47 @@ namespace Hourglass.UI.Flow
 
             _context.Ui.Popup.Open($"Level {completed + 1} complete!", $"+{reward} coins\n+{_meta.LastSeasonPoints} season points",
                 actions, new[] { IconKind.Star, IconKind.Star, IconKind.Star }, stars);
+            if (_feedbackPending)
+            {
+                _feedbackPending = false;
+                PlayRewardFeedback(stars, reward);
+            }
         }
 
-        /// <summary>Stops a pending delayed win popup (the player left the level first).</summary>
+        /// <summary>
+        /// The player left the level: the pending popup, the star chimes and the reward coins stop with it, so none of
+        /// them plays over the hub or the next level (02-CODE_RULES §5). The coins are already in the wallet.
+        /// </summary>
         public void Cancel()
+        {
+            StopPopupDelay();
+            _feedbackPending = false;
+            StopChimes();
+            _coins.Cancel();
+        }
+
+        public void Dispose() => Cancel();
+
+        private void StopChimes()
+        {
+            foreach (Tween chime in _chimes)
+            {
+                if (chime.isAlive)
+                {
+                    chime.Stop();
+                }
+            }
+
+            _chimes.Clear();
+        }
+
+        private void StopPopupDelay()
         {
             if (_popupDelay.isAlive)
             {
                 _popupDelay.Stop();
             }
         }
-
-        public void Dispose() => Cancel();
 
         private void LogComplete(LevelEntry entry, int stars, int reward)
         {
@@ -142,10 +170,11 @@ namespace Hourglass.UI.Flow
         /// <summary>Stars "stamp" in with rising chimes, then reward coins fly into the HUD counter.</summary>
         private void PlayRewardFeedback(int stars, int reward)
         {
+            StopChimes();
             for (int i = 0; i < stars; i++)
             {
                 float pitch = 1f + i * StarPitchStep;
-                Tween.Delay(_context.Sound, StarStampDelay + i * StarStampStep, sound => sound.Play(SoundId.Star, pitch));
+                _chimes.Add(Tween.Delay(_context.Sound, StarStampDelay + i * StarStampStep, sound => sound.Play(SoundId.Star, pitch)));
             }
 
             UiRoot ui = _context.Ui;

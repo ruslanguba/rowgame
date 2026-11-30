@@ -11,10 +11,12 @@ namespace Hourglass.Tests.Fakes
     {
         public string Json { get; private set; }
         public int SaveCount { get; private set; }
+        public SaveLoadOutcome LastLoad { get; private set; }
 
         public bool TryLoad(out SaveData data)
         {
             data = Json == null ? null : JsonUtility.FromJson<SaveData>(Json);
+            LastLoad = data != null ? SaveLoadOutcome.Primary : SaveLoadOutcome.Fresh;
             return data != null;
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Hourglass.Gameplay.Visual;
 using Hourglass.Services.Audio;
 using Hourglass.UI.Kit;
@@ -8,7 +9,11 @@ using UnityEngine.UI;
 
 namespace Hourglass.UI.Flow
 {
-    /// <summary>Coins pop up around a point and fly into a counter, a clink each; the last one calls back.</summary>
+    /// <summary>
+    /// Coins pop up around a point and fly into a counter, a clink each; the last one calls back. Each owner has its
+    /// own instance and calls <see cref="Cancel"/> when its screen goes away, so its tweens are killed with it
+    /// (02-CODE_RULES §5) and no coin flies over the next screen.
+    /// </summary>
     internal sealed class CoinFlight
     {
         private const float CoinSize = 72f;
@@ -22,6 +27,7 @@ namespace Hourglass.UI.Flow
         private readonly UiKit _kit;
         private readonly UiRoot _ui;
         private readonly ISoundService _sound;
+        private readonly List<(Sequence flight, GameObject coin)> _inFlight = new List<(Sequence, GameObject)>();
 
         public CoinFlight(UiKit kit, UiRoot ui, ISoundService sound)
         {
@@ -32,6 +38,7 @@ namespace Hourglass.UI.Flow
 
         public void Fly(Vector3 from, RectTransform target, int count, float start, Action onLast)
         {
+            _inFlight.RemoveAll(entry => !entry.flight.isAlive); // the coins that already landed
             for (int i = 0; i < count; i++)
             {
                 Image coin = _kit.Icon(_ui.Canvas.transform, IconKind.Coin, UiStyle.Gold, CoinSize);
@@ -39,7 +46,7 @@ namespace Hourglass.UI.Flow
                 t.position = from + (Vector3)(UnityEngine.Random.insideUnitCircle * Screen.width * Spread);
                 t.localScale = Vector3.zero;
                 bool last = i == count - 1;
-                Sequence.Create()
+                Sequence flight = Sequence.Create()
                     .ChainDelay(start + i * Stagger)
                     .Chain(Tween.Scale(t, Vector3.one, PopTime, Ease.OutBack))
                     .Chain(Tween.Position(t, target.position, FlyTime, Ease.InCubic))
@@ -53,7 +60,27 @@ namespace Hourglass.UI.Flow
 
                         UnityEngine.Object.Destroy(t.gameObject);
                     });
+                _inFlight.Add((flight, coin.gameObject));
             }
+        }
+
+        /// <summary>Stops every coin still in the air and removes it; their callbacks do not run.</summary>
+        public void Cancel()
+        {
+            foreach ((Sequence flight, GameObject coin) in _inFlight)
+            {
+                if (flight.isAlive)
+                {
+                    flight.Stop();
+                }
+
+                if (coin != null)
+                {
+                    UnityEngine.Object.Destroy(coin);
+                }
+            }
+
+            _inFlight.Clear();
         }
     }
 }

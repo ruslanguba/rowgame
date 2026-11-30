@@ -58,7 +58,8 @@ namespace Hourglass.Bootstrap
         private static void RegisterMeta(IContainerBuilder builder, GameConfig config)
         {
             builder.Register(_ => new DebuggableClock(), Lifetime.Singleton).AsSelf().As<IClock>();
-            builder.Register(_ => new PlayerPrefsSaveStorage(), Lifetime.Singleton).As<ISaveStorage>();
+            builder.Register(_ => new ResilientSaveStorage(new PlayerPrefsKeyValueStore(), new JsonSaveSerializer()), Lifetime.Singleton)
+                .As<ISaveStorage>();
             builder.Register(_ => config.Economy.ToRules(), Lifetime.Singleton);
             builder.Register(r => new PlayerProfile(r.Resolve<ISaveStorage>(), r.Resolve<IClock>(), r.Resolve<EconomyRules>(),
                 config.Levels.Count, TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow)), Lifetime.Singleton);

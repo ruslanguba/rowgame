@@ -8,7 +8,7 @@ One asmdef per folder under `sortgame/Assets/_Project/Scripts/`. An arrow means 
 ```mermaid
 flowchart TB
     subgraph EngineFree["engine-free (noEngineReferences)"]
-        Core["Core<br/>SandBoard · Materials · GameSession · SandSolver<br/>LevelGenerator · LevelCodec"]
+        Core["Core<br/>SandBoard · Materials · GameSession · SandSolver / SolverRun<br/>LevelGenerator · LevelCodec"]
         Meta["Meta<br/>Wallet · Boosters · Lives · Progress<br/>InterstitialPolicy · PlayerProfile · SaveData"]
     end
     Services["Services<br/>IAds/FakeAds · IIap/FakeIap · IAnalytics<br/>ISoundService (procedural + SoundBank) · IHaptics · Save/Clock"]
@@ -30,7 +30,7 @@ flowchart TB
 | Module | Responsibility | Unity? |
 |---|---|---|
 | **Core** | Board rules (pour, flip, win; sand and liquids settle by density), session (move/flip budgets, undo, continue, extra glass), BFS solver on packed glasses, seeded generator, text codec for layouts and move lists | no |
-| **Meta** | Coins, boosters, lives on a lazy timer, stars and unlocks, interstitial frequency rules, the save DTO | no |
+| **Meta** | Coins, boosters, lives on a lazy timer, stars and unlocks, interstitial frequency rules, the save DTO and the resilient save (checksummed records, a backup of the last readable save, a held slot for a newer build's save, legacy migration) | no |
 | **Services** | Facades for SDKs a real launch needs, each with a fake: ads, IAP (plus a fulfiller), analytics, sound, haptics, save storage, a debuggable clock | yes |
 | **Gameplay** | World-space board: glass views, layout, pour/flip animations, particles, pointer input; config ScriptableObjects | yes |
 | **UI** | `GameFlow`, the entry point that builds the flows and routes input to them; one flow per concern (below); every screen built in code with `UiKit` | yes |
@@ -95,12 +95,12 @@ Full records are in `ai/plan/DECISIONS.md`.
 - **2.5D on a 2D pipeline (D15, D17).** Static parts are pre-rendered, moving sand is a shader; gameplay, animation and the solver never touch 3D.
 - **UI is built in code.** `UiKit` builds every screen, and `SpriteFactory` draws signed-distance sprites (icons, rounded panels, the fallback hourglass) at startup. The scene contains only the camera, the board, input and the composition root, and an editor menu creates it. No prefab or scene file is ever edited by hand, and every change to the UI is a reviewable C# diff.
 - **Audio: synthesised, with three authored clips.** `ProceduralSoundService` synthesises every sound at startup; a `SoundBank` swaps in three short CC0 clips (lids, landing sand). The board raises cues when its animation reaches a moment (`LidMoved`, `StreamStarted`, `StreamLanded`, `NeckFlowStarted`) and the presenter plays sounds from them, so sound follows what the player sees (D18).
-- **The solver is a product feature, not just a test.** It sets each level's move limit (minimum + slack), drives the tutorial hand (it always points at the next optimal move) and powers the Hint booster. It searches packed glass codes (~150k states/s in the editor), and the catalog stores one shortest solution per level, so a hint on that path is a lookup (D19).
+- **The solver is a product feature, not just a test.** It sets each level's move limit (minimum + slack), drives the tutorial hand (it always points at the next optimal move) and powers the Hint booster. It searches packed glass codes (~150k states/s in the editor), and the catalog stores one shortest solution per level, so a hint on that path is a lookup (D19). Off the path, `HintFinder` advances a resumable search (`SolverRun`) about 8 ms per frame, because one search can take over a second and WebGL has only the main thread; any move cancels it (D28).
 - **Density (spike, D20, spec 08).** Colour ids 11–14 are liquids: sand rests in landing order, water under oil. A pour must land on the floor or on its own colour, so water can slide under oil to reach water; flips reverse the sand and let liquids float back. The five lab levels live in their own catalog, behind the DEV panel, outside progression and economy.
 - **WebGL-safe by construction:** no VFX Graph or compute; particles use Shuriken; a TMP dynamic font asset is built from LiberationSans (Latin and Cyrillic); the Canvas Scaler is 1080×1920 with match = width; Gzip with decompression fallback for GitHub Pages.
 
 ## Testing
-- 213 EditMode tests cover the board rules, the session (win, out of moves, undo, continue, extra glass), the solver (minimum moves, path replay, node budget), generator determinism, the codec, wallet, lives timer (including a clock moving backwards), stars, the interstitial policy, the meta hub (calendar, quests, jar, sprint, daily level, gifts, offers, shelf) and its purchases, and the save round trip.
+- 243 EditMode tests cover the board rules, the session (win, out of moves, undo, continue, extra glass), the solver (minimum moves, path replay, node budget), generator determinism, the codec, wallet, lives timer (including a clock moving backwards), stars, the interstitial policy, the meta hub (calendar, quests, jar, sprint, daily level, gifts, offers, shelf) and its purchases, and the save round trip.
 - A size gate (`CodeSizeTests`, D25) fails on a file over 400 lines, a body over 40 (methods, constructors, operators, accessors, lambda members) or a constructor over 8 parameters, and on any file it cannot read with balanced braces; code that broke a limit before the rule is listed in `CodeSizeDebt` and may only shrink.
 - `Hourglass > Levels > Validate All` re-solves every shipped level and fails if a level is unsolvable or its stored minimum is wrong; the `ShippedLevelsTests` suite does the same in the test run.
 - Visuals are checked in Play Mode: DEV > "Board speed" slows the board to 0.25x or 0.1x, or pauses it, while the UI keeps running.
