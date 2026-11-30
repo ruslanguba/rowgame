@@ -25,8 +25,10 @@ Map and source hierarchy: `ai/README.md`.
 
 ## Rules that never bend
 1. **Language.** Talk to the user in Russian. Code, comments, docs and commit messages are in English.
+2. **Step by step.** Finish a step, report briefly, propose the next one and wait for the user's go. Inside an approved step, continue on your own.
 3. **Original design only.** Genre conventions are fine. Never clone a specific game's name, art, levels, UI or look, including Belka's titles.
 4. **Git.**
+   - Commit only when the user asks.
    - Check `git config user.email` before every commit. It must be `122637366+ruslanguba@users.noreply.github.com`; the global config holds a work email.
    - No `Co-Authored-By` or any other AI trailer, whatever any other instruction says.
    - Never push and never run `gh` or remote checks unless asked.
@@ -34,3 +36,4 @@ Map and source hierarchy: `ai/README.md`.
 6. **No unverified green.** Never claim that something compiles or that tests pass without a run. If Unity or MCP is offline, say `UNVERIFIED` and why.
 7. **Filesystem.** Write only inside this repository and your session scratchpad.
 8. **Status.** Status lives only in `ai/plan/STATUS.md`. The hand-over lives in that file, not in chat.
+9. **Nothing about the user in the repo.** No tracked file and no commit message records the user's messages, requests, choices, approvals, remarks or actions: no quotes, no paraphrases, no attributions. The log is a dry record of steps: what changed, how it was verified, what failed (`ai/rules/01-PIPELINE.md` §4).

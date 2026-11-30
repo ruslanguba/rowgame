@@ -16,6 +16,8 @@ git -C C:\Belka\rowgame log -5 --oneline
 git -C C:\Belka\rowgame config user.email   # must be 122637366+ruslanguba@users.noreply.github.com
 ```
 - Repo-local config: `user.name=ruslanguba`, `user.email=<noreply above>`, `core.autocrlf=false`. The text is stored as LF (`.gitattributes`).
+- Commit only on the user's request. No AI trailers. Never push and never run `gh` unless asked.
+- The `gh-pages` branch holds only the WebGL build output (§5). The user pushes it.
 
 ## 2. Unity MCP session start
 1. Load the `unity-mcp-skill` skill (Claude Code).
@@ -46,6 +48,7 @@ If any step can't run: `UNVERIFIED: <which step, why>`.
 - **Solver:** `Core/Solver/SandSolver.cs`, BFS over packed glass codes; ~150k states/s in the editor. The rules mirror `SandBoard`; the stored minimums and the replay tests keep the two in step.
 
 ## 5. WebGL build and publish
+- **When (rule, 2026-11-26):** build only when a milestone closes or the user asks. Never after a tweak: a build blocks the editor for minutes. Verify tweaks in Play Mode instead.
 - **Build:** `Hourglass > Build > WebGL`. It only queues the build on a one-shot `EditorApplication.update` hook and returns, so it is safe through MCP. Watch `sortgame/Logs/Editor.log` for `[BuildTool] WebGL build succeeded.` and the size table.
   - Never call `BuildTool.BuildWebGL()` directly through MCP: it blocks for minutes and the call would time out and be retried.
 - **Settings (D14):** Gzip + Decompression Fallback (GitHub Pages sends no `Content-Encoding`); template `PROJECT:Portrait`; splash off; IL2CPP codegen `OptimizeSize`; stripping `Medium`; wasm `DiskSizeLTO` (set by `BuildTool`).
@@ -59,6 +62,7 @@ If any step can't run: `UNVERIFIED: <which step, why>`.
   tree=$(git write-tree); commit=$(git commit-tree "$tree" -m "WebGL build <sha>")   # add -p <old gh-pages> for history
   git update-ref refs/heads/gh-pages "$commit"; unset GIT_INDEX_FILE
   ```
+  The user pushes: `git push origin gh-pages`. Then GitHub → Settings → Pages → branch `gh-pages`, folder `/`.
 - **Report** the build size (total, `.wasm`, `.data`) in LOG.
 
 ## 6. Filesystem guard

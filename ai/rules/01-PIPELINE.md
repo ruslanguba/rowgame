@@ -13,6 +13,7 @@ One session = one or more roadmap steps, run by an orchestrator (the main agent 
 ## 2. Work
 - Small, verifiable increments. After every script change: compile → console → tests (`03-RUNBOOK.md` §3).
 - Scenes, prefabs and assets change only through Unity MCP.
+- A question only the user can answer (gameplay feel, scope, deleting content, money) goes to the user, not into a guess. Record it under "Blockers" if it stops the step.
 - Non-trivial module (new interfaces, solver, economy model): write a short spec in `ai/specs/NN-title.md` first. Skip specs for small, obvious code.
 
 ## 3. Verify
@@ -39,6 +40,7 @@ Rewrite the "Where we are" block of `STATUS.md` completely:
 
 Then "How to continue": what is in progress and exactly where (file and line, or command), the next concrete action, and **what not to do**, i.e. dead ends found along the way.
 
+The last line to the user in chat repeats "next step: `<id>`, start with `<file or command>`", but the hand-over lives in the file.
 
 ## 6. Roles
 Roles are procedures, not tool features. In Claude Code each role has a thin wrapper in `.claude/agents/`. Without subagents, the orchestrator runs the procedure itself in a separate pass.
@@ -70,3 +72,4 @@ Stop and ask the user when:
 - a step would delete content, change scope, or alter how the game feels;
 - the same step fails review twice;
 - Unity MCP points at a different project;
+- a rule here conflicts with the user's latest instruction (the user wins; then fix the rule).

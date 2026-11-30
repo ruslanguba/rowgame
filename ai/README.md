@@ -21,6 +21,7 @@ ai/
 ```
 
 ## Source hierarchy (when two files disagree)
+1. The user's latest words in chat.
 2. `plan/DECISIONS.md`.
 3. `docs/GDD.md`, once the concept is chosen, for anything about the game itself.
 4. `rules/*`.
